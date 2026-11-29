@@ -6,6 +6,10 @@
 <title>แบบทดสอบ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&family=Kanit:wght@300;400;500;600;700&family=Mitr:wght@300;400;500;600;700&family=Pridi:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="js/cert-render.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{--navy:#0f2744;--blue:#1d5fa8;--bg:#f3f6f8;--line:#dde3ea;--green:#1a7a4a;--red:#b03030;--muted:#627587}
 *{box-sizing:border-box}
@@ -64,6 +68,7 @@ input[type=text]:focus{outline:none;border-color:var(--blue)}
 .frow.ok{border-color:#b9e3cf;background:#f1fbf6}
 .frow.bad{border-color:#f3c7cf;background:#fdf3f1}
 .okbox{background:#e3f7ee;color:var(--green);border:1px solid #b9e3cf;border-radius:10px;padding:12px;margin-bottom:12px;font-weight:600}
+#certWrap{width:100%;border:1px solid var(--line);background:#fff;overflow:hidden;border-radius:6px}
 </style>
 </head>
 <body>
@@ -88,7 +93,7 @@ let answers = {};        // qid -> ดัชนีตัวเลือกเด
 let submitting = false;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KIND_TH = { pre: 'ก่อนอบรม (Pre-test)', post: 'หลังอบรม (Post-test)', submit: 'ส่งงาน' };
+const KIND_TH = { pre: 'ก่อนอบรม (Pre-test)', post: 'หลังอบรม (Post-test)', submit: 'ส่งงาน', cert: 'วุฒิบัตร' };
 const SUBMIT_BUCKET = 'exam-submissions';
 const MAX_FILE_BYTES = 5 * 1024 * 1024;   // ตรงกับ file_size_limit ของ bucket
 const ERR_TH = {
@@ -99,6 +104,8 @@ const ERR_TH = {
   CLOSED: 'แบบทดสอบนี้ยังไม่เปิดให้ทำ หรือปิดแล้ว โปรดสอบถามผู้ดูแล',
   NOT_FOUND: 'ไม่พบรายชื่อนี้ในระบบ',
   NO_QUESTIONS: 'ยังไม่มีข้อสอบในชุดนี้',
+  CERT_CLOSED: 'ยังไม่เปิดให้ดูวุฒิบัตร โปรดสอบถามผู้ดูแล',
+  CERT_NONE: 'ยังไม่มีวุฒิบัตรของคุณ (ต้องผ่าน Post-test และผู้ดูแลออกเลขที่แล้ว)',
 };
 const errText = e => ERR_TH[(e && e.message || '').trim()] || ('เกิดข้อผิดพลาด: ' + ((e && e.message) || 'ไม่ทราบสาเหตุ'));
 
@@ -124,6 +131,7 @@ function viewPickKind(){
     <p class="muted">จำนวน ${esc(S.question_count)} ข้อ</p>
     <button class="btn" ${S.pre_open?'':'disabled'} onclick="pickKind('pre')">📝 ${KIND_TH.pre}${S.pre_open?'':' (ยังไม่เปิด)'}</button>
     ${S.post_open ? `<button class="btn ghost" onclick="pickKind('post')">✅ ${KIND_TH.post}</button>` : ''}
+    ${S.cert_open ? `<button class="btn ghost" onclick="pickKind('cert')">🎓 วุฒิบัตร</button>` : ''}
     ${S.submit_open ? `<div style="border-top:1px dashed var(--line);margin-top:16px"></div><button class="btn amber" onclick="pickKind('submit')">📎 ส่งงาน</button>` : ''}
   </div>`);
 }
@@ -158,6 +166,8 @@ function renderPeople(){
     let tagHtml = '';
     if(kind === 'post' && S.post_repeat){
       if(p.post_done) tagHtml = p.post_passed ? '<span class="tag">ผ่านแล้ว</span>' : '<span class="tag warn">ยังไม่ผ่าน</span>';
+    } else if(kind === 'cert'){
+      if(p.post_passed) tagHtml = '<span class="tag">ผ่านแล้ว</span>';
     } else if(done){
       tagHtml = '<span class="tag warn">ทำแล้ว</span>';
     }
@@ -172,6 +182,7 @@ function renderPeople(){
 async function pickPerson(id){
   me = people.find(p => p.id === id);
   if(!me) return;
+  if(kind === 'cert'){ await viewCert(); return; }   // วุฒิบัตร: เลือกชื่อแล้วแสดงเลย
   if(kind === 'submit'){
     show('<div class="card muted">กำลังโหลด...</div>');
     const ms = await sb.rpc('exam_my_submissions', { p_participant: me.id });   // บอกว่าคนนี้ส่งไปแล้วกี่ไฟล์ (ใช้ฟังก์ชันเดิม ไม่ต้องรัน SQL เพิ่ม)
@@ -406,6 +417,62 @@ async function uploadPicked(){
   const msg = (okN ? `<div class="okbox">ส่งสำเร็จ ${okN} ไฟล์ ✅</div>` : '') + (failN ? `<div class="err">ส่งไม่สำเร็จ ${failN} ไฟล์ (ดูสาเหตุด้านล่าง)</div>` : '');
   renderSubmit(msg);
   if(keep.length && document.getElementById('pickedBox')){ picked = keep; renderPicked(); }
+}
+
+/* ===== 8) วุฒิบัตร (ประกอบสดจากข้อมูล ไม่มีไฟล์เก็บใน Supabase — บันทึกรูป/PDF เกิดในเครื่องผู้ใช้) ===== */
+let certData = null;
+async function viewCert(){
+  show('<div class="card muted">กำลังโหลดวุฒิบัตร...</div>');
+  const { data, error } = await sb.rpc('cert_get', { p_participant: me.id });
+  if(error || !data){
+    show(`<div class="err">${esc(errText(error))}</div><button class="btn ghost" onclick="viewPickName()">← กลับ</button>`);
+    return;
+  }
+  certData = data;
+  show(`<div class="card"><h2>🎓 วุฒิบัตรของ ${esc(me.full_name)}</h2>
+    <div id="certWrap"></div>
+    <button class="btn green" id="btnPng" onclick="saveCert('png')">⬇ บันทึกเป็นรูป (PNG)</button>
+    <button class="btn" id="btnPdf" onclick="saveCert('pdf')">⬇ บันทึกเป็น PDF</button>
+    <button class="btn plain" onclick="viewPickName()">← กลับ</button></div>`);
+  const w = document.getElementById('certWrap');
+  w.innerHTML = CertRender.certHTML(certData);
+  CertRender.fitCert(w);
+}
+window.addEventListener('resize', () => { const w = document.getElementById('certWrap'); if(w) CertRender.fitCert(w); });
+
+async function saveCert(fmt){
+  const b1 = document.getElementById('btnPng'), b2 = document.getElementById('btnPdf');
+  b1.disabled = b2.disabled = true;
+  const old = (fmt === 'png' ? b1 : b2).textContent;
+  (fmt === 'png' ? b1 : b2).textContent = 'กำลังสร้างไฟล์...';
+  // สร้างสำเนาขนาดเต็ม (ไม่ย่อ) นอกจอ เพื่อให้ภาพคมและตำแหน่งตรงกับต้นฉบับ
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-99999px;top:0;width:1123px;height:793px;';
+  host.innerHTML = CertRender.certHTML(certData);
+  document.body.appendChild(host);
+  try{
+    if(document.fonts && document.fonts.ready) await document.fonts.ready;
+    await Promise.all(Array.from(host.querySelectorAll('img')).map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
+    const canvas = await html2canvas(host.firstElementChild, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+    const fname = ('วุฒิบัตร_' + me.full_name).replace(/[\\/:*?"<>|]/g, '_');
+    if(fmt === 'png'){
+      await new Promise(res => canvas.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = fname + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000); res();
+      }, 'image/png'));
+    } else {
+      const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 297, 210);
+      pdf.save(fname + '.pdf');
+    }
+  }catch(e){
+    alert('สร้างไฟล์ไม่สำเร็จ: ' + (e && e.message || e) + '\nลองใหม่อีกครั้ง หรือแคปหน้าจอแทนได้');
+  }
+  host.remove();
+  (fmt === 'png' ? b1 : b2).textContent = old;
+  b1.disabled = b2.disabled = false;
 }
 
 init();
