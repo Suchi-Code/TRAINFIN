@@ -38,6 +38,7 @@
       '09_V199.html',
       '11_Memo-Borrow-Reconcile.html',
       'exam-admin.html',
+      'certificate.html',
       'drink-admin.html',
     ],
   };
