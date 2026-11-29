@@ -8,6 +8,8 @@
 <script src="js/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/auth.js"></script>
+<script src="js/date-th.js"></script>
+<script src="js/gas-api.js"></script>
 <script src="js/permissions.js"></script>
 <script src="js/sidebar.js"></script>
 <script>checkAuth();</script>
@@ -177,8 +179,45 @@ async function viewSessions(){
       : '<p class="muted">ยังไม่มีแบบทดสอบ กด "สร้างแบบทดสอบใหม่"</p>') + '</div>';
 }
 function sesDate(iso){ return iso ? new Date(iso).toLocaleDateString('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }) : '—'; }
+/* ===== เลือกหลักสูตรจากระบบ (โหลด Google Sheet เฉพาะตอนกดปุ่ม + จำผลไว้ในหน้า) ===== */
+let courseCache = null, pickedCert = null;
+async function loadCourseList(){
+  if(!courseCache){
+    showGsLoader('📥 กำลังโหลดรายการหลักสูตร (ครั้งแรกอาจใช้เวลาสักครู่)');
+    const r = await gsApi('getCourses');
+    hideGsLoader();
+    if(!r || !Array.isArray(r.courses)){ toast('โหลดหลักสูตรไม่สำเร็จ — พิมพ์เองได้'); return; }
+    courseCache = r.courses.filter(c => c && String(c.no || '').trim())
+      .sort((a, b) => String(DateTH.normalize(b.dateStart) || '').localeCompare(String(DateTH.normalize(a.dateStart) || '')));
+  }
+  $('cp_box').style.display = 'block';
+  $('cp_q').focus();
+  renderCourseList();
+}
+function renderCourseList(){
+  if(!courseCache) return;
+  const q = ($('cp_q').value || '').trim().toLowerCase();
+  const list = courseCache.map((c, i) => ({ c, i })).filter(x => !q || (String(x.c.course) + ' ' + x.c.no + ' ' + x.c.batch).toLowerCase().includes(q)).slice(0, 40);
+  $('cp_list').innerHTML = list.length ? list.map(x => {
+    const used = sessions.some(s => String(s.course_no) === String(x.c.no));
+    const d = DateTH.formatRange(x.c.dateStart, x.c.dateEnd);
+    return `<div class="pitem" style="cursor:pointer;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px" onclick="pickCourse(${x.i})">
+      <b>${esc(x.c.course)}</b>${x.c.batch ? ' · รุ่น ' + esc(x.c.batch) : ''}<br><span class="muted">เลขที่ ${esc(x.c.no)}${d ? ' · ' + esc(d) : ''}${used ? ' · <span style="color:var(--amber)">มีแบบทดสอบแล้ว</span>' : ''}</span></div>`;
+  }).join('') + (courseCache.length > 40 && !q ? '<p class="muted">แสดง 40 รายการล่าสุด พิมพ์ค้นหาเพื่อกรอง</p>' : '') : '<p class="muted">ไม่พบหลักสูตรที่ค้นหา</p>';
+}
+function pickCourse(i){
+  const c = courseCache[i]; if(!c) return;
+  $('n_title').value = c.course || ''; $('n_no').value = c.no || ''; $('n_batch').value = c.batch || '';
+  const dates = DateTH.formatRange(c.dateStart, c.dateEnd), given = DateTH.format(c.dateEnd || c.dateStart);
+  pickedCert = (dates || given) ? { cert_dates: dates, cert_given: given } : null;
+  $('cp_note').textContent = pickedCert ? 'วันที่จัด: ' + dates + ' · ให้ไว้ ณ วันที่ ' + given + ' (จะบันทึกไว้ใช้กับวุฒิบัตร)' : 'หลักสูตรนี้ยังไม่มีวันที่ในระบบ — กรอกในหน้าวุฒิบัตรภายหลัง';
+  $('cp_box').style.display = 'none';
+}
 function viewNewSession(){
+  pickedCert = null;
   $('app').innerHTML = `<div class="card" style="max-width:640px"><h2>สร้างแบบทดสอบใหม่</h2>
+    <div class="row"><button class="btn ghost" onclick="loadCourseList()">📥 เลือกจากหลักสูตรในระบบ</button><span class="muted" id="cp_note">หรือพิมพ์เองด้านล่าง</span></div>
+    <div id="cp_box" style="display:none;margin:10px 0"><input type="text" id="cp_q" placeholder="ค้นหาชื่อหลักสูตร / เลขที่ / รุ่น" oninput="renderCourseList()"><div id="cp_list" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
     <label class="f">ชื่อหลักสูตร *</label><input type="text" id="n_title">
     <div class="grid2"><div><label class="f">เลขที่หลักสูตร</label><input type="text" id="n_no"></div>
     <div><label class="f">รุ่น</label><input type="text" id="n_batch"></div>
@@ -193,6 +232,7 @@ async function createSession(){
     pass_percent: Math.min(100, Math.max(1, parseInt($('n_pass').value) || 80)),
     shuffle_questions: $('n_sq').checked, shuffle_options: $('n_so').checked,
     post_repeat: true };   // ค่าตั้งต้น: Post-test ทำซ้ำได้ (ไม่ล็อก) — แอดมินเปลี่ยนได้ในแท็บตั้งค่า
+  if(pickedCert) Object.assign(row, pickedCert);   // วันที่จากหลักสูตร (ต้องรัน cert_migration.sql แล้ว)
   const { data, error } = await sb.from('exam_sessions').insert(row).select().single();
   if(error){ toast('ผิดพลาด: ' + error.message); return; }
   await openSession(data.id, 'q');
@@ -772,6 +812,10 @@ function settingsHtml(){
         <div><label class="f">จำนวนไฟล์สูงสุดต่อคน</label><input type="number" id="sb_max" min="1" max="20" value="${esc(cur.submit_max_files || 5)}"></div></div>
       <button class="btn green" style="margin-top:10px" onclick="saveSubmitCfg()">บันทึก</button>
       <p class="muted">ไฟล์ละไม่เกิน 5 MB · ผู้เข้าอบรมลบหรือแทนที่ไฟล์เองไม่ได้ (แอดมินลบรายไฟล์ได้ที่แท็บ "ส่งงาน") · ดู/ดาวน์โหลดไฟล์ได้ที่แท็บ "ส่งงาน"</p></div>
+    <div class="card"><h2>วุฒิบัตร</h2>
+      <label class="row"><input type="checkbox" ${cur.cert_open ? 'checked' : ''} onchange="setOpen('cert_open',this.checked)"> เปิดให้ผู้ผ่านดูวุฒิบัตร (ผู้เข้าอบรมจะเห็นปุ่ม "วุฒิบัตร" ในลิงก์เดิม)</label>
+      <div class="row" style="margin-top:10px"><a class="btn" style="text-decoration:none;display:inline-block" href="certificate.html?s=${esc(cur.id)}">🎓 ไปออกวุฒิบัตรของแบบทดสอบนี้</a></div>
+      <p class="muted">ต้องออกเลขที่ในหน้าสร้างวุฒิบัตรก่อน ผู้เข้าอบรมจึงจะเห็นวุฒิบัตรของตัวเอง</p></div>
     <div class="card"><h2>การทำซ้ำ Post-test</h2>
       <label class="row"><input type="radio" name="rep" ${!cur.post_repeat ? 'checked' : ''} onchange="setOpen('post_repeat',false)"> ล็อก — ทำได้ครั้งเดียว (ผู้ไม่ผ่านต้องให้แอดมินปลดล็อก)</label>
       <label class="row" style="margin-top:6px"><input type="radio" name="rep" ${cur.post_repeat ? 'checked' : ''} onchange="setOpen('post_repeat',true)"> ทำซ้ำได้ไม่จำกัด (แม้ผ่านแล้ว) — คะแนนที่นับคือครั้งล่าสุด เก็บประวัติทุกครั้ง</label>
