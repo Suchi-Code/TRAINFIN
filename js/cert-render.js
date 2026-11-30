@@ -9,6 +9,15 @@
 (function () {
   const W = 1123, H = 793;
 
+  /* ===== รูปเริ่มต้น (hardcode) — แก้ URL ตรงนี้ได้เลยเมื่อต้องการเปลี่ยน =====
+     ถ้าในหน้า certificate.html (แท็บออกแบบ/ตั้งค่า) มีการกรอก URL ไว้ จะใช้ค่าที่กรอกก่อน
+     ถ้าช่องนั้นว่าง จะใช้ค่าเริ่มต้นด้านล่างนี้ (ลายเซ็นปล่อยว่างไว้ก่อน ใส่ URL ได้ที่นี่เมื่อพร้อม) */
+  const ASSET_DEFAULTS = {
+    bg_url:   'https://res.cloudinary.com/daytjjgll/image/upload/v1795876179/gfr1/2570/abzpdnroispp5hjqkm5c.png',
+    logo_url: 'https://res.cloudinary.com/daytjjgll/image/upload/v1795876181/gfr1/2570/zkwn19fegnbqh6rqnjzt.png',
+    sign_url: 'https://res.cloudinary.com/daytjjgll/image/upload/v1796010333/ypk7c3gplsfpmpwy4zpt.png',
+  };
+
   /* บล็อกเริ่มต้น (ตามภาพตัวอย่าง) — แก้ได้ในหน้า certificate.html แล้วบันทึกลง cert_settings.layout
      type 'text': text/size(px บนฐาน 1123)/color/weight/font/align/x/y/w
      type 'img'  : src = 'logo' | 'sign', h = ความสูง % ของใบ
@@ -53,6 +62,8 @@
   /* คืน HTML ของวุฒิบัตรหนึ่งใบ (กล่อง .cert ขนาด 1123x793) */
   function certHTML(d, opts) {
     opts = opts || {};
+    d = Object.assign({}, d, {
+      bg_url: d.bg_url || ASSET_DEFAULTS.bg_url, logo_url: d.logo_url || ASSET_DEFAULTS.logo_url, sign_url: d.sign_url || ASSET_DEFAULTS.sign_url });
     const layout = mergeLayout(d.layout);
     const sel = opts.selectedId || '';
     let h = `<div class="cert" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;background:#fff;">`;
@@ -92,5 +103,5 @@
     wrapEl.style.height = Math.round(H * s) + 'px';
   }
 
-  window.CertRender = { W, H, DEFAULT_LAYOUT, FONTS, FONT_LINK, mergeLayout, fill, certHTML, fitCert, esc };
+  window.CertRender = { ASSET_DEFAULTS, W, H, DEFAULT_LAYOUT, FONTS, FONT_LINK, mergeLayout, fill, certHTML, fitCert, esc };
 })();
