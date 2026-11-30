@@ -15,7 +15,6 @@
   <script src="js/date-th.js"></script>
   <script src="js/gas-api.js"></script>
   <script src="js/sidebar.js"></script>
-  <script src="js/permissions.js"></script>
   <script>checkAuth();</script>
 
 
@@ -134,8 +133,8 @@
     .bs-spk-list{margin-top:4px;font-size:12px;color:#5b3fc0;line-height:1.55}
 
     /* ===== Course detail panel ===== */
-    .course-grid{display:grid;grid-template-columns:380px 1fr;gap:26px;padding:22px;align-items:center}
-    .course-image-wrap{position:relative;border-radius:12px;overflow:hidden;background:#e5ebef;aspect-ratio:3/2}
+    .course-grid{display:grid;grid-template-columns:380px 1fr;gap:26px;padding:22px}
+    .course-image-wrap{position:relative;border-radius:12px;overflow:hidden;background:#e5ebef;aspect-ratio:4/3}
     .course-image-wrap img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .35s ease}
     .course-image-wrap::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(6,20,34,.82),rgba(6,20,34,.08) 55%,rgba(6,20,34,0) 75%);pointer-events:none}
     .img-badge{position:absolute;top:12px;left:12px;z-index:1;display:inline-flex;align-items:center;gap:6px;background:rgba(9,44,76,.72);color:#dff1fb;font-size:10.5px;padding:5px 10px;border-radius:999px;backdrop-filter:blur(2px)}
@@ -156,29 +155,19 @@
     .primary{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;transition:.15s}
     .primary:hover{background:#07598f}
 
-    /* ===== Action sections (บันทึก / ออกรายงาน) ===== */
-    .act-panel{background:#fff;border:1px solid #e0e8ed;border-radius:14px;margin-bottom:20px;overflow:hidden;scroll-margin-top:16px}
-    .act-head{display:flex;align-items:center;gap:14px;padding:18px 22px;background:linear-gradient(180deg,#f8fbfd,#fff);border-bottom:1px solid var(--line)}
-    .act-head-ic{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center}
-    .act-head-ic svg{width:21px;height:21px}
-    .act-head h2{margin:0;font-size:17px;color:var(--navy);font-weight:700;line-height:1.3}
-    .act-head p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
-    .act-head .count-chip{margin-left:auto}
-    .report-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;padding:20px 22px 22px}
-    .report-tile{position:relative;display:flex;align-items:center;gap:14px;text-decoration:none;border:1px solid #e3eaef;border-radius:12px;padding:16px 44px 16px 16px;background:#fff;transition:.16s}
-    .report-tile::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--tc,#cfd9e0);transition:.16s}
-    .report-tile:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(19,47,68,.09);border-color:#b9d3e6}
-    .report-tile:hover::before{top:8px;bottom:8px}
-    .report-tile .r-ic{width:46px;height:46px;flex:0 0 46px;border-radius:12px;display:grid;place-items:center}
-    .report-tile .r-ic svg{width:23px;height:23px}
-    .r-body{min-width:0}
-    .report-tile .r-name{font-size:13.5px;font-weight:700;color:#1c3547;line-height:1.4}
-    .r-desc{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:2px}
-    .r-go{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:24px;height:24px;color:#9db0be;transition:.16s}
-    .report-tile:hover .r-go{color:var(--blue);transform:translate(3px,-50%)}
+    /* ===== Report tiles ===== */
+    .report-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:20px}
+    .report-tile{display:flex;align-items:center;gap:12px;text-decoration:none;border:1px solid #e5ebef;border-radius:10px;padding:14px 16px;transition:.15s;background:#fff}
+    .report-tile:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(19,47,68,.09);border-color:#cfe4f0}
+    .report-tile .r-ic{width:40px;height:40px;flex:0 0 40px;border-radius:10px;display:grid;place-items:center;font-size:19px}
+    .report-tile .r-name{font-size:13.2px;font-weight:600;color:#1c3547;line-height:1.4;flex:1;min-width:0}
+    .report-tile .r-badge{flex:0 0 auto;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+    .report-tile .r-badge.ready{background:#e3f7ee;color:#178a5c;border:1px solid #bfe9d4}
+    .report-tile .r-badge.wait{background:#f1f4f6;color:#7c8ea0;border:1px solid #e2e8ec}
+    .report-tile.is-ready{border-color:#bfe9d4}
 
     @media(max-width:1300px){.bs-grid{grid-template-columns:1fr}.bs-hero{min-height:170px}}
-    @media(max-width:1200px){.report-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}}
+    @media(max-width:1200px){.report-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:1050px){.main{padding:22px}.sidebar{width:215px;flex-basis:215px}.main{width:calc(100% - 215px)}.course-grid{grid-template-columns:1fr}.course-image-wrap{aspect-ratio:16/9}.bs-card.w3,.bs-card.w2{grid-column:span 6}}
     @media(max-width:720px){.sidebar{display:none}.main{width:100%;padding:18px}.report-grid{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}}
   </style>
@@ -248,33 +237,19 @@
     </section>
 
     <!-- ===== หัวข้อ: บันทึก ===== -->
-    <section class="act-panel" id="save-panel">
-      <div class="act-head">
-        <div class="act-head-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></div>
+    <section class="panel" id="save-panel">
+      <div class="panel-head">
         <div><h2>บันทึก</h2><p>กรอก/บันทึกข้อมูลงบประมาณและค่าใช้จ่ายของหลักสูตรนี้</p></div>
-        <span class="count-chip" id="save-count"></span>
       </div>
       <div class="report-grid" id="save-grid"></div>
     </section>
 
     <!-- ===== หัวข้อ: ออกรายงาน ===== -->
-    <section class="act-panel" id="report-panel">
-      <div class="act-head">
-        <div class="act-head-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></div>
+    <section class="panel" id="report-panel">
+      <div class="panel-head">
         <div><h2>ออกรายงาน</h2><p>เลือกแบบฟอร์ม/รายงานที่ต้องการออกเพื่อพิมพ์หรือบันทึก PDF</p></div>
-        <span class="count-chip" id="report-count"></span>
       </div>
       <div class="report-grid" id="report-grid"></div>
-    </section>
-
-    <!-- ===== หัวข้อ: เครื่องมือผู้ดูแลระบบ (แสดงเฉพาะ admin — UI-level เท่านั้น) ===== -->
-    <section class="act-panel" id="admin-panel" style="display:none">
-      <div class="act-head">
-        <div class="act-head-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6l8-3Z"/><path d="M9 12l2 2 4-4"/></svg></div>
-        <div><h2>เครื่องมือผู้ดูแลระบบ (Admin)</h2><p>เห็นเฉพาะผู้ดูแลระบบเท่านั้น</p></div>
-        <span class="count-chip" id="admin-count"></span>
-      </div>
-      <div class="report-grid" id="admin-grid"></div>
     </section>
   </main>
 </div>
@@ -283,44 +258,60 @@
 
 <script>
     const SAVE_ITEMS = [
-        { num: '05', desc: 'กำหนดงบประมาณและรายการค่าใช้จ่ายตามแผน', name: 'ประมาณการค่าใช้จ่าย',  icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01"/></svg>`, bg: '#fff6e8', fg: '#bf7800', href: '05_Budgeted-Expenses.html' },
-        { num: '06', desc: 'คีย์ใบเสร็จ/ใบสำคัญรับเงินตามจริง', name: 'สรุปค่าใช้จ่ายจริง',    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v19l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6"/></svg>`, bg: '#eafaf5', fg: '#0f8a73', href: '06_Sum-Training-Expenses.html' },
-        { num: '07', desc: 'กรอกยอดใช้จริงเทียบกับงบประมาณ', name: 'สรุปฯ (ใบปะหน้า)',      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 15h6"/></svg>`, bg: '#f1edfc', fg: '#7865c8', href: '07_Sum-Borrow1.html' },
+        { num: '05', name: 'ประมาณการค่าใช้จ่าย',  icon: '⭐', bg: '#fff6e8', fg: '#bf7800', href: '05_Budgeted-Expenses.html' },
+        { num: '06', name: 'สรุปค่าใช้จ่ายจริง',    icon: '📋', bg: '#eafaf5', fg: '#0f8a73', href: '06_Sum-Training-Expenses.html' },
+        { num: '07', name: 'สรุปฯ (ใบปะหน้า)',      icon: '📝', bg: '#f1edfc', fg: '#7865c8', href: '07_Sum-Borrow1.html' },
     ];
     const REPORT_ITEMS = [
-        { num: '13', desc: 'ใบยืมเงินทดรองจ่าย FMTV001 ดึงยอดเงินยืมจากงบประมาณ', name: 'ใบยืมเงินทดรองจ่าย (FMTV001)',                 icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>`, bg: '#eef5fd', fg: '#2f7de1', href: '13_Advance-Loan-Form.html' },
-        { num: '08', desc: 'ใบหักล้างเงินยืมทดรองจ่าย กปภ.บง.27', name: 'ใบหักล้างยืมเงิน (บง.27)',                       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v3M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1h-4a2 2 0 1 0 0 4h5"/></svg>`, bg: '#fdeeea', fg: '#c4562f', href: '08_Form-Pwa-27.html' },
-        { num: '11', desc: 'ใบขอหักล้างเงินยืมทดลองจ่าย', name: 'บันทึกข้อความ - หักล้างเงินยืม',     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z"/><path d="M14 2v5h5M8 12h8M8 16h5"/></svg>`, bg: '#eaf4fb', fg: '#0b6aab', href: '11_Memo-Borrow-Reconcile.html' },
-        { num: '09', desc: 'รายการจัดซื้อจัดจ้างวงเงินไม่เกิน 10,000 บาท', name: 'ค่าใช้จ่ายตาม ว.119',                            icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`, bg: '#f0f4f7', fg: '#557080', href: '09_V199.html' },
-        { num: '12', desc: 'ใบการจัดซื้อจัดจ้างตาม ว.119', name: 'บันทึกข้อความ - จัดซื้อจัดจ้าง',       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 7H6"/></svg>`, bg: '#eafaf5', fg: '#197a5d', href: '12_Report-Purchase-Approval.html' },
+        { num: '08', name: 'ใบหักล้างยืมเงิน (บง.27)',                       icon: '🧾', bg: '#fdeeea', fg: '#c4562f', href: '08_Form-Pwa-27.html', need: 'a07' },
+        { num: '09', name: 'ค่าใช้จ่ายตาม ว.119',                            icon: '⏱️', bg: '#f0f4f7', fg: '#557080', href: '09_V199.html', need: 'w119' },
+        { num: '11', name: 'บันทึกข้อความ - ขอหักล้างเงินยืมทดรองจ่าย',     icon: '📑', bg: '#eaf4fb', fg: '#0b6aab', href: '11_Memo-Borrow-Reconcile.html', need: 'a07' },
+        { num: '12', name: 'บันทึกข้อความ - เห็นชอบการจัดซื้อจัดจ้าง',       icon: '📄', bg: '#eafaf5', fg: '#197a5d', href: '12_Report-Purchase-Approval.html', need: 'w119' },
+        { num: '13', name: 'ใบยืมเงินทดรองจ่าย',                             icon: '💰', bg: '#fff6e8', fg: '#bf7800', href: '13_Advance-Loan-Form.html', need: 'budget' },
     ];
 
-    function renderTiles(gridId, items) {
+    // เงื่อนไขความพร้อมใช้งานของแต่ละรายงาน (ค่า true/false คำนวณตอนโหลดข้อมูลจาก Google Sheet — ดู computeReadiness())
+    const NEED_HINT = {
+        budget: 'บันทึกไฟล์ 05 ก่อน',
+        w119:   'บันทึกไฟล์ 06 และติ๊ก ว.119',
+        a07:    'บันทึกไฟล์ 07 ก่อน',
+    };
+
+    // readiness: null = ยังไม่ทราบสถานะ (กำลังโหลด/เชื่อมต่อไม่สำเร็จ → ไม่แสดงป้าย), หรือ { budget, w119, a07 } เป็น boolean
+    function renderTiles(gridId, items, readiness) {
         const grid = document.getElementById(gridId);
-        grid.innerHTML = items.map(r => `
-            <a href="${r.href}" onclick="return passRunToReport(event, '${r.href}')" class="report-tile" style="--tc:${r.fg}">
+        grid.innerHTML = items.map(r => {
+            let badge = '', cls = 'report-tile';
+            if (readiness && r.need) {
+                if (readiness[r.need]) { badge = '<span class="r-badge ready">✅ พร้อมใช้</span>'; cls += ' is-ready'; }
+                else badge = `<span class="r-badge wait" title="${NEED_HINT[r.need]}">รอข้อมูล</span>`;
+            }
+            return `
+            <a href="${r.href}" onclick="return passRunToReport(event, '${r.href}')" class="${cls}">
                 <span class="r-ic" style="background:${r.bg};color:${r.fg}">${r.icon}</span>
-                <span class="r-body">
-                    <span class="r-name" style="display:block">${r.name}</span>
-                    <span class="r-desc" style="display:block">${r.desc || ''}</span>
-                </span>
-                <svg class="r-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-            </a>
-        `).join('');
+                <span class="r-name">${r.name}</span>
+                ${badge}
+            </a>`;
+        }).join('');
+    }
+
+    // ตัดสินว่ารายงานไหนพร้อมใช้ จากข้อมูลที่บันทึกใน Sheet แล้วจริง
+    //   budget : มีแถวงบประมาณของไฟล์ 05 แล้ว  → ไฟล์ 13
+    //   w119   : มีแถวใบเสร็จของไฟล์ 06 อย่างน้อย 1 แถวที่ติ๊ก ว.119 → ไฟล์ 09, 12
+    //   a07    : มีแถวบันทึกของไฟล์ 07 แล้ว → ไฟล์ 08, 11
+    function computeReadiness(gsRow) {
+        const hasRow = o => !!(o && (o.no || o.savedAt));
+        const b = gsRow && gsRow.budget, a6 = gsRow && gsRow.actual06, a7 = gsRow && gsRow.actual07;
+        let w119 = false;
+        if (a6) {
+            let rows = a6.rowsJson;
+            try { if (typeof rows === 'string') rows = JSON.parse(rows || '[]'); } catch (e) { rows = []; }
+            w119 = Array.isArray(rows) && rows.some(r => r && (r.w119 === true || r.w119 === 'true'));
+        }
+        return { budget: hasRow(b), w119: w119, a07: hasRow(a7) };
     }
     renderTiles('save-grid', SAVE_ITEMS);
     renderTiles('report-grid', REPORT_ITEMS);
-    // เครื่องมือ admin — แสดงเฉพาะ role === 'admin' (UI-level; หน้าปลายทางตรวจซ้ำเองอีกชั้น)
-    const ADMIN_ITEMS = [
-        { num: '90', desc: 'คู่มือคีย์ใบเสร็จลง SAP (F-43) ทีละขั้น', name: 'คู่มือคีย์ SAP (F-43)', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>`, bg: '#fdf3e3', fg: '#b87000', href: '90_SAP-Entry-Guide.html' }
-    ];
-    if (typeof getCurrentRole === 'function' && getCurrentRole() === 'admin') {
-        renderTiles('admin-grid', ADMIN_ITEMS);
-        document.getElementById('admin-count').textContent = ADMIN_ITEMS.length + ' รายการ';
-        document.getElementById('admin-panel').style.display = '';
-    }
-    document.getElementById('save-count').textContent = SAVE_ITEMS.length + ' รายการ';
-    document.getElementById('report-count').textContent = REPORT_ITEMS.length + ' รายการ';
 
     function passRunToReport(e, href) {
         if (window.__courseData && window.__courseData.no) {
@@ -412,26 +403,6 @@
             </div>`;
     }
 
-    function escHtml(s) {
-        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-
-    // รายชื่อวิทยากรภายในจากไฟล์ 06: แถวใบเสร็จที่เลือกหมวด 'int' (รหัสหมวดวิทยากรภายในไม่เคยเปลี่ยน)
-    // ตัดชื่อซ้ำ/ว่างออก คงลำดับตามที่กรอกในไฟล์ 06
-    function internalSpeakerNames(a06) {
-        if (!a06 || !a06.rowsJson) return [];
-        let rows = [];
-        try { rows = typeof a06.rowsJson === 'string' ? JSON.parse(a06.rowsJson) : a06.rowsJson; } catch (e) { return []; }
-        if (!Array.isArray(rows)) return [];
-        const seen = new Set(), out = [];
-        rows.forEach(r => {
-            if (!r || r.sec !== 'int') return;
-            const n = String(r.name || '').trim();
-            if (n && !seen.has(n)) { seen.add(n); out.push(n); }
-        });
-        return out;
-    }
-
     function renderSummaryCards(slot) {
         const grid = document.getElementById('summary-grid');
         const updEl = document.getElementById('summary-updated');
@@ -496,26 +467,20 @@
         const pctGor    = (actualGorA !== null && borrowAmt > 0) ? (actualGorA / borrowAmt) * 100 : null; // ก. ใช้จริง ÷ เงินยืม
         const pctRefund = (refund !== null && borrowAmt > 0) ? (refund / borrowAmt) * 100 : null;   // เงินคืน ÷ เงินยืม
 
-        // ชื่อวิทยากรภายใน: ดึงจากรายการใบเสร็จที่บันทึกในไฟล์ 06 (actual06.rowsJson, หมวด 'int')
-        const intNames = internalSpeakerNames(a06);
-        const totalNames = spkNames.length + intNames.length;
-
         let spkValue = noData, spkExtra = '';
-        if (totalNames) {
-            spkValue = `${totalNames} ชื่อวิทยากร / บริษัท`;
-            spkExtra = spkNames.map(n => `<div class="bs-spk-list">👤 ${escHtml(n)}</div>`).join('')
-                     + intNames.map(n => `<div class="spk-int">🏢 ${escHtml(n)} <span style="font-weight:400">(วิทยากรภายใน)</span></div>`).join('');
+        if (spkNames.length) {
+            spkValue = `${spkNames.length} ชื่อวิทยากร / บริษัท`;
+            spkExtra = spkNames.map(n => `<div class="bs-spk-list">👤 ${n}</div>`).join('');
         }
-        // มีวิทยากรภายในในงบประมาณ แต่ยังไม่มีชื่อจากไฟล์ 06 → คงข้อความเดิม
-        if (hasInt && !intNames.length) spkExtra += '<div class="spk-int">🏢 มีวิทยากรภายใน</div>';
-        if (!totalNames && hasInt) spkValue = '<span class="empty-val">ไม่มีวิทยากรภายนอก</span>';
+        if (hasInt) spkExtra += '<div class="spk-int">🏢 มีวิทยากรภายใน</div>';
+        if (!spkNames.length && hasInt) spkValue = '<span class="empty-val">ไม่มีวิทยากรภายนอก</span>';
 
         grid.innerHTML = bsLayout(
             hasBudget ? moneyHtml(budgetTotal) : noData,
             bsCard('bs-green',  'w3', ICONS.sheet, 'ค่าใช้จ่ายเกิดจริงทั้งหมด',
                 hasActual ? moneyHtml(actualTotal) : noData, pctActual) +
             bsCard('bs-purple', 'w3', ICONS.user, 'ชื่อวิทยากร / บริษัท',
-                spkValue + spkExtra, null, totalNames ? '' : 'sm') +
+                spkValue + spkExtra, null, spkNames.length ? '' : 'sm') +
             bsCard('bs-blue',   'w2', ICONS.doc, 'จำนวนเงินยืมทดลองจ่าย',
                 hasBudget ? moneyHtml(borrowAmt) : noData) +
             bsCard('bs-orange', 'w2', ICONS.pie, 'ค่าใช้จ่ายรวม ก. เฉพาะเงินยืม',
@@ -533,43 +498,8 @@
 </script>
 
 <script>
-    // ── รูปหลักสูตรบน Cloudinary: gfr1/<ปีงบ พ.ศ.>/<เลขที่หลักสูตร> ──
-    // ไม่ฮาร์ดโค้ดปีแล้ว: ลองปีงบของหลักสูตรก่อน แล้วค่อยลองปีงบปัจจุบัน/ก่อนหน้า/ถัดไป
-    // (ปี 2571 ฯลฯ ใช้ได้เองโดยไม่ต้องแก้โค้ด) — ถ้าไม่เจอสักปีค่อย fallback เป็นรูป random
-    const CLOUDINARY_UPLOAD = 'https://res.cloudinary.com/daytjjgll/image/upload/';
-    // กรอบรูปเป็นสัดส่วน 3:2 ตรงกับรูปจากกล้อง จึงใช้ภาพต้นฉบับตรงๆ ไม่ต้องตัดภาพ
-    const CLOUDINARY_PLAIN = 'f_auto,q_auto';
-
-    // ปีงบประมาณ (พ.ศ.) ของวันที่หนึ่งๆ — ปีงบใหม่เริ่ม 1 ต.ค.
-    function fiscalYearBE(d) {
-        let y = d.getFullYear();
-        if (y < 2400) y += 543;
-        return y + (d.getMonth() >= 9 ? 1 : 0);
-    }
-
-    // ปีงบของหลักสูตร: ใช้ field year ถ้ามี ไม่งั้นคำนวณจากวันที่เริ่มอบรม
-    function courseFiscalYear(cr) {
-        if (!cr) return '';
-        const m = String(cr.year || '').match(/\d{4}/);
-        if (m) return m[0];
-        const s = String(cr.dateStart || '');
-        const iso = s.match(/^(\d{4})-(\d{1,2})/);
-        if (iso) {
-            let y = Number(iso[1]);
-            if (y < 2400) y += 543;
-            return String(y + (Number(iso[2]) >= 10 ? 1 : 0));
-        }
-        const d = new Date(s);
-        return isNaN(d) ? '' : String(fiscalYearBE(d));
-    }
-
-    function courseImageUrls(no, cr) {
-        const cur = fiscalYearBE(new Date());
-        const years = [courseFiscalYear(cr), cur, cur - 1, cur + 1]
-            .map(String)
-            .filter((y, i, a) => /^\d{4}$/.test(y) && a.indexOf(y) === i);
-        const id = encodeURIComponent(no);
-        return years.map(y => `${CLOUDINARY_UPLOAD}${CLOUDINARY_PLAIN}/gfr1/${y}/${id}`);
+    function courseImageUrl(no) {
+        return `https://res.cloudinary.com/daytjjgll/image/upload/f_auto,q_auto/gfr1/2569/${no}`;
     }
 
     const FALLBACK_GFR1_IMAGES = [
@@ -582,31 +512,23 @@
         return `https://res.cloudinary.com/daytjjgll/image/upload/f_auto,q_auto/${pick}`;
     }
 
-    function setCourseImage(no, cr) {
+    function setCourseImage(no) {
         const imgEl = document.getElementById('course-image');
         if (!imgEl || !no) return;
 
-        const candidates = courseImageUrls(no, cr);
-        const key = candidates.join('|');
-        if (imgEl.dataset.wanted === key) return;   // ชุด URL เดิม ไม่ต้องโหลดซ้ำ
-        imgEl.dataset.wanted = key;
+        const url = courseImageUrl(no);
+        if (imgEl.dataset.wanted === url) return;
+        imgEl.dataset.wanted = url;
 
-        let idx = 0;
         imgEl.style.opacity = '0';
 
         imgEl.onload = () => { imgEl.style.opacity = '1'; };
         imgEl.onerror = () => {
-            idx++;
-            if (idx < candidates.length) {
-                imgEl.src = candidates[idx];        // ลองปีถัดไป
-                return;
-            }
-            // หมดทุกปี → รูป random ตามเดิม
             imgEl.onerror = () => { imgEl.onerror = null; imgEl.style.opacity = '1'; };
             imgEl.src = randomFallbackImage();
         };
 
-        imgEl.src = candidates[0];
+        imgEl.src = url;
     }
 
     function setCourseFields(cr) {
@@ -654,10 +576,11 @@
 
         if (cr && cr.course) {
             setCourseFields({ ...cr, no });
-            setCourseImage(no, cr);   // ได้วันที่อบรมจริงแล้ว → ลองปีงบของหลักสูตรก่อน (ข้ามถ้าชุด URL เดิม)
             const crClean = { ...cr, dateStart: DateTH.normalize(cr.dateStart), dateEnd: DateTH.normalize(cr.dateEnd) };
             try { sessionStorage.setItem('courseData', JSON.stringify({ ...crClean, no, _fromCourseList: true })); } catch (e) {}
         }
+
+        renderTiles('report-grid', REPORT_ITEMS, computeReadiness(gsRow));
 
         renderSummaryCards({
             budget: gb,
@@ -687,7 +610,7 @@
         }
 
         if (no) {
-            setCourseImage(no, courseData);
+            setCourseImage(no);
             setCourseFields(courseData && courseData.no === no ? courseData : { no });
             loadSummary(no);
         } else {
