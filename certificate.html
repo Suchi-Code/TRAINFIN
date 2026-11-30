@@ -184,7 +184,7 @@ function issueHtml(){
       <button class="btn green" onclick="pdfAll()" ${done.length ? '' : 'disabled'}>⬇ PDF ทั้งรุ่น (${done.length} ใบ)</button></div></div>
     <div class="stats"><div class="stat"><div class="n">${passers.length}/${people.length}</div><div class="l">ผ่านเกณฑ์</div></div>
       <div class="stat"><div class="n">${done.length}</div><div class="l">ออกเลขที่แล้ว</div></div></div>`;
-  if(!ST.bg_url) h += '<div class="warn">ยังไม่ได้ตั้งรูปพื้นหลัง ไปที่แท็บ "ออกแบบ/ตั้งค่า"</div>';
+  if(!ST.bg_url && !CertRender.ASSET_DEFAULTS.bg_url) h += '<div class="warn">ยังไม่ได้ตั้งรูปพื้นหลัง ไปที่แท็บ "ออกแบบ/ตั้งค่า"</div>';
   h += `<table><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>เลขที่</th><th></th></tr></thead><tbody>` +
     passers.map(p => { const i = issuedOf(p.id); return `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td>
       <td>${i ? esc(i.cert_no) : '<span class="tag gray">ยังไม่ออกเลข</span>'}</td>
@@ -223,17 +223,22 @@ async function setCertOpen(on){
   if(error){ toast('ผิดพลาด: ' + error.message); return; }
   cur.cert_open = on; toast('บันทึกแล้ว');
 }
-const RPC_ERR = { NOT_PASSED: 'คนนี้ยังไม่ผ่าน Post-test', FORBIDDEN: 'ไม่มีสิทธิ์ออกเลข', NOT_FOUND: 'ไม่พบรายชื่อ' };
+const RPC_ERR = { NOT_PASSED: 'คนนี้ยังไม่ผ่าน Post-test', FORBIDDEN: 'ไม่มีสิทธิ์ออกเลข', NOT_FOUND: 'ไม่พบรายชื่อ',
+};
+const errMsg = e => RPC_ERR[((e && e.message) || '').trim()] || ('ผิดพลาด: ' + ((e && e.message) || ''));
+
 async function issueOne(pid){
   const { error } = await sb.rpc('cert_issue', { p_participant: pid });
-  if(error){ toast(RPC_ERR[(error.message || '').trim()] || 'ผิดพลาด: ' + error.message); return; }
+  if(error){ toast(errMsg(error)); return; }
   await loadSession(); renderBody();
 }
 async function issueAll(){
-  if(!cur.cert_dates || !cur.cert_given){ if(!confirm('ยังไม่ได้ใส่วันที่ในวุฒิบัตร ออกเลขต่อไปหรือไม่? (เลขที่ออกแล้วย้อนกลับไม่ได้)')) return; }
-  else if(!confirm('ออกเลขที่ให้ทุกคนที่ผ่านและยังไม่มีเลข เรียงตามรหัสพนักงาน? (ย้อนกลับไม่ได้)')) return;
+  const needed = people.filter(p => passedOf(p.id) && !issuedOf(p.id)).length;
+  if(!needed){ toast('ไม่มีผู้ผ่านที่ยังไม่ได้ออกเลข'); return; }
+  const dateWarn = (!cur.cert_dates || !cur.cert_given) ? '⚠️ ยังไม่ได้ใส่วันที่ในวุฒิบัตร\n\n' : '';
+  if(!confirm(`${dateWarn}ออกเลขที่ให้ผู้ผ่านที่ยังไม่มีเลข ${needed} คน เรียงตามรหัสพนักงาน\nเลขจะรันต่อจากเลขล่าสุดของปีงบ (ย้อนกลับไม่ได้)`)) return;
   const { data, error } = await sb.rpc('cert_issue_all', { p_session: cur.id });
-  if(error){ toast('ผิดพลาด: ' + error.message); return; }
+  if(error){ toast(errMsg(error)); return; }
   toast('ออกเลขที่ ' + data + ' ใบ'); await loadSession(); renderBody();
 }
 
@@ -267,12 +272,12 @@ function designHtml(){
   return `<div class="dsg"><div><div class="card"><h3>ตัวอย่าง <span class="muted">(คลิกที่ข้อความ/รูปในใบเพื่อเลือกแก้)</span></h3><div id="pv"></div></div></div>
     <div>
     <div class="card"><h3>รูปและเลขที่ (Cloudinary)</h3>
-      <label class="f" style="margin-top:0">URL รูปพื้นหลัง (ไม่มีข้อความ)</label><input type="text" id="s_bg" value="${esc(ST.bg_url)}" oninput="ST.bg_url=this.value.trim();drawPreview()">
-      <label class="f">URL โลโก้</label><input type="text" id="s_logo" value="${esc(ST.logo_url)}" oninput="ST.logo_url=this.value.trim();drawPreview()">
-      <label class="f">URL ลายเซ็นผู้ว่าการ (PNG พื้นโปร่งใส)</label><input type="text" id="s_sign" value="${esc(ST.sign_url)}" oninput="ST.sign_url=this.value.trim();drawPreview()">
+      <label class="f" style="margin-top:0">URL รูปพื้นหลัง (ไม่มีข้อความ)</label><input type="text" id="s_bg" placeholder="เว้นว่าง = ใช้ค่าเริ่มต้นใน cert-render.js" value="${esc(ST.bg_url)}" oninput="ST.bg_url=this.value.trim();drawPreview()">
+      <label class="f">URL โลโก้</label><input type="text" id="s_logo" placeholder="เว้นว่าง = ใช้ค่าเริ่มต้นใน cert-render.js" value="${esc(ST.logo_url)}" oninput="ST.logo_url=this.value.trim();drawPreview()">
+      <label class="f">URL ลายเซ็นผู้ว่าการ (PNG พื้นโปร่งใส)</label><input type="text" id="s_sign" placeholder="เว้นว่าง = ใช้ค่าเริ่มต้นใน cert-render.js" value="${esc(ST.sign_url)}" oninput="ST.sign_url=this.value.trim();drawPreview()">
       <div class="grid2"><div><label class="f">ปีงบประมาณ (ในเลขที่)</label><input type="number" id="s_year" value="${esc(ST.fiscal_year)}"></div>
       <div><label class="f">คำนำหน้าเลขที่</label><input type="text" id="s_prefix" value="${esc(ST.prefix)}"></div></div>
-      <p class="muted">เลขที่รันต่อเนื่องทั้งปีงบ ข้ามทุกหลักสูตร เปลี่ยนปีงบแล้วเริ่ม 001 ใหม่ · เปลี่ยนรูปโดยอัปโหลดใน Cloudinary แล้ววาง URL ใหม่</p></div>
+      <p class="muted">เลขที่รันต่อเนื่องทั้งปีงบ ข้ามทุกหลักสูตร เฉพาะผู้ผ่าน · เปลี่ยนปีงบแล้วเริ่ม 001 ใหม่ · เปลี่ยนรูปโดยอัปโหลดใน Cloudinary แล้ววาง URL ใหม่</p></div>
     <div class="card"><h3>แก้ไขบล็อก</h3>
       <div class="blist">${L.map(x => `<span class="bchip ${x.id === selId ? 'on' : ''}" onclick="selBlock('${x.id}')">${esc(x.label)}</span>`).join('')}</div>
       <div id="bform">${blockForm(b)}</div>
