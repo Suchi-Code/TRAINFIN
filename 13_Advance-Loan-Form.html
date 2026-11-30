@@ -176,17 +176,6 @@ body {
   color: rgba(255,255,255,.65);
   margin: 1px 0 0 0;
 }
-.btn-toggle-panel {
-  padding: 6px 14px;
-  border: 1px solid rgba(255,255,255,.35);
-  color: #fff;
-  background: rgba(255,255,255,.08);
-  border-radius: 6px;
-  font-family: 'Sarabun', sans-serif;
-  font-size: 12px;
-  cursor: pointer;
-}
-.btn-toggle-panel:hover { background: rgba(255,255,255,.18); }
 .btn-print-hdr {
   padding: 6px 14px;
   background: #22c55e;
@@ -295,9 +284,11 @@ body {
 }
 
 /* ── ส่วนเสริมของไฟล์ 13 ── */
-.btn-back{padding:6px 14px;border:1px solid rgba(255,255,255,.35);color:#fff;background:transparent;border-radius:6px;font-family:'Sarabun',sans-serif;font-size:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
-.btn-back:hover{background:rgba(255,255,255,.15)}
-.btn-save-pdf{padding:6px 16px;background:#1a7a4a;color:#fff;border:none;border-radius:6px;font-family:'Sarabun',sans-serif;font-size:12px;font-weight:700;cursor:pointer}
+.btn-back{padding:6px 14px;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.8);background:transparent;border-radius:6px;font-family:'Sarabun',sans-serif;font-size:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px;transition:background .2s}
+.btn-back:hover{background:rgba(255,255,255,.1);color:#fff}
+.btn-print-hdr{padding:6px 16px;background:#e8a020;color:#0f2744;border:none;border-radius:6px;font-family:'Sarabun',sans-serif;font-size:12px;font-weight:700;cursor:pointer}
+.btn-print-hdr:hover{background:#f5c842}
+.btn-save-pdf{background:#1a7a4a;color:#fff;border:none;border-radius:6px;padding:7px 20px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit}
 .btn-save-pdf:hover{background:#22a05e}
 .ip-field input{min-width:0;width:100%;box-sizing:border-box}
 .ip-field input[readonly]{background:#eef1f5;color:#5a6a7a;cursor:not-allowed}
@@ -327,8 +318,7 @@ body {
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <a class="btn-back" href="01_Main-Reports.html">← ย้อนกลับ</a>
-      <button type="button" class="btn-toggle-panel" onclick="toggleInputPanel()">⚙️ ซ่อน/แสดง แผงกรอกข้อมูล</button>
-      <button type="button" class="btn-print-hdr" onclick="window.print()">🖨️ พิมพ์แบบฟอร์ม</button>
+      <button type="button" class="btn-print-hdr" onclick="window.print()">🖨 พิมพ์แบบฟอร์ม</button>
       <button type="button" class="btn-save-pdf" data-permission="write" onclick="savePdf13(this)">💾 บันทึก PDF</button>
     </div>
   </div>
@@ -948,12 +938,6 @@ function sync() {
   setText('d_amt1', sp.baht);   setText('d_amt1s', sp.satang);
   setText('d_total', sp.baht);  setText('d_totals', sp.satang);
   setVal('d_baht_text', thaiBahtText(amt));
-}
-
-function toggleInputPanel() {
-  var panel = $('input-panel');
-  if (!panel) return;
-  panel.style.display = (panel.style.display === 'none') ? 'block' : 'none';
 }
 
 function setStatus13(t) { var el = $('loadStatus'); if (el) el.textContent = t; }
