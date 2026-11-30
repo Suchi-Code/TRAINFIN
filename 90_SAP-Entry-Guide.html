@@ -1095,7 +1095,7 @@ function slide30(){
     case 0: return { mock: canvas(764, 120, chrome(764, 120, [], '', [], { cmd: 'F-30', cmdRed: true }) + AB(62, 82, 0, 18, 'lbl', 'พิมพ์ F-30 ในช่องคำสั่งมุมซ้ายบน แล้วกด Enter')),
       todo: `<h4>เริ่มงานหักล้าง</h4>
         <div class="notice warn" style="margin:0;grid-column:1/-1">ทำต่อเมื่อคีย์ F-43 ครบทุกใบแล้ว (ตอนนี้ ${d.keyed.length}/${d.keyed.length + d.missing.length} ใบมีเลขเอกสาร)${d.missing.length ? ' — ใบที่ยังขาด: ' + d.missing.map(m => esc(m.x.vendorName || '?')).join(', ') : ''}</div>
-        <div class="note">① ออกจาก SAP แล้วเข้าใหม่ด้วย user สำหรับงานหักล้าง (รหัสผ่านไม่เก็บไว้ในหน้านี้ — กรอกเอง)<br>② พิมพ์ <b>F-30</b> ในช่องคำสั่ง แล้วกด Enter</div>${T('คำสั่ง', 'F-30')}` };
+        <div class="note">① ออกจาก SAP แล้วเข้าใหม่ด้วย User:706211 Password:706211*sap<br>② พิมพ์ <b>F-30</b> ในช่องคำสั่ง แล้วกด Enter</div>${T('คำสั่ง', 'F-30')}` };
     case 1: return { mock: scrC1(),
       todo: `<h4>หน้าหัวเอกสาร</h4>
         <div class="keylab">✍️ 2 ช่องนี้ต้องพิมพ์ใหม่ทุกครั้ง (ตามใบหักล้างคืนเงิน)</div>
