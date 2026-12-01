@@ -116,6 +116,9 @@ table.ov tr.sum td{background:#fff3b0;font-weight:700}
 .stbar .cb2{display:inline-block;width:14px;height:14px;line-height:13px;text-align:center;background:#2e9e4f;color:#fff;font-size:11px;border-radius:2px;margin-right:4px}
 .keyin{width:100%;border:3px solid #1a56db !important;background:#fffbe0;border-radius:6px;padding:8px 10px !important;font-size:18px;font-weight:700;letter-spacing:2px;font-family:Consolas,'Courier New',monospace !important;box-shadow:0 0 0 4px rgba(26,86,219,.18)}
 .keyin:focus{outline:none;box-shadow:0 0 0 5px rgba(26,86,219,.35)}
+.cell{width:100%;border:2px solid #1a56db;background:#fffbe0;border-radius:6px;padding:6px 8px;font-family:Consolas,'Sarabun',monospace;font-size:14px}
+.rowsel{background:transparent}.rowsel.on{background:#e8b86a}
+.txa{background:#fff;border:1px solid #7f9db9}.ico{font-size:12px;color:#555}
 .keylab{grid-column:1/-1;font-weight:700;color:#1a56db;font-size:13.5px;margin-top:4px}
 .slide .todo{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
 .slide .todo>h4,.slide .todo>.note,.slide .todo>.notice{grid-column:1/-1}
@@ -223,7 +226,7 @@ table.ov tr.sum td{background:#fff3b0;font-weight:700}
     <div id="dirtyNote" class="note" style="margin-top:8px;display:none">มีข้อมูลที่ยังไม่ได้บันทึก</div>
   </div>
 
-  <div class="modetabs" id="modetabs" style="display:none"><button id="tab43" class="mt on" onclick="setMode('f43')">① คีย์ใบเสร็จ (F-43)</button><button id="tab30" class="mt" onclick="setMode('f30')">② หักล้างเงินยืม (F-30)</button></div>
+  <div class="modetabs" id="modetabs" style="display:none"><button id="tab43" class="mt on" onclick="setMode('f43')">① คีย์ใบเสร็จ (F-43)</button><button id="tab30" class="mt" onclick="setMode('f30')">② หักล้างเงินยืม (F-30)</button><button id="tabpp" class="mt" onclick="setMode('pp01')">③ ค่าสมนาคุณวิทยากรภายใน (PP01)</button></div>
 
   <div class="layout" id="main" style="display:none">
     <div class="rlist"><div class="rlist-h">ใบเสร็จเงินยืม <span id="rcount"></span></div><div id="rlist"></div></div>
@@ -325,7 +328,8 @@ function loginUser(){
 }
 
 /* ── state ── */
-const ST = { no:'', course:'', rows:[], sap:{ posting:'', borrower:{empId:'', first:''}, receipts:{}, clear:{docDate:'', ref:'', doc:''} },
+const ST = { no:'', course:'', rows:[], sap:{ posting:'', borrower:{empId:'', first:''}, receipts:{}, clear:{docDate:'', ref:'', doc:''}, instr:{list:[], rel:false, desc:false} },
+             dateStart:'', dateEnd:'', courseShort:'', pp:{ slide:0 },
              cur:0, slide:0, dirty:new Set(), loadedOk:false, orphans:[], mode:'f43', gor:null, grand06:null,
              f30:{ slide:0, ticks:{}, chk:{d:'', c:'', n:''} } };
 const SLIDE_BASE = [[0,'พิมพ์คำสั่ง F-43'],[1,'หน้าหัวเอกสาร'],[2,'บรรทัดค่าใช้จ่าย (G/L)'],[3,'ที่อยู่ผู้ขาย (one-time)'],[4,'บรรทัดเจ้าหนี้'],[5,'ตรวจสอบ (จำลอง)']];
@@ -384,19 +388,28 @@ async function loadCourse(){
   try { raw = typeof a06.rowsJson === 'string' ? JSON.parse(a06.rowsJson) : a06.rowsJson; } catch(e){ raw = []; }
   ST.rows = buildReceipts(raw || []);
   const saved = parseSap(a06.sapJson);
-  ST.sap = { posting:'', borrower:{empId:'', first:''}, receipts:{}, clear:{docDate:'', ref:'', doc:''} };
+  ST.sap = { posting:'', borrower:{empId:'', first:''}, receipts:{}, clear:{docDate:'', ref:'', doc:''}, instr:{list:[], rel:false, desc:false} };
+  ST.dateStart = (result.course && result.course.dateStart) || ''; ST.dateEnd = (result.course && (result.course.dateEnd || result.course.dateStart)) || ''; ST.courseShort = (result.course && result.course.batch) ? '' : '';
+  ST.pp = { slide:0 };
   ST.gor = (result.budget && result.budget.gorTotal !== undefined && result.budget.gorTotal !== '') ? parseFloat(result.budget.gorTotal) : null;
   if (ST.gor !== null && isNaN(ST.gor)) ST.gor = null;
   ST.grand06 = a06.grandTotal !== undefined && a06.grandTotal !== '' ? parseFloat(a06.grandTotal) : null;
   if (ST.grand06 !== null && isNaN(ST.grand06)) ST.grand06 = null;
-  ST.mode = 'f30' === ST.mode ? 'f30' : 'f43'; ST.f30 = { slide:0, ticks:{}, chk:{d:'', c:'', n:''} };
+  ST.mode = ST.mode || 'f43'; ST.f30 = { slide:0, ticks:{}, chk:{d:'', c:'', n:''} };
   if (saved) {
     ST.sap.posting = saved.posting || '';
     ST.sap.borrower = Object.assign({empId:'', first:''}, saved.borrower || {});
     ST.sap.receipts = saved.receipts || {};
     ST.sap.clear = Object.assign({docDate:'', ref:'', doc:''}, saved.clear || {});
+    ST.sap.instr = Object.assign({list:[], rel:false, desc:false}, saved.instr || {});
+    if (!Array.isArray(ST.sap.instr.list)) ST.sap.instr.list = [];
   }
   ST.dirty = new Set(); ST.cur = 0; ST.slide = 0; ST.loadedOk = true;
+  if (!ST.sap.instr.list.length) {
+    const tg = result.toggles || result.budget && result.budget.toggles || null;
+    const src = tg && Array.isArray(tg.INT) ? tg.INT : [];
+    src.forEach(o => { const nm = typeof o === 'string' ? o : (o && (o.name || o.speaker || o.fullName || '')) || ''; if (nm) ST.sap.instr.list.push({ emp:'', name:String(nm).trim(), hrs:'' }); });
+  }
   // ผู้ยืม: ถ้ายังไม่เคยบันทึก ให้ดึงรหัส/ชื่อต้นจากผู้ที่ login อยู่เป็นค่าเริ่มต้น (แก้เป็นคนอื่นได้ที่ช่องด้านบน)
   if (!ST.sap.borrower.empId && !ST.sap.borrower.first) {
     const u = loginUser();
@@ -416,7 +429,7 @@ async function loadCourse(){
   document.getElementById('courseSettings').style.display = '';
   document.getElementById('main').style.display = '';
   document.getElementById('modetabs').style.display = '';
-  document.getElementById('main').classList.toggle('solo', ST.mode === 'f30');
+  document.getElementById('main').classList.toggle('solo', ST.mode !== 'f43');
   updateModeTabs();
   renderAll();
 }
@@ -440,11 +453,12 @@ async function saveSap(){
     const latest = await gsApi('getByNo', null, ST.no);
     if (latest === null || !latest.actual06) { hideGsLoader(); showGsStatus('❌ บันทึกไม่สำเร็จ — อ่านข้อมูลล่าสุดไม่ได้', 'error'); return; }
     const remote = parseSap(latest.actual06.sapJson) || {};
-    const merged = { posting: remote.posting || '', borrower: Object.assign({empId:'', first:''}, remote.borrower || {}), receipts: Object.assign({}, remote.receipts || {}), clear: Object.assign({docDate:'', ref:'', doc:''}, remote.clear || {}) };
+    const merged = { posting: remote.posting || '', borrower: Object.assign({empId:'', first:''}, remote.borrower || {}), receipts: Object.assign({}, remote.receipts || {}), clear: Object.assign({docDate:'', ref:'', doc:''}, remote.clear || {}), instr: Object.assign({list:[], rel:false, desc:false}, remote.instr || {}) };
+    if (ST.dirty.has('instr')) merged.instr = ST.sap.instr;
     if (ST.dirty.has('clear')) merged.clear = ST.sap.clear;
     if (ST.dirty.has('posting')) merged.posting = ST.sap.posting;
     if (ST.dirty.has('borrower')) merged.borrower = ST.sap.borrower;
-    ST.dirty.forEach(k => { if (k !== 'posting' && k !== 'borrower' && k !== 'clear' && ST.sap.receipts[k]) {
+    ST.dirty.forEach(k => { if (k !== 'posting' && k !== 'borrower' && k !== 'clear' && k !== 'instr' && ST.sap.receipts[k]) {
       const rc = ST.sap.receipts[k];
       merged.receipts[k] = { ref: rc.ref || '', doc: rc.doc || '', ovr: rc.ovr || '', at: new Date().toISOString() };
     }});
@@ -472,7 +486,7 @@ async function saveSap(){
 }
 
 /* ── render ── */
-function renderAll(){ renderList(); if (ST.mode === 'f30') renderF30(); else renderStage(); updateModeTabs(); }
+function renderAll(){ renderList(); if (ST.mode === 'f30') renderF30(); else if (ST.mode === 'pp01') renderPP(); else renderStage(); updateModeTabs(); }
 function renderList(){
   const done = ST.rows.filter(x => !x.staffRow && isDone(x.key)).length;
   const total = ST.rows.filter(x => !x.staffRow).length;
@@ -487,8 +501,8 @@ function renderList(){
 }
 function goReceipt(i){ ST.cur = Math.max(0, Math.min(ST.rows.length - 1, i)); ST.slide = 0; renderAll(); window.scrollTo(0, 0); }
 function goSlide(s){ ST.slide = Math.max(0, Math.min(curSlides().length - 1, s)); renderStage(); }
-function nextStep(){ if (ST.mode === 'f30') { goF30(ST.f30.slide + 1); return; } if (ST.slide < curSlides().length - 1) goSlide(ST.slide + 1); else if (ST.cur < ST.rows.length - 1) goReceipt(ST.cur + 1); }
-function prevStep(){ if (ST.mode === 'f30') { goF30(ST.f30.slide - 1); return; } if (ST.slide > 0) goSlide(ST.slide - 1); }
+function nextStep(){ if (ST.mode === 'pp01') { goPP(ST.pp.slide + 1); return; } if (ST.mode === 'f30') { goF30(ST.f30.slide + 1); return; } if (ST.slide < curSlides().length - 1) goSlide(ST.slide + 1); else if (ST.cur < ST.rows.length - 1) goReceipt(ST.cur + 1); }
+function prevStep(){ if (ST.mode === 'pp01') { goPP(ST.pp.slide - 1); return; } if (ST.mode === 'f30') { goF30(ST.f30.slide - 1); return; } if (ST.slide > 0) goSlide(ST.slide - 1); }
 
 /* ── UI building blocks ── */
 function T(label, value, opt){            // รายการ "ต้องกรอก" + ปุ่มคัดลอก
@@ -1095,7 +1109,7 @@ function slide30(){
     case 0: return { mock: canvas(764, 120, chrome(764, 120, [], '', [], { cmd: 'F-30', cmdRed: true }) + AB(62, 82, 0, 18, 'lbl', 'พิมพ์ F-30 ในช่องคำสั่งมุมซ้ายบน แล้วกด Enter')),
       todo: `<h4>เริ่มงานหักล้าง</h4>
         <div class="notice warn" style="margin:0;grid-column:1/-1">ทำต่อเมื่อคีย์ F-43 ครบทุกใบแล้ว (ตอนนี้ ${d.keyed.length}/${d.keyed.length + d.missing.length} ใบมีเลขเอกสาร)${d.missing.length ? ' — ใบที่ยังขาด: ' + d.missing.map(m => esc(m.x.vendorName || '?')).join(', ') : ''}</div>
-        <div class="note">① ออกจาก SAP แล้วเข้าใหม่ด้วย User:706211 Password:706211*sap<br>② พิมพ์ <b>F-30</b> ในช่องคำสั่ง แล้วกด Enter</div>${T('คำสั่ง', 'F-30')}` };
+        <div class="note">① ออกจาก SAP แล้วเข้าใหม่ด้วย user สำหรับงานหักล้าง (รหัสผ่านไม่เก็บไว้ในหน้านี้ — กรอกเอง)<br>② พิมพ์ <b>F-30</b> ในช่องคำสั่ง แล้วกด Enter</div>${T('คำสั่ง', 'F-30')}` };
     case 1: return { mock: scrC1(),
       todo: `<h4>หน้าหัวเอกสาร</h4>
         <div class="keylab">✍️ 2 ช่องนี้ต้องพิมพ์ใหม่ทุกครั้ง (ตามใบหักล้างคืนเงิน)</div>
@@ -1158,15 +1172,196 @@ function renderF30(){
 }
 function setMode(m){
   ST.mode = m;
-  document.getElementById('main').classList.toggle('solo', m === 'f30');
-  if (m === 'f30') renderF30(); else renderAll();
+  document.getElementById('main').classList.toggle('solo', m !== 'f43');
+  if (m === 'f30') renderF30(); else if (m === 'pp01') renderPP(); else renderAll();
   updateModeTabs();
 }
 function updateModeTabs(){
   const b43 = document.getElementById('tab43'), b30 = document.getElementById('tab30'); if (!b43) return;
-  b43.classList.toggle('on', ST.mode !== 'f30'); b30.classList.toggle('on', ST.mode === 'f30');
+  const b01 = document.getElementById('tabpp');
+  b43.classList.toggle('on', ST.mode === 'f43'); b30.classList.toggle('on', ST.mode === 'f30'); b01.classList.toggle('on', ST.mode === 'pp01');
+  b01.textContent = '③ ค่าสมนาคุณวิทยากรภายใน (PP01)' + (ST.sap.instr && ST.sap.instr.rel && ST.sap.instr.desc ? ' ✓' : '');
   const d = ST.sap.clear && ST.sap.clear.doc;
   b30.textContent = '② หักล้างเงินยืม (F-30)' + (d ? ' ✓ ' + d : '');
+}
+
+/* ============================================================
+   PP01 : ค่าสมนาคุณวิทยากรภายใน (ผูกวิทยากรกับหลักสูตร + ค่าอธิบายรหัสวิทยากร:ชั่วโมง)
+   ============================================================ */
+const SLIDES_PP = [['เตรียมข้อมูลวิทยากรภายใน'], ['พิมพ์ PP01'], ['เลือกหลักสูตร + ความสัมพันธ์'], ['สร้างความสัมพันธ์ (A 026)'], ['เลือก "ค่าอธิบาย"'], ['ค่าอธิบาย (รหัส:ชั่วโมง)'], ['รีเช็ค & บันทึกสถานะ']];
+const PP_WAGE = '3004', PP_PER_LINE = 5;
+const dotD = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
+function todayDot(){ const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); }
+function hrsText(h){ const n = parseFloat(String(h).replace(',', '.')); return isNaN(n) ? '' : String(n); }
+function instrList(){ return (ST.sap.instr && ST.sap.instr.list) || []; }
+function instrIssues(){
+  const L = instrList(), out = [], seen = {};
+  if (!L.length) out.push('ยังไม่มีวิทยากรภายในในรายการ — กด "+ เพิ่มวิทยากร" (ถ้าหลักสูตรนี้ไม่มีวิทยากรภายใน ไม่ต้องทำขั้นตอนนี้)');
+  L.forEach((p, i) => {
+    const n = 'คนที่ ' + (i + 1) + (p.name ? ' (' + esc(p.name) + ')' : '');
+    if (!/^\d+$/.test(String(p.emp || '').trim())) out.push(n + ' ยังไม่มี/รหัสพนักงานไม่ถูกต้อง (ตัวเลขเท่านั้น)');
+    else if (seen[p.emp.trim()]) out.push(n + ' รหัส ' + esc(p.emp) + ' ซ้ำกับคนที่ ' + seen[p.emp.trim()]); else seen[p.emp.trim()] = i + 1;
+    if (!String(p.name || '').trim()) out.push(n + ' ยังไม่มีชื่อ (ใช้เทียบกับชื่อที่ SAP แสดง)');
+    const h = parseFloat(String(p.hrs || '').replace(',', '.'));
+    if (isNaN(h) || h <= 0) out.push(n + ' ยังไม่มีจำนวนชั่วโมง (ต้องมากกว่า 0)');
+  });
+  if (!ST.no) out.push('ยังไม่มีเลขที่รุ่นหลักสูตร');
+  if (!ST.dateStart) out.push('ไม่พบวันที่อบรมของหลักสูตร (ใช้เทียบกับช่อง "มีผลตั้งแต่/ถึง" ที่ SAP ใส่ให้)');
+  return out;
+}
+function ppLines(){
+  const L = instrList().filter(p => /^\d+$/.test(String(p.emp || '').trim()) && hrsText(p.hrs) !== '');
+  const lines = [PP_WAGE];
+  for (let i = 0; i < L.length; i += PP_PER_LINE) lines.push(L.slice(i, i + PP_PER_LINE).map(p => p.emp.trim() + ':' + hrsText(p.hrs)).join(','));
+  return lines;
+}
+function instrSummaryHtml(){
+  const is = instrIssues();
+  return is.length ? `<div class="notice err" style="margin:6px 0">${is.map(i => '❌ ' + i).join('<br>')}</div>` : `<div class="notice ok" style="margin:6px 0">✅ ข้อมูลครบ ${instrList().length} คน — ไปขั้นถัดไปได้</div>`;
+}
+function instrTouch(){ markDirty('instr'); const el = document.getElementById('instrSum'); if (el) el.innerHTML = instrSummaryHtml(); updateModeTabs(); }
+function instrSet(i, f, v){ instrList()[i][f] = String(v).trim(); instrTouch(); }
+function instrAdd(){ ST.sap.instr.list.push({ emp: '', name: '', hrs: '' }); instrTouch(); renderPP(); }
+function instrDel(i){ ST.sap.instr.list.splice(i, 1); instrTouch(); renderPP(); }
+function ppFlag(f, v){ ST.sap.instr[f] = !!v; instrTouch(); }
+
+/* ── จอจำลอง ── */
+function ppTree(){
+  let s = chrome(972, 740, ['เมนู(M)', 'แก้ไข(E)', 'รายการโปรด(F)', 'พิเศษ(A)', 'ระบบ(Y)', 'วิธีใช้(H)'], 'SAP Easy Access', [[30, '⧉'], [54, '▤'], [88, '🔭'], [124, '▣'], [148, '▥'], [172, '✎'], [208, '▾'], [230, '▴']], { cmd: 'PP01', cmdRed: true });
+  s += ov(55, 38, 150, 28);
+  s += AB(22, 146, 710, 548, 'pnl', '', 'background:#f3f6fa;');
+  const fav = ['706200', 'ZFAPRP20 - ทะเบียนเงินกู้ที่แสดงค่า Actual', 'ZCLAIM_NEW - การเบิกค่ารักษาพยาบาล', 'ZHTVRP01 - รายงานค่าใช้จ่ายการเดินทาง', 'HR-TE', 'ZHTRRP06 - รายงานประวัติการอบรม', 'FBL3N - บรรทัดรายการบัญชีG/L', 'ZHTRRP12', 'ZCLAIM_NEW - การเบิกค่ารักษาพยาบาล', 'แบบประเมินผล', 'HR-TM', 'HR-TV'];
+  const std = ['สำนักงาน', 'ส่วนประกอบระหว่างแอพพลิเคชัน', 'ลอจิสติก', 'การบัญชี', 'ทรัพยากรบุคคล', 'ระบบข้อมูล', 'เครื่องมือ', 'WebClient UI Framework'];
+  s += AB(30, 150, 0, 16, 'lbl', '▾ 🗀 <b>รายการโปรด</b>');
+  fav.forEach((t, i) => { s += AB(52, 168 + i * 18, 0, 16, 'lbl', (/ - /.test(t) ? '• ' : '▸ 🗀 ') + esc(t), 'font-size:12px;'); });
+  s += AB(30, 384, 0, 16, 'lbl', '▾ 🗀 <b>เมนูมาตรฐาน SAP</b>', 'border-top:1px solid #9fb0c4;width:700px;padding-top:2px;');
+  std.forEach((t, i) => { s += AB(52, 404 + i * 18, 0, 16, 'lbl', '▸ 🗀 ' + esc(t), 'font-size:12px;'); });
+  return canvas(972, 740, s);
+}
+function ppObj(sel, relDone){            // หน้า "ปรับปรุงออบเจค"
+  const first = sel === 'rel';
+  let s = chrome(964, 739, ['ออบเจค(O)', 'แก้ไข(E)', 'อรรถประโยชน์(M)', 'การกำหนดค่า(S)', 'ระบบ(Y)', 'วิธีใช้(H)'], '\u2003\u2003\u2003\u2003\u2003ปรับปรุงออบเจค', [[34, '✎'], [66, '▢'], [90, '✎'], [114, '◇'], [137, '⧉'], [160, '⧈'], [187, '🗑'], [215, '👤'], [247, '❗']]);
+  s += AB(26, 82, 42, 24, 'sbtn y', '▣ ▾') + ov(53, 106, 34, 32);
+  if (!first) s = s.replace('', '');
+  s += lb(18, 200, 'เวอร์ชันแผน') + fd(129, 190, 180, 20, 'แผนปัจจุบัน', '') + lb(18, 222, 'ประเภทออบเจค') + fd(129, 212, 180, 20, 'หลักสูตร', '') + ov(122, 204, 188, 30);
+  s += lb(18, 244, 'ID ออบเจค') + fd(129, 234, 90, 20, ST.no, 'r') + lb(224, 244, ST.course || '');
+  s += lb(18, 266, 'ค่าย่อออบเจค') + fd(129, 256, 88, 20, '', 'g');
+  [[50, 'ใช้งานได้', 0], [112, 'ตามแผน', 1], [178, 'เสนอ', 0], [236, 'อนุมัติ', 0], [292, 'ปฏิเสธ', 0]].forEach(t => { s += AB(t[0] - 30, 300, 62 + (t[2] ? 10 : 0), 22, 'sbtn' + (t[2] ? ' y' : ''), esc(t[1])); });
+  s += pn(18, 322, 280, 252, 'ชื่อกลุ่มข้อมูล');
+  const grp = ['ออบเจค', 'ความสัมพันธ์', 'ค่าอธิบาย', 'ราคา', 'กำลังการผลิต', 'ข้อมูลหลักสูตรอบรม/สัมมนา', 'ข้อมูลเหตุการณ์เพิ่มเติม', 'ตารางเวลา', 'ต้นทุน', 'บล็อคหลักสูตรการสัมมนา'];
+  grp.forEach((t, i) => {
+    const y = 368 + i * 22, on = (sel === 'rel' && t === 'ความสัมพันธ์') || (sel === 'desc' && t === 'ค่าอธิบาย');
+    s += AB(26, y - 2, 262, 20, 'rowsel' + (on ? ' on' : ''), '') + AB(46, y, 0, 16, 'lbl', esc(t)) + (t === 'ความสัมพันธ์' && relDone ? AB(268, y - 3, 0, 16, 'lbl', '✔', 'color:#2e8b3a;font-weight:700') : '');
+  });
+  const ry = 368 + (sel === 'rel' ? 1 : 2) * 22;
+  s += ov(8, ry - 8, 286, 30);
+  s += pn(310, 322, 286, 252, 'ช่วงระยะเวลา');
+  s += rad(326, 366, false) + lb(344, 373, 'ช่วงเวลา') + lb(326, 398, 'จาก') + fd(360, 388, 76, 20, sel === 'rel' ? todayDot() : '01.01.1800', '') + lb(444, 398, 'ถึง') + fd(486, 388, 80, 20, '31.12.9999', '');
+  s += rad(326, 410, false) + lb(344, 417, 'วันนี้') + rad(458, 410, false) + lb(476, 417, 'สัปดาห์ปัจจุบัน');
+  s += rad(326, 436, true, true) + lb(344, 443, 'ทั้งหมด') + rad(458, 436, false) + lb(476, 443, 'เดือนปัจจุบัน');
+  s += rad(326, 462, false) + lb(344, 469, 'จากวันปัจจุบัน') + rad(458, 462, false) + lb(476, 469, 'สัปดาห์ก่อน');
+  s += rad(326, 486, false) + lb(344, 493, 'ถึงวันปัจจุบัน') + rad(458, 486, false) + lb(476, 493, 'เดือนก่อน') + rad(458, 508, false) + lb(476, 515, 'ปีปัจจุบัน');
+  s += AB(325, 540, 146, 24, 'sbtn y', '▤ เลือก');
+  return canvas(964, 739, s);
+}
+function ppRel(){                        // หน้า "ความสัมพันธ์ สร้าง"
+  const p = instrList()[0] || { emp: '', name: '' };
+  let s = chrome(965, 741, ['กลุ่มข้อมูล(I)', 'แก้ไข(E)', 'ไปที่(G)', 'พิเศษ(A)', 'มุมมอง(V)', 'ระบบ(Y)', 'วิธีใช้(H)'], 'ความสัมพันธ์ สร้าง', [[36, '◁'], [60, '▷'], [88, 'ℹ'], [124, '✎ ความสัมพันธ์ที่มีได้']], { saveRed: true });
+  s += lb(20, 158, 'หลักสูตร') + fd(201, 148, 88, 20, ST.courseShort || '', 'g') + fd(293, 148, 230, 20, ST.course, 'g');
+  s += lb(20, 180, 'สถานะการวางแผน') + fd(201, 170, 180, 20, 'ตามแผน', 'g');
+  s += lb(20, 202, 'มีผลตั้งแต่') + fd(201, 192, 76, 20, dotD(ST.dateStart), 'y') + lb(300, 202, 'ถึง') + fd(327, 192, 76, 20, dotD(ST.dateEnd), '') + AB(432, 190, 168, 24, 'sbtn y', '⚙ ข้อมูลการเปลี่ยนแปลง');
+  s += pn(18, 235, 590, 233, 'ความสัมพันธ์ 01 E ' + (ST.no || '') + ' 2');
+  s += lb(28, 266, 'ปก.ความสัมพันธ์/ความสัมพันธ์') + fd(272, 256, 20, 20, 'A', 'r') + fd(296, 256, 30, 20, '026', 'r') + lb(332, 266, 'ถือตำแหน่งโดย');
+  s += pn(24, 301, 576, 112, 'ออบเจคที่เกี่ยวข้อง');
+  s += lb(34, 333, 'ประเภทของออบเจคที่เกี่ยวข้องกัน') + fd(262, 322, 200, 22, 'บุคคล', 'r');
+  s += lb(34, 355, 'ID ออบเจคที่เกี่ยวข้อง') + fd(262, 345, 330, 20, p.emp, 'r');
+  s += lb(34, 377, 'ค่าย่อ') + fd(272, 368, 88, 20, '', 'g') + lb(34, 399, 'ชื่อ') + fd(272, 389, 282, 20, p.name, 'g');
+  s += lb(28, 434, 'ลำดับความสำคัญ') + fd(272, 424, 20, 20, '', '');
+  return canvas(965, 741, s);
+}
+function ppDesc(){                       // หน้า "ค่าอธิบาย สร้าง"
+  const lines = ppLines();
+  let s = chrome(971, 743, ['กลุ่มข้อมูล(I)', 'แก้ไข(E)', 'ไปที่(G)', 'มุมมอง(V)', 'ระบบ(Y)', 'วิธีใช้(H)'], 'ค่าอธิบาย สร้าง', [[36, '◁'], [60, '▷'], [88, 'ℹ'], [114, '✎'], [150, '⊞'], [176, '⊟'], [196, '✎']], { saveRed: true });
+  s += lb(20, 160, 'หลักสูตร') + fd(201, 150, 88, 20, ST.courseShort || '', 'g') + fd(293, 150, 230, 20, ST.course, 'g');
+  s += lb(20, 182, 'สถานะการวางแผน') + fd(201, 172, 180, 20, 'ตามแผน', 'g');
+  s += lb(20, 204, 'การมีผลใช้') + fd(201, 194, 76, 20, dotD(ST.dateStart), '') + lb(300, 204, 'ถึง') + fd(337, 194, 76, 20, dotD(ST.dateEnd), '') + AB(434, 192, 168, 24, 'sbtn y', '⚙ ข้อมูลการเปลี่ยนแปลง');
+  s += pn(22, 258, 586, 344, 'ค่าอธิบาย 01 E ' + (ST.no || '') + ' 2');
+  s += lb(30, 288, 'กลุ่มข้อมูล') + fd(105, 278, 186, 22, 'ประเภทค่าจ้างของวิท.ภายใน', 'r') + lb(30, 312, 'คีย์ภาษา') + fd(105, 302, 116, 20, 'Thai', '');
+  s += pn(28, 326, 546, 250, 'ค่าอธิบาย');
+  s += AB(36, 346, 300, 22, 'ico', '✂ ⧉ ⎘ &nbsp; ↶ ↷ &nbsp; 🔍 🔎 &nbsp; ⇩ ⇧');
+  s += AB(38, 376, 506, 126, 'txa', '') + AB(40, 380, 0, 0, 'mono', lines.map(l => esc(l)).join('<br>'), 'line-height:17px;font-size:12px;');
+  s += ov(36, 374, Math.max(86, Math.min(500, 14 + Math.max.apply(null, lines.map(l => l.length)) * 7.4)), 22 + lines.length * 17 - 5);
+  s += AB(36, 548, 530, 20, 'mono', '*  &nbsp;&nbsp; Li ' + lines.length + ', Co ' + (lines[lines.length - 1].length + 1) + ' &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Ln 1 - Ln ' + lines.length + ' ของ ' + lines.length + ' บรรทัด', 'font-size:11px;color:#333;');
+  return canvas(971, 743, s);
+}
+
+/* ── สไลด์ ── */
+function slidePP(){
+  const k = ST.pp.slide, I = ST.sap.instr, L = instrList();
+  switch (k) {
+    case 0: {
+      const rows = L.map((p, i) => `<tr><td>${i + 1}</td>
+        <td><input class="cell" value="${esc(p.emp)}" inputmode="numeric" placeholder="เช่น 10793" onchange="instrSet(${i},'emp',this.value)"></td>
+        <td><input class="cell" style="width:100%" value="${esc(p.name)}" placeholder="ชื่อ-สกุล (ตามที่ SAP แสดง)" onchange="instrSet(${i},'name',this.value)"></td>
+        <td><input class="cell" value="${esc(p.hrs)}" inputmode="decimal" placeholder="เช่น 1.5" onchange="instrSet(${i},'hrs',this.value)"></td>
+        <td><button class="cp" onclick="instrDel(${i})">ลบ</button></td></tr>`).join('');
+      return { mock: `<div class="ck" style="margin-bottom:10px"><div class="ckh">📝 ข้อมูลวิทยากรภายใน — กรอกให้ครบก่อนเริ่มคีย์ SAP</div>
+        <div class="note" style="margin:6px 0">ระบบยังไม่เก็บรหัสพนักงานและชั่วโมงสอนของวิทยากรภายใน จึงต้องกรอกที่นี่ (กรอกแล้วกด 💾 บันทึก ด้านบนของหน้า)</div>
+        <table class="ckt"><thead><tr><th>#</th><th style="width:150px">รหัสพนักงาน</th><th>ชื่อ-สกุล</th><th style="width:130px">ชั่วโมง</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+        <div style="margin-top:8px"><button class="btn sec" onclick="instrAdd()">+ เพิ่มวิทยากร</button></div>
+        <div id="instrSum">${instrSummaryHtml()}</div></div>`,
+        todo: `<h4>สรุปที่จะคีย์</h4>${T('เลขที่รุ่นหลักสูตร', ST.no)}${T('รหัสประเภทค่าจ้าง (บรรทัด 1)', PP_WAGE)}
+          <div class="note">แต่ละบรรทัดใส่วิทยากรได้ไม่เกิน ${PP_PER_LINE} คน คนที่ ${PP_PER_LINE + 1} ขึ้นไปไปบรรทัดถัดไป</div>` };
+    }
+    case 1: return { mock: ppTree(), todo: `<h4>เปิดหน้าจอ</h4>${T('คำสั่ง', 'PP01')}<div class="note">ล็อกอินด้วย user เดียวกับ F-43 · พิมพ์ในช่องคำสั่ง แล้วกด Enter</div>` };
+    case 2: return { mock: ppObj('rel', false), todo: `<h4>หน้า "ปรับปรุงออบเจค"</h4>
+        <div class="note">ประเภทออบเจค = <b>หลักสูตร</b> · แท็บ "ตามแผน" · เลือกแถว <b>ความสัมพันธ์</b> · ช่วงระยะเวลา <b>ทั้งหมด</b> · กดปุ่มสร้าง (กระดาษเปล่า กรอบแดง)</div>
+        ${T('ID ออบเจค (เลขที่รุ่นหลักสูตร)', ST.no)}` };
+    case 3: return { mock: ppRel(), todo: `<h4>สร้างความสัมพันธ์</h4>
+        <div class="notice warn" style="margin:0;grid-column:1/-1">ทำ<b>ครั้งเดียว</b>สำหรับวิทยากรคนที่ 1 (${L[0] ? esc(L[0].name || '—') : '—'}) ตามที่ยืนยัน — ส่วนวิทยากรทั้งหมดใส่ในขั้นค่าอธิบาย</div>
+        ${T('ปก.ความสัมพันธ์', 'A')}${T('ความสัมพันธ์', '026')}
+        <div class="note">ประเภทออบเจคที่เกี่ยวข้อง = <b>บุคคล</b> (เลือกในรายการ)</div>
+        ${T('ID ออบเจคที่เกี่ยวข้อง (รหัสพนักงาน)', L[0] ? L[0].emp : '')}
+        ${L[0] && L[0].name ? `<div class="note">ชื่อที่ SAP ควรแสดงหลังใส่รหัส: <b>${esc(L[0].name)}</b></div>` : ''}
+        <div class="note">"มีผลตั้งแต่/ถึง" SAP ใส่ให้เอง (ควรเป็น ${esc(dotD(ST.dateStart))} – ${esc(dotD(ST.dateEnd))}) · กดไอคอนแผ่นดิสก์ (กรอบแดง) เพื่อบันทึก</div>
+        <label class="ckl" style="grid-column:1/-1"><span><input type="checkbox" ${I.rel ? 'checked' : ''} onchange="ppFlag('rel',this.checked)"> สร้างความสัมพันธ์และบันทึกแล้ว</span></label>` };
+    case 4: return { mock: ppObj('desc', true), todo: `<h4>กลับหน้า "ปรับปรุงออบเจค"</h4>
+        <div class="note">เลือกแถว <b>ค่าอธิบาย</b> (กรอบแดง) · ช่วงระยะเวลา <b>ทั้งหมด</b> · กดปุ่มสร้าง (กระดาษเปล่า) — แถว "ความสัมพันธ์" จะมีเครื่องหมายถูกแล้ว</div>` };
+    case 5: {
+      const lines = ppLines();
+      return { mock: ppDesc(), todo: `<h4>ค่าอธิบาย</h4>
+        ${T('กลุ่มข้อมูล', 'ประเภทค่าจ้างของวิท.ภายใน')}${T('คีย์ภาษา', 'Thai (ค่าเริ่มต้น)')}
+        <div class="keylab">✍️ พิมพ์ข้อความ ${lines.length} บรรทัดนี้ในช่องค่าอธิบาย (บรรทัดละหนึ่งช่อง คัดลอกแล้ววาง)</div>
+        ${lines.map((l, i) => T('บรรทัด ' + (i + 1) + (i === 0 ? ' (รหัสวิทยากรภายใน)' : ' (วิทยากร ' + ((i - 1) * PP_PER_LINE + 1) + '–' + Math.min(L.length, i * PP_PER_LINE) + ')'), l)).join('')}
+        <div class="note">คั่นด้วยคอมมา ไม่มีเว้นวรรค · กดไอคอนแผ่นดิสก์ (กรอบแดง) เพื่อบันทึก ครั้งเดียวเข้าทุกคน</div>
+        ${instrIssues().length ? `<div class="notice err" style="margin:0;grid-column:1/-1">${instrIssues().map(i => '❌ ' + i).join('<br>')}</div>` : ''}
+        <label class="ckl" style="grid-column:1/-1"><span><input type="checkbox" ${I.desc ? 'checked' : ''} onchange="ppFlag('desc',this.checked)"> บันทึกค่าอธิบายแล้ว</span></label>` };
+    }
+    default: {
+      const lines = ppLines(), is = instrIssues();
+      const rows = L.map((p, i) => `<tr><td>${i + 1}</td><td class="mn">${esc(p.emp)}</td><td>${esc(p.name)}</td><td class="r">${esc(hrsText(p.hrs))}</td><td class="mn">${esc(p.emp.trim() + ':' + hrsText(p.hrs))}</td><td>บรรทัด ${Math.floor(i / PP_PER_LINE) + 2}</td></tr>`).join('');
+      return { mock: `<div class="ck"><div class="ckh">🔍 รีเช็คก่อนปิดงาน</div>
+        ${is.length ? `<div class="notice err" style="margin:6px 0">${is.map(i => '❌ ' + i).join('<br>')}</div>` : `<div class="notice ok" style="margin:6px 0">✅ ข้อมูลวิทยากร ${L.length} คนครบ · ข้อความค่าอธิบาย ${lines.length} บรรทัด</div>`}
+        <table class="ckt"><thead><tr><th>#</th><th>รหัส</th><th>ชื่อ</th><th>ชั่วโมง</th><th>ข้อความที่พิมพ์</th><th>อยู่ที่</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="ckr">ข้อความทั้งหมดในช่อง: <span class="mn">${lines.map(l => esc(l)).join(' ⏎ ')}</span></div></div>`,
+        todo: `<h4>สถานะงาน</h4>
+          <label class="ckl" style="grid-column:1/-1"><span><input type="checkbox" ${I.rel ? 'checked' : ''} onchange="ppFlag('rel',this.checked)"> สร้างความสัมพันธ์ (A 026) แล้ว</span><span><input type="checkbox" ${I.desc ? 'checked' : ''} onchange="ppFlag('desc',this.checked)"> บันทึกค่าอธิบายแล้ว</span></label>
+          <div class="note">ติ๊กแล้วกด <b>💾 บันทึก</b> ด้านบนของหน้า ระบบจะแสดง ✓ ที่แท็บ ③</div>` };
+    }
+  }
+}
+function goPP(i){ ST.pp.slide = Math.max(0, Math.min(SLIDES_PP.length - 1, i)); renderPP(); }
+function renderPP(){
+  const st = document.getElementById('stage'), s = slidePP(), k = ST.pp.slide;
+  const dots = SLIDES_PP.map((n, i) => `<div class="dot ${i === k ? 'on' : (i < k ? 'past' : '')}" title="${esc(n[0])}" onclick="goPP(${i})"></div>`).join('');
+  st.innerHTML = `<div class="stage-h"><div><h2>ค่าสมนาคุณวิทยากรภายใน (PP01)</h2>
+    <div class="sub">${esc(ST.course || '')} · วิทยากรภายใน ${instrList().length} คน</div></div></div>
+    <div class="dots">${dots}</div>
+    <div class="sub" style="margin:-8px 0 10px;font-weight:600;color:var(--navy)">ขั้นที่ ${k} / ${SLIDES_PP.length - 1} — ${esc(SLIDES_PP[k][0])}</div>
+    <div class="slide"><div>${s.mock}</div><div class="todo">${s.todo}</div></div>
+    <div class="nav"><button class="btn sec" onclick="goPP(ST.pp.slide-1)" ${k === 0 ? 'disabled' : ''}>◀ ก่อนหน้า</button><span class="mid">ใช้แป้นลูกศร ← → ได้</span>
+    <button class="btn" onclick="goPP(ST.pp.slide+1)" ${k === SLIDES_PP.length - 1 ? 'disabled' : ''}>ถัดไป ▶</button></div>`;
+  fitSap(); updateModeTabs();
 }
 
 function vendorPick(x, c){
@@ -1241,6 +1436,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('app').style.display = '';
   let no = '';
   try { const cd = JSON.parse(sessionStorage.getItem('courseData') || 'null'); no = cd && cd.no ? String(cd.no).trim() : ''; } catch(e){}
+  const qm = new URLSearchParams(location.search).get('mode');
+  if (qm === 'pp01' || qm === 'f30') ST.mode = qm;
   if (no) { document.getElementById('inNo').value = no; loadCourse(); }
 });
 </script>
