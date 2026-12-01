@@ -177,6 +177,13 @@
     .r-go{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:24px;height:24px;color:#9db0be;transition:.16s}
     .report-tile:hover .r-go{color:var(--blue);transform:translate(3px,-50%)}
 
+    /* ── ป้ายสถานะ "พร้อมใช้งาน" บนการ์ดรายงาน (ไม่บล็อกการคลิก) ── */
+    .r-st{display:none;align-items:center;gap:4px;width:fit-content;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.5;border:1px solid transparent}
+    .r-st.show{display:inline-flex}
+    .r-st.ok{background:#e2f6ec;color:#177a52;border-color:#bfe8d3}
+    .r-st.wait{background:#fff3dc;color:#a86500;border-color:#f6dba6}
+    .r-st.none{background:#eef1f4;color:#6b7a88;border-color:#dde3e8}
+
     @media(max-width:1300px){.bs-grid{grid-template-columns:1fr}.bs-hero{min-height:170px}}
     @media(max-width:1200px){.report-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}}
     @media(max-width:1050px){.main{padding:22px}.sidebar{width:215px;flex-basis:215px}.main{width:calc(100% - 215px)}.course-grid{grid-template-columns:1fr}.course-image-wrap{aspect-ratio:16/9}.bs-card.w3,.bs-card.w2{grid-column:span 6}}
@@ -282,17 +289,19 @@
 <!-- toggleSidebar() มาจาก js/sidebar.js แล้ว (โมดูลกลาง) — ไม่ต้องประกาศซ้ำในไฟล์นี้อีก -->
 
 <script>
+    /* statusKey = ชนิดข้อมูลที่การ์ดนั้นต้องรอ (ดู updateReadyStatus ด้านล่าง):
+         'budget' = บันทึกไฟล์ 05 แล้ว | 'w119' = บันทึกไฟล์ 06 และมีรายการติ๊ก ว.119 | 'a07' = บันทึกไฟล์ 07 แล้ว */
     const SAVE_ITEMS = [
         { num: '05', desc: 'กำหนดงบประมาณและรายการค่าใช้จ่ายตามแผน', name: 'ประมาณการค่าใช้จ่าย',  icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01"/></svg>`, bg: '#fff6e8', fg: '#bf7800', href: '05_Budgeted-Expenses.html' },
         { num: '06', desc: 'คีย์ใบเสร็จ/ใบสำคัญรับเงินตามจริง', name: 'สรุปค่าใช้จ่ายจริง',    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v19l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6"/></svg>`, bg: '#eafaf5', fg: '#0f8a73', href: '06_Sum-Training-Expenses.html' },
         { num: '07', desc: 'กรอกยอดใช้จริงเทียบกับงบประมาณ', name: 'สรุปฯ (ใบปะหน้า)',      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 15h6"/></svg>`, bg: '#f1edfc', fg: '#7865c8', href: '07_Sum-Borrow1.html' },
     ];
     const REPORT_ITEMS = [
-        { num: '13', desc: 'ใบยืมเงินทดรองจ่าย FMTV001 ดึงยอดเงินยืมจากงบประมาณ', name: 'ใบยืมเงินทดรองจ่าย (FMTV001)',                 icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>`, bg: '#eef5fd', fg: '#2f7de1', href: '13_Advance-Loan-Form.html' },
-        { num: '08', desc: 'ใบหักล้างเงินยืมทดรองจ่าย กปภ.บง.27', name: 'ใบหักล้างยืมเงิน (บง.27)',                       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v3M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1h-4a2 2 0 1 0 0 4h5"/></svg>`, bg: '#fdeeea', fg: '#c4562f', href: '08_Form-Pwa-27.html' },
-        { num: '11', desc: 'ใบขอหักล้างเงินยืมทดลองจ่าย', name: 'บันทึกข้อความ - หักล้างเงินยืม',     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z"/><path d="M14 2v5h5M8 12h8M8 16h5"/></svg>`, bg: '#eaf4fb', fg: '#0b6aab', href: '11_Memo-Borrow-Reconcile.html' },
-        { num: '09', desc: 'รายการจัดซื้อจัดจ้างวงเงินไม่เกิน 10,000 บาท', name: 'ค่าใช้จ่ายตาม ว.119',                            icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`, bg: '#f0f4f7', fg: '#557080', href: '09_V199.html' },
-        { num: '12', desc: 'ใบการจัดซื้อจัดจ้างตาม ว.119', name: 'บันทึกข้อความ - จัดซื้อจัดจ้าง',       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 7H6"/></svg>`, bg: '#eafaf5', fg: '#197a5d', href: '12_Report-Purchase-Approval.html' },
+        { num: '13', statusKey: 'budget', desc: 'ใบยืมเงินทดรองจ่าย FMTV001 ดึงยอดเงินยืมจากงบประมาณ', name: 'ใบยืมเงินทดรองจ่าย (FMTV001)',                 icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>`, bg: '#eef5fd', fg: '#2f7de1', href: '13_Advance-Loan-Form.html' },
+        { num: '08', statusKey: 'a07', desc: 'ใบหักล้างเงินยืมทดรองจ่าย กปภ.บง.27', name: 'ใบหักล้างยืมเงิน (บง.27)',                       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v3M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1h-4a2 2 0 1 0 0 4h5"/></svg>`, bg: '#fdeeea', fg: '#c4562f', href: '08_Form-Pwa-27.html' },
+        { num: '11', statusKey: 'a07', desc: 'ใบขอหักล้างเงินยืมทดลองจ่าย', name: 'บันทึกข้อความ - หักล้างเงินยืม',     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z"/><path d="M14 2v5h5M8 12h8M8 16h5"/></svg>`, bg: '#eaf4fb', fg: '#0b6aab', href: '11_Memo-Borrow-Reconcile.html' },
+        { num: '09', statusKey: 'w119', desc: 'รายการจัดซื้อจัดจ้างวงเงินไม่เกิน 10,000 บาท', name: 'ค่าใช้จ่ายตาม ว.119',                            icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`, bg: '#f0f4f7', fg: '#557080', href: '09_V199.html' },
+        { num: '12', statusKey: 'w119', desc: 'ใบการจัดซื้อจัดจ้างตาม ว.119', name: 'บันทึกข้อความ - จัดซื้อจัดจ้าง',       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 7H6"/></svg>`, bg: '#eafaf5', fg: '#197a5d', href: '12_Report-Purchase-Approval.html' },
     ];
 
     function renderTiles(gridId, items) {
@@ -303,6 +312,7 @@
                 <span class="r-body">
                     <span class="r-name" style="display:block">${r.name}</span>
                     <span class="r-desc" style="display:block">${r.desc || ''}</span>
+                    ${r.statusKey ? `<span class="r-st" data-status-key="${r.statusKey}"></span>` : ''}
                 </span>
                 <svg class="r-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
             </a>
@@ -338,6 +348,55 @@
         passRunToReport(null, '10_PDF-Overview.html');
         window.location.href = '10_PDF-Overview.html';
     });
+
+    /* ============================================================
+       ป้ายสถานะ "พร้อมใช้งาน" บนการ์ดรายงาน
+       - ดูจากข้อมูล getByNo ที่โหลดอยู่แล้ว (budget / actual06 / actual07) ไม่ยิง API เพิ่ม
+       - ป้ายเป็นข้อมูลประกอบเท่านั้น ไม่บล็อกการคลิกการ์ด (เข้าดูฟอร์มเปล่าได้ตามปกติ)
+       - gsRow === null (เชื่อมต่อไม่สำเร็จ) → ไม่เรียกฟังก์ชันนี้ ป้ายจึงไม่ขึ้น ไม่แสดงสถานะผิดๆ
+       ============================================================ */
+    function _numOf(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+    function _countW119(a06) {
+        if (!a06) return 0;
+        let rows = a06.rowsJson;
+        if (typeof rows === 'string') {
+            try { rows = JSON.parse(rows || '[]'); } catch (e) { rows = []; }
+        }
+        if (!Array.isArray(rows)) return 0;
+        return rows.filter(r => r && (r.w119 === true || r.w119 === 'true')).length;
+    }
+
+    function updateReadyStatus(gsRow) {
+        const b   = gsRow && gsRow.budget;
+        const a06 = gsRow && gsRow.actual06;
+        const a07 = gsRow && gsRow.actual07;
+
+        const budgetReady = !!b && (_numOf(b.budgetTotal) > 0 || _numOf(b.grandTotal) > 0);
+        const a07Ready = !!a07;
+        const w119Count = _countW119(a06);
+
+        const states = {
+            budget: budgetReady
+                ? { cls: 'ok',   text: '✅ พร้อมใช้งาน' }
+                : { cls: 'wait', text: '⏳ รอบันทึกงบประมาณ (ไฟล์ 05)' },
+            a07: a07Ready
+                ? { cls: 'ok',   text: '✅ พร้อมใช้งาน' }
+                : { cls: 'wait', text: '⏳ รอบันทึกไฟล์ 07' },
+            w119: !a06
+                ? { cls: 'wait', text: '⏳ รอบันทึกไฟล์ 06' }
+                : (w119Count > 0
+                    ? { cls: 'ok',   text: `✅ พร้อมใช้งาน (${w119Count} รายการ ว.119)` }
+                    : { cls: 'none', text: 'ไม่มีรายการ ว.119' }),
+        };
+
+        document.querySelectorAll('.r-st[data-status-key]').forEach(el => {
+            const s = states[el.dataset.statusKey];
+            if (!s) return;
+            el.className = 'r-st show ' + s.cls;
+            el.textContent = s.text;
+        });
+    }
 </script>
 
 <script>
@@ -670,6 +729,7 @@
                     : (g7.spkActualJson || {})
             } : null,
         });
+        updateReadyStatus(gsRow);   // ป้าย "พร้อมใช้งาน" บนการ์ด 13/08/11/09/12
         hideGsLoader();
     }
 
