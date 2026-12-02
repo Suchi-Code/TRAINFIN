@@ -636,17 +636,6 @@
         </div>
       </div>
  
-      <div class="approval-box">
-        <p class="approval-heading">เห็นชอบ</p>
- 
-        <div class="approval-signature">
-          <div class="signature-space"></div>
-          <p>(<span id="v_approver_name" class="fillspan"></span>)</p>
-          <p><span id="v_approver_pos" class="fillspan"></span></p>
-        </div>
-      </div>
-    </div>
- 
     <img
       class="footer-logo"
       src="https://res.cloudinary.com/daytjjgll/image/upload/v1789616480/cd5ix1msmwzocl6nwbse.png"
@@ -858,7 +847,26 @@ let COURSE = null, BUDGET = null, ACTUAL06 = null;
 /* ============================================================
    RENDER
    ============================================================ */
-function renderMemo(){
+  function formatShortThaiName(fullName) {
+  if (!fullName) return '';
+  const cleaned = fullName.trim().replace(/\s+/g, ' ');
+  const parts = cleaned.split(' ');
+
+  // กรณีแยกคำนำหน้ากับชื่อด้วยช่องว่าง เช่น "นาย อภิรุต โกสิตานนท์" หรือ "นางสาว สมหญิง ใจดี"
+  const prefixes = ['นาย', 'นาง', 'นางสาว', 'น.ส.', 'ด.ช.', 'ด.ญ.', 'ว่าที่', 'ดร.', 'ผศ.', 'รศ.', 'ศ.'];
+  if (parts.length >= 3 && prefixes.some(p => parts[0] === p || parts[0].startsWith(p))) {
+    return `${parts[0]} ${parts[1]}ฯ`;
+  }
+
+  // กรณีปกติ "นายอภิรุต โกสิตานนท์" -> parts[0] คือ "นายอภิรุต"
+  if (parts.length >= 2) {
+    return `${parts[0]}ฯ`;
+  }
+
+  return cleaned.endsWith('ฯ') ? cleaned : `${cleaned}ฯ`;
+}
+  
+  function renderMemo(){
   const courseName = (COURSE && COURSE.course) || '';
   const batch       = (COURSE && COURSE.batch) || '';
   const no          = (COURSE && COURSE.no) || document.getElementById('f_no').value || '';
@@ -896,7 +904,7 @@ function renderMemo(){
   setText('v_location', location);
  
   setText('v_borrower_name_1', borrowerName);
-  setText('v_borrower_name_2', borrowerName);
+  setText('v_borrower_name_2', formatShortThaiName(borrowerName));
   setText('v_borrower_pos_1', borrowerPos);
   setText('v_borrower_name_sig', borrowerName);
   setText('v_borrower_pos_sig', borrowerPos);
