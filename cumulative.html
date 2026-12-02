@@ -112,7 +112,14 @@ body{font-family:'Prompt',sans-serif;background:var(--gray-50);color:var(--text)
 .mini-btn{border:1px solid var(--border);background:#fff;color:var(--navy);border-radius:8px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
 .mini-btn:hover{border-color:#b9cddb;background:#fbfdfe}
 
-.summary{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:14px;margin-bottom:20px}
+/* ===== KPI: 3 ส่วน (สะสม / ส่วนต่าง / ความคืบหน้า) ===== */
+#kpiRow{margin-bottom:6px}
+.kpi-group{margin-bottom:18px}
+.kpi-title{font-size:13px;font-weight:700;color:var(--navy);margin:0 2px 8px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.kpi-title small{font-weight:500;color:var(--text-soft);font-size:11.5px}
+.kpi-grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi-grid.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.kpi-note{font-size:11.5px;color:var(--text-soft);margin:7px 2px 0}
 .card{background:#fff;border:1px solid #e5ebef;border-radius:10px;padding:15px 17px;box-shadow:0 2px 8px rgba(19,47,68,.035)}
 .card .top-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .card label{font-size:12px;color:var(--text-soft)}
@@ -157,10 +164,10 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
 .chart-pad{padding:16px 20px 6px}
 .chart-container{position:relative;height:280px;width:100%}
 
-@media(max-width:1500px){.summary{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1500px){.kpi-grid.c5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1300px){.grid-2{grid-template-columns:1fr}}
 @media(max-width:1050px){.main{padding:22px}.sidebar{width:215px;flex-basis:215px}.main{width:calc(100% - 215px);max-width:calc(100% - 215px)}}
-@media(max-width:720px){.sidebar{display:none}.main{width:100%;max-width:100%;padding:18px}.summary{grid-template-columns:repeat(2,1fr)}.topbar{align-items:flex-start;flex-direction:column}}
+@media(max-width:720px){.sidebar{display:none}.main{width:100%;max-width:100%;padding:18px}.kpi-grid,.kpi-grid.c5{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -192,7 +199,7 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
         <span class="track"></span>
         <span>เฉพาะรุ่นที่จัดแล้ว</span>
       </label>
-      <span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">เปิด (ค่าเริ่มต้น): นับอนุมัติ/ใช้จริงเฉพาะรุ่นที่มีการบันทึกไฟล์ 07 แล้ว (ยอดรวมใช้จริง &gt; 0) ทำให้เทียบ "อนุมัติ vs ใช้จริง" ได้บนฐานเดียวกัน<br>ปิด: นับอนุมัติของทุกรุ่นในปีงบ รวมรุ่นที่ยังไม่จัด % เบิกจ่ายจึงดูต่ำกว่าจริง<br>ยอด "แผน" นับทั้งปีงบเสมอ ไม่ขึ้นกับสวิตช์นี้</span></span>
+      <span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">เปิด (ค่าเริ่มต้น): นับอนุมัติ/ใช้จริงเฉพาะรุ่นที่มีการบันทึกไฟล์ 07 แล้ว (ยอดรวมใช้จริง &gt; 0) ทำให้เทียบ "อนุมัติ vs ใช้จริง" ได้บนฐานเดียวกัน<br>ปิด: นับอนุมัติของทุกรุ่นในปีงบ รวมรุ่นที่ยังไม่จัด % เบิกจ่ายจึงดูต่ำกว่าจริง<br>ส่วน "ส่วนต่าง" และยอด "แผน" ใช้เฉพาะรายการแผนงานที่เสร็จแล้วเสมอ ไม่ขึ้นกับสวิตช์นี้ (กราฟรายไตรมาสยังแสดงแผนทั้งปี)</span></span>
       <span class="basis-chip" id="basisChip">—</span>
       <span class="load-status">
         <span id="loadStatusText">กำลังโหลด...</span>
@@ -201,7 +208,7 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
     </div>
 
     <!-- ===== KPI ===== -->
-    <section class="summary" id="kpiRow"></section>
+    <section id="kpiRow"></section>
 
     <!-- ===== ตารางหมวดรายจ่าย ===== -->
     <section class="panel">
@@ -236,31 +243,32 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>ก. ค่าดำเนินการ / ข. ค่าเดินทางผู้เข้าอบรม — แผน อนุมัติ ใช้จริง<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">ก. = รวมทั้งสิ้น − ข. ทั้งฝั่งอนุมัติ (budget) และใช้จริง (actual07) ตรรกะเดียวกับหน้า "ภาพรวม"<br>แผน = annual_plan.operation / travel ของทั้งปีงบ</span></span></h2>
-          <p>แผนนับทั้งปีงบ อนุมัติ/ใช้จริงนับตามสวิตช์ด้านบน</p>
+          <h2>ก. ค่าดำเนินการ / ข. ค่าเดินทางผู้เข้าอบรม — แผน อนุมัติ ใช้จริง<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">ก. = รวมทั้งสิ้น − ข. ทั้งฝั่งอนุมัติ (budget) และใช้จริง (actual07) ตรรกะเดียวกับหน้า "ภาพรวม"<br>แผน = annual_plan.operation / travel เฉพาะรายการแผนงานที่เสร็จแล้ว (ทุกรุ่นที่ผูกไว้จัดแล้ว)</span></span></h2>
+          <p>แผนนับเฉพาะรายการที่เสร็จแล้ว อนุมัติ/ใช้จริงนับตามสวิตช์ด้านบน</p>
         </div>
       </div>
       <div class="tbl-wrap">
         <table class="brk">
           <thead><tr>
             <th class="left" style="width:34%">หมวด</th>
-            <th>แผน (บาท)</th><th>อนุมัติ (บาท)</th><th>ใช้จริง (บาท)</th>
+            <th>แผน (รายการที่เสร็จ)</th><th>อนุมัติ (บาท)</th><th>ใช้จริง (บาท)</th>
             <th>ใช้จริง / อนุมัติ</th><th>ใช้จริง / แผน</th>
           </tr></thead>
           <tbody id="gkBody"></tbody>
         </table>
       </div>
+      <div class="tbl-note" id="gkNote"></div>
     </section>
 
     <!-- ===== ประเภท + ไตรมาส ===== -->
     <section class="grid-2">
       <article class="panel">
         <div class="panel-head">
-          <div><h2>แยกตามประเภทหลักสูตร</h2><p>Core / QW / TN ตามแผนงานที่รุ่นนั้นผูกไว้</p></div>
+          <div><h2>แยกตามประเภทหลักสูตร</h2><p>Core / QW / TN ตามแผนงานที่รุ่นนั้นผูกไว้ · แผน = เฉพาะรายการที่เสร็จแล้ว</p></div>
         </div>
         <div class="chart-pad"><div class="chart-container"><canvas id="typeChart"></canvas></div></div>
         <div class="tbl-wrap" style="padding-top:12px"><table class="brk" style="min-width:0">
-          <thead><tr><th class="left">ประเภท</th><th>แผน</th><th>อนุมัติ</th><th>ใช้จริง</th></tr></thead>
+          <thead><tr><th class="left">ประเภท</th><th>แผน (เสร็จ)</th><th>อนุมัติ</th><th>ใช้จริง</th></tr></thead>
           <tbody id="typeBody"></tbody>
         </table></div>
       </article>
@@ -291,7 +299,10 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
    นิยามที่ตกลงกับ Kwang:
      - "จัดแล้ว" = รุ่นที่ actual07.grandTotal > 0 (ตรงกับที่ getPlanSummary ใช้นับ runsDone)
      - รุ่นของปีงบ = courses.year (normYear) เหมือน projects.html
-     - แผน = annual_plan ของปีงบนั้น นับทั้งปีเสมอ
+     - "รายการแผนงานที่เสร็จ" = รายการ annual_plan ที่มีรุ่นผูกไว้ ≥ 1 รุ่น และทุกรุ่นที่ผูกไว้ "จัดแล้ว"
+       (เกณฑ์เดียวกับสถานะ "เสร็จสิ้น" ในหน้าภาพรวม) — ใช้เป็นฐานของ "แผนสะสม" กล่องส่วนต่าง
+       และคอลัมน์แผนของตาราง ก./ข. + ประเภท (ไม่ขึ้นกับสวิตช์) ส่วนกราฟรายไตรมาสยังแสดงแผนทั้งปี
+     - รายการที่จัดบางรุ่น (ยังไม่ครบ) ไม่นับในส่วนต่าง เพราะเทียบแผนเต็มกับยอดบางรุ่นจะเพี้ยน
      - รุ่นที่ไม่ผูก planId (หรือ planId ไม่อยู่ในแผนปีนี้) ยังนับอนุมัติ/ใช้จริง แต่หน้า "ภาพรวม"
        ไม่นับ (getPlanSummary ข้ามรุ่นไม่มี planId) — ตัวเลขสองหน้าจึงอาจต่างกัน มี ⚠️ แจ้งไว้
    ============================================================ */
@@ -497,13 +508,36 @@ function aggregate(list){
 /* ============================================================
    RENDER
    ============================================================ */
+/* รายการแผนงานที่ "เสร็จ" = มีรุ่นผูกไว้ ≥ 1 และทุกรุ่นที่ผูกไว้จัดแล้ว (ไม่ขึ้นกับสวิตช์) */
+function computeCompleted(){
+  const byPlan = new Map();
+  runs.forEach(r=>{ if(r.plan){ if(!byPlan.has(r.plan)) byPlan.set(r.plan, []); byPlan.get(r.plan).push(r); } });
+  const out = { items:[], runs:[], runSet:new Set(), partial:0, plan:0, planOp:0, planTr:0, approved:0, actual:0, unlinkedDone:0 };
+  byPlan.forEach((list, p)=>{
+    const doneN = list.filter(r=>r.done).length;
+    if(doneN === list.length){
+      out.items.push(p);
+      out.plan   += planTotalOf(p);
+      out.planOp += n_(p.operation);
+      out.planTr += n_(p.travel);
+      list.forEach(r=>{ out.runs.push(r); out.runSet.add(r); });
+    } else if(doneN > 0){
+      out.partial++;
+    }
+  });
+  out.runs.forEach(r=>{ out.approved += approvedGrand(r.b||{}); out.actual += actualGrand(r.a7||{}); });
+  out.unlinkedDone = runs.filter(r=>r.done && !r.plan).length;
+  return out;
+}
+
 function renderAll(){
   const agg = aggregate(included);
+  const cmp = computeCompleted();
   renderBasis();
-  renderKPI(agg);
+  renderKPI(agg, cmp);
   renderCats(agg);
-  renderGK(agg);
-  renderType();
+  renderGK(agg, cmp);
+  renderType(cmp);
   renderQuarter();
 }
 
@@ -543,20 +577,85 @@ function kpiCard(icon, bg, fg, label, value, sub, bar){
   </div>`;
 }
 
-function renderKPI(agg){
-  const planSum = planRows.reduce((s,p)=>s+planTotalOf(p), 0);
-  const remain = agg.approved - agg.actual;
+const ICON2 = {
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.5 2.8-6 6.5-6s6.5 2.5 6.5 6M16.5 8.3a3 3 0 1 1 3.3 4.6M20 20c0-2.7-1.6-4.9-4-5.7"/></svg>',
+  coin:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-3a1.8 1.8 0 0 0 0 3.6h4"/></svg>',
+  diff:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 4v12M3 12l4 4 4-4M17 20V8M13 12l4-4 4 4"/></svg>',
+};
+const noData = '<span class="dim" style="font-size:13px;font-weight:500">ยังไม่มีข้อมูล</span>';
+
+/* ค่าส่วนต่าง: บวก = ต่ำกว่าแผน/ยังเหลือ (เขียว) ลบ = เกิน (แดง) — เหมือนการ์ดในหน้าภาพรวม */
+function diffValue(v){
+  return `<span class="${v<0?'neg':'pos'}">${v<0?'-':''}${fmtM(Math.abs(v))}</span>`;
+}
+function kpiGroup(title, tipHtml, cols, cards, note){
+  return `<div class="kpi-group">
+    <div class="kpi-title">${title}${tipHtml ? `<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">${tipHtml}</span></span>` : ''}</div>
+    <div class="kpi-grid ${cols}">${cards}</div>
+    ${note ? `<div class="kpi-note">${note}</div>` : ''}
+  </div>`;
+}
+
+function renderKPI(agg, cmp){
   const done = runs.filter(r=>r.done).length;
-  document.getElementById('kpiRow').innerHTML =
-    kpiCard(ICON.plan,'#eaf4fb','#0b6aab','แผนรวม (ทั้งปีงบ)', fmtM(planSum), `${fmt(planSum)} บาท · ${planRows.length} รายการ`) +
-    kpiCard(ICON.appr,'#f1edfc','#7865c8','อนุมัติสะสม', fmtM(agg.approved), `${fmt(agg.approved)} บาท · ${pct(agg.approved, planSum)} ของแผน`) +
-    kpiCard(ICON.act,'#eafaf5','#0f8a73','ใช้จริงสะสม', fmtM(agg.actual), `${fmt(agg.actual)} บาท · ${pct(agg.actual, planSum)} ของแผน`) +
-    kpiCard(ICON.rem,'#eef2f5','#556577','คงเหลือ (อนุมัติ − ใช้จริง)',
-      `<span class="${remain<0?'neg':''}">${fmtM(remain)}</span>`, `${fmt(remain)} บาท`) +
+  const onlyDone = document.getElementById('onlyDone').checked;
+  const hasCmp = cmp.items.length > 0;
+
+  /* ── ส่วนที่ 1: สะสม ── แผนสะสม = แผนของรายการที่เสร็จ / อนุมัติ-ใช้จริง ตามสวิตช์ */
+  const g1 =
+    kpiCard(ICON.plan,'#eaf4fb','#0b6aab','แผนสะสม', hasCmp ? fmtM(cmp.plan) : noData,
+      hasCmp ? `${fmt(cmp.plan)} บาท · ${cmp.items.length} รายการที่เสร็จ` : 'ยังไม่มีรายการแผนงานที่เสร็จ') +
+    kpiCard(ICON.appr,'#f1edfc','#7865c8','อนุมัติสะสม', fmtM(agg.approved), `${fmt(agg.approved)} บาท · ${included.length} รุ่น`) +
+    kpiCard(ICON.act,'#eafaf5','#0f8a73','ใช้จริงสะสม', fmtM(agg.actual), `${fmt(agg.actual)} บาท · ${included.filter(r=>r.done).length} รุ่น`);
+
+  /* ── ส่วนที่ 2: ส่วนต่าง — เฉพาะรายการแผนงานที่เสร็จแล้ว (ล็อก ไม่ขึ้นกับสวิตช์) ── */
+  const dPA = cmp.plan - cmp.actual;        // แผน − ใช้จริง
+  const dPB = cmp.plan - cmp.approved;      // แผน − อนุมัติ
+  const dBA = cmp.approved - cmp.actual;    // อนุมัติ − ใช้จริง
+  const g2 =
+    kpiCard(ICON2.diff,'#eaf4fb','#0b6aab','แผน − ใช้จริง', hasCmp ? diffValue(dPA) : noData,
+      hasCmp ? `${dPA>=0?'ต่ำกว่าแผน':'เกินแผน'} ${fmt(Math.abs(dPA))} บาท · ใช้จริง ${pct(cmp.actual, cmp.plan)} ของแผน` : '') +
+    kpiCard(ICON2.diff,'#f1edfc','#7865c8','แผน − อนุมัติ', hasCmp ? diffValue(dPB) : noData,
+      hasCmp ? `${dPB>=0?'อนุมัติต่ำกว่าแผน':'อนุมัติเกินแผน'} ${fmt(Math.abs(dPB))} บาท · อนุมัติ ${pct(cmp.approved, cmp.plan)} ของแผน` : '') +
+    kpiCard(ICON.rem,'#eef2f5','#556577','อนุมัติ − ใช้จริง', hasCmp ? diffValue(dBA) : noData,
+      hasCmp ? `${dBA>=0?'เหลือจากงบอนุมัติ':'เกินงบอนุมัติ'} ${fmt(Math.abs(dBA))} บาท · ใช้จริง ${pct(cmp.actual, cmp.approved)} ของอนุมัติ` : '');
+  const g2note = hasCmp
+    ? `คิดจาก ${cmp.items.length} รายการแผนงานที่เสร็จ (${cmp.runs.length} รุ่น)` +
+      (cmp.partial ? ` · ไม่นับ ${cmp.partial} รายการที่จัดบางรุ่น` : '') +
+      (cmp.unlinkedDone ? ` · ไม่นับ ${cmp.unlinkedDone} รุ่นที่จัดแล้วแต่ไม่ผูกแผน` : '')
+    : 'ยังไม่มีรายการแผนงานที่ทุกรุ่นจัดครบ จึงยังคิดส่วนต่างไม่ได้';
+
+  /* ── ส่วนที่ 3: ความคืบหน้า ── */
+  let trAct = 0, trAppr = 0, noTr = 0, costAct = 0, costTr = 0, costRuns = 0;
+  included.forEach(r=>{
+    const A = r.a7 || {};
+    const t = intify(A.trainees_actual);
+    trAppr += intify(A.trainees_approved);
+    if(t > 0){
+      trAct += t;
+      const ac = actualGrand(A);
+      if(ac > 0){ costAct += ac; costTr += t; costRuns++; }
+    } else if(r.done){ noTr++; }
+  });
+  const g3 =
     kpiCard(ICON.pct,'#fff6e8','#bf7800','% เบิกจ่าย (ใช้จริง / อนุมัติ)', pct(agg.actual, agg.approved), 'ตามฐานรุ่นที่เลือก',
       agg.approved > 0 ? agg.actual/agg.approved*100 : 0) +
-    kpiCard(ICON.runs,'#fdeeea','#c4562f','รุ่นที่จัดแล้ว', `${done}/${runs.length} รุ่น`, `ปีงบประมาณ ${currentYear}`,
-      runs.length ? done/runs.length*100 : 0);
+    kpiCard(ICON.runs,'#fdeeea','#c4562f','รุ่นที่จัดแล้ว', `${done}/${runs.length} รุ่น`,
+      `${pct(done, runs.length)} · ปีงบประมาณ ${currentYear}`, runs.length ? done/runs.length*100 : 0) +
+    kpiCard(ICON2.users,'#f1edfc','#7865c8','ผู้เข้าอบรมสะสม (จริง)', trAct ? `${fmt(trAct)} คน` : noData,
+      (trAppr ? `อนุมัติ ${fmt(trAppr)} คน` : '') + (noTr ? `${trAppr?' · ':''}ยังไม่กรอก ${noTr} รุ่น` : '')) +
+    kpiCard(ICON2.coin,'#eafaf5','#0f8a73','ต้นทุนต่อผู้เข้าอบรม', costTr ? `${fmt(costAct/costTr)} บาท/คน` : noData,
+      costTr ? `จาก ${costRuns} รุ่นที่มีจำนวนคน${noTr ? ` · ข้าม ${noTr} รุ่นที่ยังไม่กรอก` : ''}` : 'ต้องมี trainees_actual ในไฟล์ 07') +
+    kpiCard(ICON.act,'#eef2f5','#556577','ใช้จริง % ของแผน', hasCmp ? pct(cmp.actual, cmp.plan) : noData,
+      hasCmp ? `${fmt(cmp.actual)} จาก ${fmt(cmp.plan)} บาท (รายการที่เสร็จ)` : '',
+      hasCmp && cmp.plan > 0 ? cmp.actual/cmp.plan*100 : null);
+
+  document.getElementById('kpiRow').innerHTML =
+    kpiGroup('สะสม', '', '', g1,
+      `อนุมัติ/ใช้จริงตามสวิตช์ (${onlyDone ? 'เฉพาะรุ่นที่จัดแล้ว' : 'ทุกรุ่นในปีงบ'}) · แผนสะสม = แผนของรายการที่เสร็จแล้ว`) +
+    kpiGroup('ส่วนต่าง <small>เฉพาะรายการแผนงานที่เสร็จแล้ว</small>',
+      'บวก (เขียว) = ต่ำกว่าแผน / ยังเหลือ · ลบ (แดง) = เกินแผน / เกินงบอนุมัติ<br>รายการเสร็จ = ทุกรุ่นที่ผูกกับแผนนั้นจัดแล้ว (เกณฑ์เดียวกับสถานะ "เสร็จสิ้น" ในหน้าภาพรวม) ล็อกไว้ ไม่ขึ้นกับสวิตช์', '', g2, g2note) +
+    kpiGroup('ความคืบหน้า', '', 'c5', g3, '');
 }
 
 /* ── ตารางหมวด ── */
@@ -658,9 +757,9 @@ function expandAll(open){
 }
 
 /* ── ก./ข. ── */
-function renderGK(agg){
-  const planOp  = planRows.reduce((s,p)=>s+n_(p.operation), 0);
-  const planTr  = planRows.reduce((s,p)=>s+n_(p.travel), 0);
+function renderGK(agg, cmp){
+  const planOp  = cmp.planOp;   // เฉพาะรายการแผนงานที่เสร็จแล้ว
+  const planTr  = cmp.planTr;
   const apprB = agg.korB, apprA = agg.approved - agg.korB;     // ก. = รวมทั้งสิ้น − ข.
   const actB  = agg.korA, actA  = agg.actual   - agg.korA;
   const line = (label, plan, appr, act) => `<tr>
@@ -673,6 +772,17 @@ function renderGK(agg){
     `<tr class="grand"><td class="left">รวม</td>
       <td class="money">${fmt(planOp+planTr)}</td><td class="money">${fmt(agg.approved)}</td><td class="money">${fmt(agg.actual)}</td>
       <td class="money">${pct(agg.actual, agg.approved)}</td><td class="money">${pct(agg.actual, planOp+planTr)}</td></tr>`;
+
+  // อนุมัติ/ใช้จริงในตารางนี้ตามสวิตช์ (รวมรุ่นที่ไม่ผูกแผน/จัดบางรุ่น) แต่แผนนับเฉพาะรายการที่เสร็จ
+  const extra = included.filter(r=>!cmp.runSet.has(r)).length;
+  const note = document.getElementById('gkNote');
+  if(extra > 0){
+    note.className = 'tbl-note warn';
+    note.textContent = `⚠️ อนุมัติ/ใช้จริงในตารางนี้รวม ${extra} รุ่นที่ไม่อยู่ในรายการแผนงานที่เสร็จ (ไม่ผูกแผน หรือจัดบางรุ่น) แต่แผนนับเฉพาะรายการที่เสร็จ — "ใช้จริง / แผน" จึงอาจสูงกว่าจริง ดูส่วนต่างด้านบนที่คิดบนฐานเดียวกัน`;
+  } else {
+    note.className = 'tbl-note';
+    note.textContent = 'แผน อนุมัติ และใช้จริงในตารางนี้อยู่บนฐานรายการแผนงานที่เสร็จเดียวกัน';
+  }
 }
 
 /* ── ประเภทหลักสูตร ── */
@@ -682,11 +792,11 @@ function normType(t){
 }
 const TYPE_ORDER = ['Core','QW','TN'];
 
-function renderType(){
+function renderType(cmp){
   const buckets = {};
   const get = k => buckets[k] || (buckets[k] = { plan:0, approved:0, actual:0 });
   TYPE_ORDER.forEach(get);
-  planRows.forEach(p=>{ get(normType(p.type)).plan += planTotalOf(p); });
+  cmp.items.forEach(p=>{ get(normType(p.type)).plan += planTotalOf(p); });   // แผน = เฉพาะรายการที่เสร็จ
   included.forEach(r=>{
     const k = r.plan ? normType(r.plan.type) : 'ไม่ผูกแผน';
     const o = get(k);
@@ -708,7 +818,7 @@ function renderType(){
   typeChartInstance = new Chart(document.getElementById('typeChart'), {
     type:'bar',
     data:{ labels:sorted, datasets:[
-      {label:'แผน',     data:sorted.map(k=>buckets[k].plan),     backgroundColor:'#9fc6e0', borderRadius:4, barPercentage:.95, categoryPercentage:.85, datalabels:dl},
+      {label:'แผน (เสร็จ)', data:sorted.map(k=>buckets[k].plan),     backgroundColor:'#9fc6e0', borderRadius:4, barPercentage:.95, categoryPercentage:.85, datalabels:dl},
       {label:'อนุมัติ', data:sorted.map(k=>buckets[k].approved), backgroundColor:'#0b6aab', borderRadius:4, barPercentage:.95, categoryPercentage:.85, datalabels:dl},
       {label:'ใช้จริง', data:sorted.map(k=>buckets[k].actual),   backgroundColor:'#073653', borderRadius:4, barPercentage:.95, categoryPercentage:.85, datalabels:dl},
     ]},
