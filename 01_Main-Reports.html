@@ -323,7 +323,8 @@
     // เครื่องมือ admin — แสดงเฉพาะ role === 'admin' (UI-level; หน้าปลายทางตรวจซ้ำเองอีกชั้น)
     const ADMIN_ITEMS = [
         { num: '90', desc: 'คู่มือคีย์ใบเสร็จลง SAP (F-43) ทีละขั้น', name: 'คู่มือคีย์ SAP (F-43)', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>`, bg: '#fdf3e3', fg: '#b87000', href: '90_SAP-Entry-Guide.html' },
-        { num: '91', desc: 'คีย์ค่าสมนาคุณวิทยากรภายใน (PP01) ทีละขั้น', name: 'คู่มือคีย์ SAP (PP01)', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>`, bg: '#fdf3e3', fg: '#b87000', href: '91_SAP-Instructor-Fee.html' } 
+        { num: '91', desc: 'คีย์ค่าสมนาคุณวิทยากรภายใน (PP01) ทีละขั้น', name: 'คู่มือคีย์ SAP (PP01)', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>`, bg: '#fdf3e3', fg: '#b87000', href: '91_SAP-Instructor-Fee.html' },
+        { num: '92', desc: 'คีย์การปันส่วนกิจกรรม (PSV2) ทีละขั้น + cross-check ยอด', name: 'คู่มือคีย์ SAP (ปันส่วน)', icon: '🧮', bg:'#eaf3fb', fg:'#2d5fa8', href:'92_SAP-Allocation.html' }
     ];
     if (typeof getCurrentRole === 'function' && getCurrentRole() === 'admin') {
         renderTiles('admin-grid', ADMIN_ITEMS);
