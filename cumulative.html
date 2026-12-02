@@ -23,7 +23,7 @@
 :root{
   --navy:#092c4c;--navy-mid:#0d547f;--blue:#0b6aab;--blue-light:#2589c5;
   --accent:#bf7800;--accent-light:#d99a2b;
-  --gray-50:#e8eef3;--gray-100:#eef0f4;--gray-200:#dde1e9;
+  --gray-50:#f3f6f8;--gray-100:#eef0f4;--gray-200:#dde1e9;
   --gray-400:#8f97a8;--text:#1b2a38;--text-soft:#627587;
   --border:#dce5ec;--info-bg:#eaf4fb;--info:#0b6aab;
   --green:#197a5d;--green-bg:#eafaf5;
@@ -105,62 +105,38 @@ body{font-family:'Prompt',sans-serif;background:var(--gray-50);color:var(--text)
 
 /* ===== panel / card ===== */
 .panel{background:#fff;border:1px solid #e0e8ed;border-radius:11px;overflow:hidden;margin-bottom:20px}
-.panel-head{padding:19px 20px 15px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.panel-head h2{font-size:16px;color:var(--navy);margin:0 0 4px;font-weight:700;display:flex;align-items:center}
-.panel-head p{margin:0;color:var(--text-soft);font-size:12px}
+.panel-head,.kpi-title{display:flex;align-items:center;gap:14px;padding:18px 22px;background:linear-gradient(180deg,#f8fbfd,#fff);border-bottom:1px solid var(--line)}
+.panel-head{flex-wrap:wrap}
+.sec-ic{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center}
+.sec-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.panel-head>.sec-ic+div,.kpi-title>.sec-ic+div{flex:1;min-width:0}
+.panel-head h2,.kpi-title h3{font-size:17px;color:var(--navy);margin:0;font-weight:700;line-height:1.3;display:flex;align-items:center}
+.panel-head p,.kpi-title p{margin:2px 0 0;color:var(--text-soft);font-size:12.5px}
 .count-chip{background:var(--sky);color:#0a5c8c;border:1px solid #cfe4f0;border-radius:999px;padding:6px 13px;font-size:12px;font-weight:700;white-space:nowrap}
 .mini-btn{border:1px solid var(--border);background:#fff;color:var(--navy);border-radius:8px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
 .mini-btn:hover{border-color:#b9cddb;background:#fbfdfe}
 
 /* ===== KPI: 3 ส่วน (สะสม / ส่วนต่าง / ความคืบหน้า) ===== */
 #kpiRow{margin-bottom:6px}
-.kpi-group{margin-bottom:18px}
-.kpi-title{font-size:13px;font-weight:700;color:var(--navy);margin:0 2px 8px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
-.kpi-title small{font-weight:500;color:var(--text-soft);font-size:11.5px}
-.kpi-grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi-group{background:#fff;border:1px solid #e0e8ed;border-radius:14px;overflow:hidden;margin-bottom:20px}
+.kpi-grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));padding:20px 22px 8px}
 .kpi-grid.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
-.kpi-note{font-size:11.5px;color:var(--text-soft);margin:7px 2px 0}
-.card{background:#fff;border:1px solid #e5ebef;border-radius:10px;padding:15px 17px;box-shadow:0 2px 8px rgba(19,47,68,.035)}
-.card .top-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.card label{font-size:12px;color:var(--text-soft)}
-.card .ic{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:0 0 26px}
-.card .ic svg{width:14px;height:14px;stroke-width:2.2}
-.card strong{font-size:19px;color:var(--navy);line-height:1.3;display:block}
-.card .sub{font-size:11px;margin-top:4px;color:var(--text-soft)}
-.card .mini-bar{margin-top:9px;height:6px;background:#e8eef1;border-radius:99px;overflow:hidden}
-.card .mini-bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
-
-/* ===== UI: ส่วนหัวสี + พื้นหลังแยกส่วน (สไตล์เดียวกับ 01_Main-Reports) ===== */
-.th-blue  {--sec-bg:#e9f0ff;--sec-line:#c5d4f3;--h1:#2447a8;--h2:#3f6fe0}
-.th-amber {--sec-bg:#fff4e2;--sec-line:#f3d9a8;--h1:#c46a00;--h2:#eb9a2b}
-.th-green {--sec-bg:#e6f6ef;--sec-line:#b6e0cd;--h1:#11785a;--h2:#2fa883}
-.th-sky   {--sec-bg:#eaf3fc;--sec-line:#c3d9ee;--h1:#0b5d9a;--h2:#1c86cf}
-.th-purple{--sec-bg:#f1ecfb;--sec-line:#d6c9f2;--h1:#5a3fb8;--h2:#8a6be0}
-.th-teal  {--sec-bg:#e3f5f4;--sec-line:#b4dedb;--h1:#0c7571;--h2:#26a8a2}
-#kpiRow>.kpi-group:nth-child(1){--sec-bg:#e9f0ff;--sec-line:#c5d4f3;--h1:#2447a8;--h2:#3f6fe0}
-#kpiRow>.kpi-group:nth-child(2){--sec-bg:#fff4e2;--sec-line:#f3d9a8;--h1:#c46a00;--h2:#eb9a2b}
-#kpiRow>.kpi-group:nth-child(3){--sec-bg:#e6f6ef;--sec-line:#b6e0cd;--h1:#11785a;--h2:#2fa883}
-.kpi-group{background:var(--sec-bg);border:1px solid var(--sec-line);border-radius:16px;overflow:hidden;margin-bottom:20px;box-shadow:0 4px 14px rgba(9,44,76,.07)}
-.kpi-title{margin:0;padding:13px 20px;font-size:16px;color:#fff;background:linear-gradient(90deg,var(--h1),var(--h2))}
-.kpi-title small{color:rgba(255,255,255,.88);font-size:12px}
-.kpi-title .info-note{background:rgba(255,255,255,.25);color:#fff}
-.kpi-grid{padding:18px 20px 6px}
-.kpi-note{margin:0;padding:6px 20px 15px;color:#4a6072}
-.kpi-group .card{border:1px solid rgba(9,44,76,.08);border-top:4px solid var(--h2);box-shadow:0 3px 10px rgba(9,44,76,.08)}
-.panel{background:var(--sec-bg,#fff);border:1px solid var(--sec-line,#e0e8ed);border-radius:16px;box-shadow:0 4px 14px rgba(9,44,76,.07)}
-.panel-head{background:linear-gradient(90deg,var(--h1,#0d547f),var(--h2,#1c86cf));border-bottom:0;padding:15px 22px}
-.panel-head h2{color:#fff;font-size:17px;margin-bottom:3px}
-.panel-head p{color:rgba(255,255,255,.88)}
-.panel-head .info-note{background:rgba(255,255,255,.25);color:#fff}
-.panel-head .count-chip{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4);color:#fff}
-.panel .tbl-wrap{padding:18px 20px 20px}
-.panel .tbl-wrap table.brk{background:#fff;border-radius:10px;overflow:hidden}
-.panel .tbl-note{padding-top:0;color:#4a6072}
-.panel .chart-pad{background:#fff;margin:18px 20px 0;border-radius:10px;padding:14px 14px 6px}
-.panel .tbl-wrap[style]{padding-top:14px!important}
+.kpi-note{font-size:11.5px;color:var(--text-soft);margin:0;padding:4px 22px 16px}
+.card{position:relative;display:flex;align-items:center;gap:14px;min-width:0;overflow:hidden;border-radius:14px;padding:16px 18px 15px 22px;
+  background:#f5f8fb;background:color-mix(in srgb,var(--acc) 8%,#fff);
+  border:1px solid #e3eaef;border:1px solid color-mix(in srgb,var(--acc) 20%,#fff)}
+.card::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:5px;border-radius:0 5px 5px 0;background:var(--acc)}
+.card .ic{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;background:var(--accbg);color:var(--acc);border:1.5px solid #d9e2e9;border:1.5px solid color-mix(in srgb,var(--acc) 28%,#fff)}
+.card .ic svg{width:21px;height:21px;stroke-width:2}
+.card .c-body{min-width:0;flex:1}
+.card label{display:block;font-size:12.5px;color:#33475b;line-height:1.35;margin-bottom:2px}
+.card strong{font-size:21px;color:#0d2a55;line-height:1.3;display:block}
+.card .sub{font-size:11px;margin-top:3px;color:var(--text-soft)}
+.card .mini-bar{margin-top:8px;height:6px;background:rgba(15,40,80,.1);border-radius:99px;overflow:hidden}
+.card .mini-bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
 
 /* ===== tables ===== */
-.tbl-wrap{padding:0 20px 20px;overflow-x:auto}
+.tbl-wrap{padding:18px 20px 20px;overflow-x:auto}
 table.brk{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
 table.brk thead th{background:var(--navy);color:#fff;padding:9px 12px;font-weight:500;text-align:center;white-space:nowrap}
 table.brk thead th.left{text-align:left}
@@ -240,8 +216,8 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
     <section id="kpiRow"></section>
 
     <!-- ===== ตารางหมวดรายจ่าย ===== -->
-    <section class="panel th-blue">
-      <div class="panel-head">
+    <section class="panel">
+      <div class="panel-head"><div class="sec-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg></div>
         <div>
           <h2>สะสมตามหมวดรายจ่าย<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">เทียบ "อนุมัติ" (ชีต budget) กับ "ใช้จริง" (ชีต actual07) ระดับหมวดและหมวดย่อย — ไม่มีคอลัมน์ "แผน" เพราะแผนงานประจำปีตั้งไว้แค่ระดับ ก. / ข. (ดูตารางถัดไป)<br>คลิกแถวหมวดเพื่อดูหมวดย่อย "ใช้จริง" ของวิทยากรภายนอกแยกย่อยได้เฉพาะฝั่งใช้จริง</span></span></h2>
           <p>รวมทุกรุ่นตามฐานที่เลือกด้านบน คลิกแถวเพื่อขยายหมวดย่อย</p>
@@ -269,8 +245,8 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
     </section>
 
     <!-- ===== ก./ข. ===== -->
-    <section class="panel th-purple">
-      <div class="panel-head">
+    <section class="panel">
+      <div class="panel-head"><div class="sec-ic"><svg viewBox="0 0 24 24"><path d="M5 20V8l7-5 7 5v12M9 20v-6h6v6"/></svg></div>
         <div>
           <h2>ก. ค่าดำเนินการ / ข. ค่าเดินทางผู้เข้าอบรม — แผน อนุมัติ ใช้จริง<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">ก. = รวมทั้งสิ้น − ข. ทั้งฝั่งอนุมัติ (budget) และใช้จริง (actual07) ตรรกะเดียวกับหน้า "ภาพรวม"<br>แผน = annual_plan.operation / travel เฉพาะรายการแผนงานที่เสร็จแล้ว (ทุกรุ่นที่ผูกไว้จัดแล้ว)</span></span></h2>
           <p>แผนนับเฉพาะรายการที่เสร็จแล้ว อนุมัติ/ใช้จริงนับตามสวิตช์ด้านบน</p>
@@ -291,8 +267,8 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
 
     <!-- ===== ประเภท + ไตรมาส ===== -->
     <section class="grid-2">
-      <article class="panel th-teal">
-        <div class="panel-head">
+      <article class="panel">
+        <div class="panel-head"><div class="sec-ic"><svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3Z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5Z"/></svg></div>
           <div><h2>แยกตามประเภทหลักสูตร</h2><p>Core / QW / TN ตามแผนงานที่รุ่นนั้นผูกไว้ · แผน = เฉพาะรายการที่เสร็จแล้ว</p></div>
         </div>
         <div class="chart-pad"><div class="chart-container"><canvas id="typeChart"></canvas></div></div>
@@ -302,8 +278,8 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
         </table></div>
       </article>
 
-      <article class="panel th-amber">
-        <div class="panel-head">
+      <article class="panel">
+        <div class="panel-head"><div class="sec-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
           <div><h2>สะสมรายไตรมาส<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">อนุมัติ/ใช้จริงจัดเข้าไตรมาสตามวันเริ่มอบรมจริง (courses.dateStart) แผนจัดตามไตรมาสที่ระบุในแผนงาน<br>ไตรมาสที่ยังมาไม่ถึงไม่แสดงเส้นอนุมัติ/ใช้จริง (กันเส้นแบนหลอกตา) ปีงบ: ไตรมาส 1 = ต.ค.–ธ.ค.</span></span></h2><p>เส้นสะสมตลอดปีงบ หน่วย: ลบ.</p></div>
         </div>
         <div class="chart-pad"><div class="chart-container"><canvas id="quarterChart"></canvas></div></div>
@@ -598,11 +574,14 @@ const ICON = {
   runs:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>',
 };
 function kpiCard(icon, bg, fg, label, value, sub, bar){
-  return `<div class="card">
-    <div class="top-row"><label>${label}</label><div class="ic" style="background:${bg};color:${fg}">${icon}</div></div>
-    <strong>${value}</strong>
-    ${sub ? `<div class="sub">${sub}</div>` : ''}
-    ${bar != null ? `<div class="mini-bar"><i style="width:${Math.max(0,Math.min(100,bar)).toFixed(0)}%"></i></div>` : ''}
+  return `<div class="card" style="--acc:${fg};--accbg:${bg}">
+    <div class="ic">${icon}</div>
+    <div class="c-body">
+      <label>${label}</label>
+      <strong>${value}</strong>
+      ${sub ? `<div class="sub">${sub}</div>` : ''}
+      ${bar != null ? `<div class="mini-bar"><i style="width:${Math.max(0,Math.min(100,bar)).toFixed(0)}%"></i></div>` : ''}
+    </div>
   </div>`;
 }
 
@@ -617,9 +596,14 @@ const noData = '<span class="dim" style="font-size:13px;font-weight:500">ยั�
 function diffValue(v){
   return `<span class="${v<0?'neg':'pos'}">${v<0?'-':''}${fmtM(Math.abs(v))}</span>`;
 }
-function kpiGroup(title, tipHtml, cols, cards, note){
+const SEC_ICON = {
+  cum: '<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>',
+  diff: '<svg viewBox="0 0 24 24"><path d="M7 4v12M3 12l4 4 4-4M17 20V8M13 12l4-4 4 4"/></svg>',
+  prog: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
+};
+function kpiGroup(title, sub, icon, tipHtml, cols, cards, note){
   return `<div class="kpi-group">
-    <div class="kpi-title">${title}${tipHtml ? `<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">${tipHtml}</span></span>` : ''}</div>
+    <div class="kpi-title"><div class="sec-ic">${icon}</div><div><h3>${title}${tipHtml ? `<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">${tipHtml}</span></span>` : ''}</h3>${sub ? `<p>${sub}</p>` : ''}</div></div>
     <div class="kpi-grid ${cols}">${cards}</div>
     ${note ? `<div class="kpi-note">${note}</div>` : ''}
   </div>`;
@@ -680,11 +664,11 @@ function renderKPI(agg, cmp){
       hasCmp && cmp.plan > 0 ? cmp.actual/cmp.plan*100 : null);
 
   document.getElementById('kpiRow').innerHTML =
-    kpiGroup('สะสม', '', '', g1,
-      `อนุมัติ/ใช้จริงตามสวิตช์ (${onlyDone ? 'เฉพาะรุ่นที่จัดแล้ว' : 'ทุกรุ่นในปีงบ'}) · แผนสะสม = แผนของรายการที่เสร็จแล้ว`) +
-    kpiGroup('ส่วนต่าง <small>เฉพาะรายการแผนงานที่เสร็จแล้ว</small>',
+    kpiGroup('สะสม', 'ยอดสะสมตลอดปีงบ · แผนสะสม = แผนของรายการที่เสร็จแล้ว', SEC_ICON.cum, '', '', g1,
+      `อนุมัติ/ใช้จริงตามสวิตช์ (${onlyDone ? 'เฉพาะรุ่นที่จัดแล้ว' : 'ทุกรุ่นในปีงบ'})`) +
+    kpiGroup('ส่วนต่าง', 'เฉพาะรายการแผนงานที่เสร็จแล้ว', SEC_ICON.diff,
       'บวก (เขียว) = ต่ำกว่าแผน / ยังเหลือ · ลบ (แดง) = เกินแผน / เกินงบอนุมัติ<br>รายการเสร็จ = ทุกรุ่นที่ผูกกับแผนนั้นจัดแล้ว (เกณฑ์เดียวกับสถานะ "เสร็จสิ้น" ในหน้าภาพรวม) ล็อกไว้ ไม่ขึ้นกับสวิตช์', '', g2, g2note) +
-    kpiGroup('ความคืบหน้า', '', 'c5', g3, '');
+    kpiGroup('ความคืบหน้า', 'การเบิกจ่าย รุ่นที่จัด ผู้เข้าอบรม และต้นทุนต่อหัว', SEC_ICON.prog, '', 'c5', g3, '');
 }
 
 /* ── ตารางหมวด ── */
