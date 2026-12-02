@@ -651,8 +651,6 @@ function renderKPI(agg, cmp){
     } else if(r.done){ noTr++; }
   });
   const g3 =
-    kpiCard(ICON.pct,'#fff6e8','#bf7800','% เบิกจ่าย (ใช้จริง / อนุมัติ)', pct(agg.actual, agg.approved), 'ตามฐานรุ่นที่เลือก',
-      agg.approved > 0 ? agg.actual/agg.approved*100 : 0) +
     kpiCard(ICON.runs,'#fdeeea','#c4562f','รุ่นที่จัดแล้ว', `${done}/${runs.length} รุ่น`,
       `${pct(done, runs.length)} · ปีงบประมาณ ${currentYear}`, runs.length ? done/runs.length*100 : 0) +
     kpiCard(ICON2.users,'#f1edfc','#7865c8','ผู้เข้าอบรมสะสม (จริง)', trAct ? `${fmt(trAct)} คน` : noData,
@@ -661,7 +659,9 @@ function renderKPI(agg, cmp){
       costTr ? `จาก ${costRuns} รุ่นที่มีจำนวนคน${noTr ? ` · ข้าม ${noTr} รุ่นที่ยังไม่กรอก` : ''}` : 'ต้องมี trainees_actual ในไฟล์ 07') +
     kpiCard(ICON.act,'#eef2f5','#556577','ใช้จริง % ของแผน', hasCmp ? pct(cmp.actual, cmp.plan) : noData,
       hasCmp ? `${fmt(cmp.actual)} จาก ${fmt(cmp.plan)} บาท (รายการที่เสร็จ)` : '',
-      hasCmp && cmp.plan > 0 ? cmp.actual/cmp.plan*100 : null);
+      hasCmp && cmp.plan > 0 ? cmp.actual/cmp.plan*100 : null) +
+    kpiCard(ICON.pct,'#fff6e8','#bf7800','% เบิกจ่าย (ใช้จริง / อนุมัติ)', pct(agg.actual, agg.approved), 'ตามฐานรุ่นที่เลือก',
+      agg.approved > 0 ? agg.actual/agg.approved*100 : 0);
 
   document.getElementById('kpiRow').innerHTML =
     kpiGroup('สะสม', 'ยอดสะสมตลอดปีงบ · แผนสะสม = แผนของรายการที่เสร็จแล้ว', SEC_ICON.cum, '', '', g1,
