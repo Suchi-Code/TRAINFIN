@@ -23,7 +23,7 @@
 :root{
   --navy:#092c4c;--navy-mid:#0d547f;--blue:#0b6aab;--blue-light:#2589c5;
   --accent:#bf7800;--accent-light:#d99a2b;
-  --gray-50:#f3f6f8;--gray-100:#eef0f4;--gray-200:#dde1e9;
+  --gray-50:#e8eef3;--gray-100:#eef0f4;--gray-200:#dde1e9;
   --gray-400:#8f97a8;--text:#1b2a38;--text-soft:#627587;
   --border:#dce5ec;--info-bg:#eaf4fb;--info:#0b6aab;
   --green:#197a5d;--green-bg:#eafaf5;
@@ -130,6 +130,35 @@ body{font-family:'Prompt',sans-serif;background:var(--gray-50);color:var(--text)
 .card .mini-bar{margin-top:9px;height:6px;background:#e8eef1;border-radius:99px;overflow:hidden}
 .card .mini-bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
 
+/* ===== UI: ส่วนหัวสี + พื้นหลังแยกส่วน (สไตล์เดียวกับ 01_Main-Reports) ===== */
+.th-blue  {--sec-bg:#e9f0ff;--sec-line:#c5d4f3;--h1:#2447a8;--h2:#3f6fe0}
+.th-amber {--sec-bg:#fff4e2;--sec-line:#f3d9a8;--h1:#c46a00;--h2:#eb9a2b}
+.th-green {--sec-bg:#e6f6ef;--sec-line:#b6e0cd;--h1:#11785a;--h2:#2fa883}
+.th-sky   {--sec-bg:#eaf3fc;--sec-line:#c3d9ee;--h1:#0b5d9a;--h2:#1c86cf}
+.th-purple{--sec-bg:#f1ecfb;--sec-line:#d6c9f2;--h1:#5a3fb8;--h2:#8a6be0}
+.th-teal  {--sec-bg:#e3f5f4;--sec-line:#b4dedb;--h1:#0c7571;--h2:#26a8a2}
+#kpiRow>.kpi-group:nth-child(1){--sec-bg:#e9f0ff;--sec-line:#c5d4f3;--h1:#2447a8;--h2:#3f6fe0}
+#kpiRow>.kpi-group:nth-child(2){--sec-bg:#fff4e2;--sec-line:#f3d9a8;--h1:#c46a00;--h2:#eb9a2b}
+#kpiRow>.kpi-group:nth-child(3){--sec-bg:#e6f6ef;--sec-line:#b6e0cd;--h1:#11785a;--h2:#2fa883}
+.kpi-group{background:var(--sec-bg);border:1px solid var(--sec-line);border-radius:16px;overflow:hidden;margin-bottom:20px;box-shadow:0 4px 14px rgba(9,44,76,.07)}
+.kpi-title{margin:0;padding:13px 20px;font-size:16px;color:#fff;background:linear-gradient(90deg,var(--h1),var(--h2))}
+.kpi-title small{color:rgba(255,255,255,.88);font-size:12px}
+.kpi-title .info-note{background:rgba(255,255,255,.25);color:#fff}
+.kpi-grid{padding:18px 20px 6px}
+.kpi-note{margin:0;padding:6px 20px 15px;color:#4a6072}
+.kpi-group .card{border:1px solid rgba(9,44,76,.08);border-top:4px solid var(--h2);box-shadow:0 3px 10px rgba(9,44,76,.08)}
+.panel{background:var(--sec-bg,#fff);border:1px solid var(--sec-line,#e0e8ed);border-radius:16px;box-shadow:0 4px 14px rgba(9,44,76,.07)}
+.panel-head{background:linear-gradient(90deg,var(--h1,#0d547f),var(--h2,#1c86cf));border-bottom:0;padding:15px 22px}
+.panel-head h2{color:#fff;font-size:17px;margin-bottom:3px}
+.panel-head p{color:rgba(255,255,255,.88)}
+.panel-head .info-note{background:rgba(255,255,255,.25);color:#fff}
+.panel-head .count-chip{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4);color:#fff}
+.panel .tbl-wrap{padding:18px 20px 20px}
+.panel .tbl-wrap table.brk{background:#fff;border-radius:10px;overflow:hidden}
+.panel .tbl-note{padding-top:0;color:#4a6072}
+.panel .chart-pad{background:#fff;margin:18px 20px 0;border-radius:10px;padding:14px 14px 6px}
+.panel .tbl-wrap[style]{padding-top:14px!important}
+
 /* ===== tables ===== */
 .tbl-wrap{padding:0 20px 20px;overflow-x:auto}
 table.brk{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
@@ -211,7 +240,7 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
     <section id="kpiRow"></section>
 
     <!-- ===== ตารางหมวดรายจ่าย ===== -->
-    <section class="panel">
+    <section class="panel th-blue">
       <div class="panel-head">
         <div>
           <h2>สะสมตามหมวดรายจ่าย<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">เทียบ "อนุมัติ" (ชีต budget) กับ "ใช้จริง" (ชีต actual07) ระดับหมวดและหมวดย่อย — ไม่มีคอลัมน์ "แผน" เพราะแผนงานประจำปีตั้งไว้แค่ระดับ ก. / ข. (ดูตารางถัดไป)<br>คลิกแถวหมวดเพื่อดูหมวดย่อย "ใช้จริง" ของวิทยากรภายนอกแยกย่อยได้เฉพาะฝั่งใช้จริง</span></span></h2>
@@ -240,7 +269,7 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
     </section>
 
     <!-- ===== ก./ข. ===== -->
-    <section class="panel">
+    <section class="panel th-purple">
       <div class="panel-head">
         <div>
           <h2>ก. ค่าดำเนินการ / ข. ค่าเดินทางผู้เข้าอบรม — แผน อนุมัติ ใช้จริง<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">ก. = รวมทั้งสิ้น − ข. ทั้งฝั่งอนุมัติ (budget) และใช้จริง (actual07) ตรรกะเดียวกับหน้า "ภาพรวม"<br>แผน = annual_plan.operation / travel เฉพาะรายการแผนงานที่เสร็จแล้ว (ทุกรุ่นที่ผูกไว้จัดแล้ว)</span></span></h2>
@@ -262,7 +291,7 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
 
     <!-- ===== ประเภท + ไตรมาส ===== -->
     <section class="grid-2">
-      <article class="panel">
+      <article class="panel th-teal">
         <div class="panel-head">
           <div><h2>แยกตามประเภทหลักสูตร</h2><p>Core / QW / TN ตามแผนงานที่รุ่นนั้นผูกไว้ · แผน = เฉพาะรายการที่เสร็จแล้ว</p></div>
         </div>
@@ -273,7 +302,7 @@ table.brk tr.sub-row td.left{font-weight:400;padding-left:36px;color:#4a6072}
         </table></div>
       </article>
 
-      <article class="panel">
+      <article class="panel th-amber">
         <div class="panel-head">
           <div><h2>สะสมรายไตรมาส<span class="info-note" onclick="toggleNote(this,event)" tabindex="0">ⓘ<span class="tip">อนุมัติ/ใช้จริงจัดเข้าไตรมาสตามวันเริ่มอบรมจริง (courses.dateStart) แผนจัดตามไตรมาสที่ระบุในแผนงาน<br>ไตรมาสที่ยังมาไม่ถึงไม่แสดงเส้นอนุมัติ/ใช้จริง (กันเส้นแบนหลอกตา) ปีงบ: ไตรมาส 1 = ต.ค.–ธ.ค.</span></span></h2><p>เส้นสะสมตลอดปีงบ หน่วย: ลบ.</p></div>
         </div>
