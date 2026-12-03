@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แอดมินแบบประเมินผล</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/auth.js"></script>
+<script src="js/date-th.js"></script>
+<script src="js/gas-api.js"></script>
+<script src="js/permissions.js"></script>
+<script src="js/sidebar.js"></script>
+<script>checkAuth();</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="js/eval-questions.js"></script>
+<style>
+:root{--navy:#092c4c;--blue:#0b6aab;--sky:#eaf4fb;--line:#dce5ec;--ink:#1b2a38;--muted:#627587;--green:#197a5d;--amber:#bf7800;--purple:#7865c8;--red:#c0364f;--red-bg:#fdeeea;--green-bg:#eafaf5;--bg:#f3f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Prompt',sans-serif;font-size:14px;line-height:1.55}
+/* ===== PWA layout (ตาม Sidebar-Page-Guide.md §3) ===== */
+.layout{display:flex;min-height:100vh}
+.sidebar{position:sticky;top:0;align-self:flex-start;height:100vh;width:260px;flex:0 0 260px;background:var(--navy);color:#dce8f2;padding:20px 16px;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;transition:width .22s ease,flex-basis .22s ease,padding .22s ease}
+.sidebar.collapsed{width:76px;flex-basis:76px;padding-left:12px;padding-right:12px}
+.main{width:calc(100% - 260px);max-width:calc(100% - 260px);padding:30px 34px 42px;min-width:0;transition:width .22s ease,max-width .22s ease;overflow-x:hidden}
+.main.wide{width:calc(100% - 76px);max-width:calc(100% - 76px)}
+.sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:0 6px 20px;border-bottom:1px solid rgba(255,255,255,.15)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0;overflow:hidden}
+.sidebar .mark{height:37px;width:37px;flex:0 0 37px;border-radius:10px;object-fit:cover;background:#fff}
+.brand-text{min-width:0}
+.brand b{display:block;color:#fff;font-size:15px;white-space:nowrap}
+.brand span{font-size:10.5px;color:#a9c3d6;white-space:normal;line-height:1.3;display:block}
+.nav{padding-top:20px}
+.nav-label{font-size:11px;letter-spacing:.08em;color:#82a4bd;padding:0 12px 10px;white-space:nowrap;overflow:hidden}
+.nav a{display:flex;align-items:center;gap:12px;text-decoration:none;color:#c9dae7;padding:12px;border-radius:8px;margin:3px 0;transition:.15s;white-space:nowrap;overflow:hidden}
+.nav a:hover{background:rgba(255,255,255,.08)}
+.nav a.active{background:#1275b4;color:#fff;font-weight:700;box-shadow:inset 3px 0 #91d8ff}
+.nav svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.user{margin-top:auto;background:rgba(255,255,255,.07);padding:13px;border-radius:9px;font-size:12px;overflow:hidden;white-space:nowrap;flex:0 0 auto}
+.user b{color:#fff;display:block;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis}
+.user span{color:#a9c3d6}
+.sidebar-toggle{flex:0 0 26px;width:26px;height:26px;background:transparent;border:0;color:#cfe0ee;cursor:pointer;display:grid;place-items:center;transition:.15s;margin-top:2px;padding:0}
+.sidebar-toggle:hover{color:#fff}
+.sidebar-toggle svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.2;transition:transform .22s ease}
+.sidebar-toggle.collapsed svg{transform:rotate(180deg)}
+.sidebar.collapsed .sidebar-head{flex-direction:column;align-items:center;gap:12px;padding-left:0;padding-right:0}
+.sidebar.collapsed .brand{justify-content:center}
+.sidebar.collapsed .brand-text,.sidebar.collapsed .nav-label,.sidebar.collapsed .user{display:none}
+.sidebar.collapsed .nav a{justify-content:center;padding-left:8px;padding-right:8px}
+.sidebar.collapsed .nav a span{display:none}
+@media(max-width:1050px){.main{padding:22px;width:calc(100% - 215px);max-width:calc(100% - 215px)}.sidebar{width:215px;flex-basis:215px}}
+@media(max-width:720px){.sidebar{display:none}.main{width:100%;max-width:100%;padding:18px}}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.topbar h1{margin:0;font-size:22px;color:var(--navy)}
+.topbar p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.card{overflow-x:auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:18px;color:var(--navy)}
+h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
+.muted{color:var(--muted);font-size:13px}
+.btn{border:none;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
+.btn:hover{filter:brightness(.92)} .btn:disabled{background:#b8c4d0;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.red{background:#fdeeea;color:var(--red);border:1px solid #f3c7cf}
+.btn.green{background:var(--green)}
+.btn.sm{padding:4px 10px;font-size:13px}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+input:focus,textarea:focus{outline:none;border-color:var(--blue)}
+label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.stat{background:#f7fafc;border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat .n{font-size:26px;font-weight:700;color:var(--navy);line-height:1.2}
+.stat .l{font-size:12px;color:var(--muted)}
+.stat.click{cursor:pointer;border-color:#9fc6e0}
+.stat.click:hover{background:#eef6fc}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--navy);color:#fff;padding:8px 10px;text-align:left;white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #eef1f4;vertical-align:middle}
+.tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap;display:inline-block}
+.grp{margin:18px 0 6px;font-size:14px;font-weight:700;color:var(--navy)} .grp .n{color:var(--muted);font-weight:400}
+tr.ended td{background:#f6f7f9;color:var(--muted)} tr.ended td b{color:var(--muted);font-weight:600} tr.ended .btn{opacity:.75}
+.tag.ok{background:#e3f7ee;color:#178a5c} .tag.no{background:#fdeeea;color:var(--red)} .tag.wait{background:#fff2d8;color:#8a5700} .tag.gray{background:#eef0f4;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.q .opts div{padding:1px 0;font-size:14px}
+.q .opts .c{color:var(--green);font-weight:700}
+.err{background:#fdeeea;color:var(--red);border:1px solid #f3c7cf;border-radius:8px;padding:10px;margin:10px 0}
+.warn{background:#fff6e0;color:#8a5700;border:1px solid #f0dca8;border-radius:8px;padding:10px;margin:10px 0}
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal .box{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px}
+.res{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #eef1f4}
+.res .mark{font-weight:700;flex:0 0 22px}
+.res.c .mark{color:var(--green)} .res.w .mark{color:var(--red)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 20px;border-radius:8px;z-index:99;font-weight:600}
+.linkbox{background:#f0f4f8;border:1px dashed #9fb4c8;border-radius:8px;padding:10px;word-break:break-all;font-size:13px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebarRoot"></div>
+  <script>renderSidebar('training-support');</script>
+  <main class="main">
+    <header class="topbar"><div><h1>📝 แอดมินระบบประเมินผลการอบรม</h1><p>การประปาส่วนภูมิภาค · กฝภ.1 · ระบบงานฝึกอบรม</p></div><div id="hRight"></div></header>
+    <div id="app"><div class="card muted">กำลังโหลด...</div></div>
+  </main>
+</div>
+
+<script>
+/* ===== Supabase ===== */
+const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT = t => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '';
+const sesDate = iso => iso ? new Date(iso).toLocaleDateString('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }) : '—';
+function toast(m){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+const FORM = () => EVAL_FORMS.speaker;
+const QKEYS = () => FORM().sections.flatMap(s => s.items.map(i => i.k));
+const QTEXT = k => { for(const s of FORM().sections){ const f = s.items.find(i => i.k === k); if(f) return f.t; } return k; };
+
+/* ===== state ===== */
+let user = null, sessions = [], cur = null;
+let items = [], resps = [], people = [];
+let tab = 'items', repItem = '', peopleFilter = '';
+let channel = null, reloadTimer = null, rtStatus = '';
+
+/* ===== boot — ใช้ session + role ของระบบ PWA ===== */
+async function boot(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(!session) return;
+  user = session.user;
+  await loadCurrentUser();
+  if(!canEditThisPage(getCurrentRole())){ viewNoAccess(); return; }
+  viewSessions();
+}
+function viewNoAccess(){
+  $('app').innerHTML = `<div class="card" style="max-width:520px;margin:30px auto;text-align:center">
+    <div style="font-size:42px">🔒</div><h2>ไม่มีสิทธิ์เข้าใช้งานหน้านี้</h2>
+    <p class="muted">หน้านี้สำหรับผู้ดูแลระบบ (admin) และผู้บริหาร (manager) เท่านั้น<br>หากต้องการใช้งาน กรุณาติดต่อผู้ดูแลระบบเพื่อขอปรับสิทธิ์ แล้วออกจากระบบและเข้าสู่ระบบใหม่</p></div>`;
+}
+
+/* ===== รายการรอบอบรม ===== */
+async function viewSessions(){
+  leaveSession();
+  $('app').innerHTML = '<div class="card muted">กำลังโหลด...</div>';
+  const [ss, ii, rr] = await Promise.all([
+    sb.from('exam_sessions').select('id,title,course_no,batch,created_at').order('created_at', { ascending: false }),
+    sb.from('eval_items').select('id,session_id,is_open').range(0, 9999),
+    sb.from('eval_responses').select('id,session_id').range(0, 9999)]);
+  if(ss.error){ $('app').innerHTML = `<div class="err">${esc(ss.error.message)}</div>`; return; }
+  const noTbl = ii.error ? '<div class="err">ยังไม่พบตารางระบบประเมิน — กรุณารัน eval_migration.sql ใน Supabase SQL Editor ก่อน (' + esc(ii.error.message) + ')</div>' : '';
+  sessions = ss.data || [];
+  const st = {};
+  (ii.data || []).forEach(i => { (st[i.session_id] = st[i.session_id] || { n: 0, open: 0, r: 0 }).n++; if(i.is_open) st[i.session_id].open++; });
+  (rr.data || []).forEach(r => { (st[r.session_id] = st[r.session_id] || { n: 0, open: 0, r: 0 }).r++; });
+  $('app').innerHTML = noTbl + `<div class="card"><h2>เลือกรอบอบรมที่จะจัดการแบบประเมิน</h2>` +
+    (sessions.length ? `<table><thead><tr><th>วันที่</th><th>หลักสูตร</th><th>รายการประเมิน</th><th></th></tr></thead><tbody>` +
+      sessions.map(s => { const x = st[s.id] || { n: 0, open: 0, r: 0 };
+        const info = [s.course_no ? 'เลขที่ ' + esc(s.course_no) : '', s.batch ? 'รุ่น ' + esc(s.batch) : ''].filter(Boolean).join(' · ');
+        return `<tr><td>${esc(sesDate(s.created_at))}</td><td><b>${esc(s.title)}</b>${info ? '<br><span class="muted">' + info + '</span>' : ''}</td>
+          <td>${x.n} รายการ · เปิดอยู่ ${x.open} · คำตอบ ${x.r}</td><td><button class="btn sm" onclick="openSession('${s.id}')">เปิด</button></td></tr>`; }).join('') + '</tbody></table>'
+      : '<p class="muted">ยังไม่มีรอบอบรม — สร้างรอบได้ที่หน้า "ข้อสอบ Pre/Post-test"</p>') + '</div>';
+}
+
+/* ===== เปิดรอบ + โหลดข้อมูล ===== */
+async function openSession(id){
+  leaveSession();
+  tab = 'items'; repItem = ''; peopleFilter = '';
+  $('app').innerHTML = '<div class="card muted">กำลังโหลด...</div>';
+  const { data, error } = await sb.from('exam_sessions').select('*').eq('id', id).single();
+  if(error){ $('app').innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+  cur = data;
+  const ok = await loadAll();
+  if(!ok) return;
+  subscribe();
+  renderDetail();
+}
+async function loadAll(){
+  const id = cur.id;
+  const [ii, rr, pp] = await Promise.all([
+    sb.from('eval_items').select('*').eq('session_id', id).order('position').order('created_at'),
+    sb.from('eval_responses').select('*').eq('session_id', id).range(0, 9999),
+    sb.from('exam_participants').select('*').eq('session_id', id).range(0, 9999)]);
+  if(ii.error){ $('app').innerHTML = `<div class="err">ยังไม่พบตารางระบบประเมิน — กรุณารัน eval_migration.sql ใน Supabase SQL Editor ก่อน (${esc(ii.error.message)})</div><button class="btn ghost" onclick="viewSessions()">← กลับ</button>`; return false; }
+  items = ii.data || []; resps = rr.data || [];
+  people = (pp.data || []).slice().sort((a, b) => String(a.emp_id).localeCompare(String(b.emp_id), 'th', { numeric: true }));
+  return true;
+}
+function subscribe(){
+  channel = sb.channel('eval-' + cur.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'eval_responses', filter: 'session_id=eq.' + cur.id }, scheduleReload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'eval_items', filter: 'session_id=eq.' + cur.id }, scheduleReload)
+    .subscribe(st => { rtStatus = st === 'SUBSCRIBED' ? '🟢 อัปเดตสด' : ''; const r = $('rt'); if(r) r.textContent = rtStatus; });
+}
+function scheduleReload(){
+  clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(async () => { if(!cur) return; if(await loadAll() && !document.querySelector('.modal')) renderTab(); }, 300);
+}
+function leaveSession(){
+  if(channel){ sb.removeChannel(channel); channel = null; }
+  clearTimeout(reloadTimer); cur = null;
+}
+
+/* ===== โครงหน้ารายละเอียด ===== */
+function renderDetail(){
+  $('app').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><button class="btn ghost sm" onclick="viewSessions()">← กลับรายการ</button>
+      <h2 style="display:inline;margin-left:10px">${esc(cur.title)}</h2>
+      <span class="muted"> ${cur.batch ? 'รุ่น ' + esc(cur.batch) : ''} ${cur.course_no ? '· เลขที่ ' + esc(cur.course_no) : ''}</span></div>
+      <span class="muted" id="rt">${esc(rtStatus)}</span></div>
+    <div class="tabs">${[['items','📋 รายการประเมิน/ลิงก์'],['report','📊 ผลการประเมิน'],['people','👥 ผู้ตอบ']].map(([k, l]) =>
+      `<div class="tab ${tab === k ? 'on' : ''}" onclick="setTab('${k}')">${l}</div>`).join('')}</div>
+    <div id="tabBody"></div>`;
+  renderTab();
+}
+function setTab(t){ tab = t; renderDetail(); }
+function renderTab(){
+  const el = $('tabBody'); if(!el) return;
+  // ไม่ล้างกล่องข้อความ LINE ที่กำลังแก้ ถ้าอยู่แท็บรายการและเปิดกล่องไว้
+  if(tab === 'items'){ const box = $('lineBox'), open = box && box.style.display !== 'none'; el.innerHTML = itemsHtml(); if(open){ $('lineBox').style.display = ''; $('lineBtn').classList.remove('ghost'); } }
+  else if(tab === 'report') el.innerHTML = reportHtml();
+  else el.innerHTML = peopleHtml();
+}
+
+/* ===== ลิงก์ + ข้อความ LINE ===== */
+function evalLink(){ return location.href.split('?')[0].split('#')[0].replace(/[^\/]*$/, '') + 'eval-student.html?s=' + cur.id + '&openExternalBrowser=1'; }
+function lineEvalText(link){
+  return `📝 แบบประเมินผลการอบรม 📝
+
+${cur.title}${cur.batch ? ' รุ่นที่ ' + cur.batch : ''}
+
+เรียนท่านผู้เข้าอบรมทุกท่าน 🙏
+ขอเชิญประเมินวิทยากร/หัวข้อวิชาที่เรียนจบแล้ว ตามลิงก์ด้านล่างนี้ครับ 👇
+
+🔗 ${link}
+
+📌 วิธีทำ
+1) กดลิงก์ แล้วเลือกชื่อของท่าน (ระบบจะจำชื่อไว้ในเครื่อง)
+2) เลือกวิทยากร/หัวข้อที่เปิดให้ประเมิน (รายการสีเทา = ยังไม่เปิด)
+3) ตอบให้ครบทุกข้อ แล้วกด "ส่งแบบประเมิน"
+(ประเมินหลายท่านได้ ทำทีละท่านเมื่อท่านนั้นสอนเสร็จ)
+
+ℹ️ ผู้ดูแลระบบเห็นชื่อและคำตอบของท่าน
+ขอบคุณครับ 🙏`;
+}
+function toggleLineBox(){
+  const box = $('lineBox'), btn = $('lineBtn'); if(!box) return;
+  const open = box.style.display === 'none';
+  box.style.display = open ? '' : 'none'; btn.classList.toggle('ghost', !open);
+}
+function copyLine(id){ const t = $(id); navigator.clipboard.writeText(t.value).then(() => toast('คัดลอกข้อความแล้ว'), () => { t.select(); document.execCommand('copy'); toast('คัดลอกข้อความแล้ว'); }); }
+
+/* ===== แท็บ: รายการประเมิน ===== */
+const countOf = id => resps.filter(r => r.item_id === id).length;
+function itemsHtml(){
+  const link = evalLink();
+  return `<div class="card"><h2>ลิงก์แบบประเมิน (ลิงก์เดียวทุกรายการ)</h2>
+      <div class="linkbox">${esc(link)}</div>
+      <div class="row" style="margin-top:8px"><button class="btn" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>toast('คัดลอกลิงก์แล้ว'))">📋 คัดลอกลิงก์</button></div>
+      <p style="margin-top:10px"><img alt="QR" width="160" height="160" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(link)}"><br><span class="muted">ผู้เข้าอบรมใช้ลิงก์นี้ลิงก์เดียว เลือกชื่อแล้วเห็นรายการวิทยากรทั้งหมด รายการที่ยังไม่เปิดเป็นสีเทา · ผู้ที่ทำ Post-test เสร็จมีปุ่มทางลัดมาหน้านี้ในลิงก์ข้อสอบ · ไฟล์ eval-student.html และโฟลเดอร์ js ต้องอยู่ที่เดียวกับ exam-student.html</span></p></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">ข้อความส่ง LINE</h2>
+      <button class="btn ghost" id="lineBtn" onclick="toggleLineBox()">💬 ข้อความส่ง LINE</button></div>
+      <div id="lineBox" style="display:none"><p class="muted" style="margin-top:8px">เติมลิงก์ให้อัตโนมัติ · แก้ข้อความได้ก่อนคัดลอก (ไม่ถูกบันทึก)</p>
+        <textarea id="line_eval" rows="17" style="width:100%;font-family:inherit">${esc(lineEvalText(link))}</textarea>
+        <div class="row" style="margin-top:6px"><button class="btn" onclick="copyLine('line_eval')">📋 คัดลอกข้อความ</button></div></div></div>
+    <div class="card"><h2>รายการวิทยากร / หัวข้อวิชา</h2>
+      <p class="muted">เพิ่มรายการตามจำนวนวิทยากรของหลักสูตรนี้ แล้วติ๊ก "เปิด" เมื่อวิทยากรท่านนั้นสอนเสร็จ (ปิดได้ทุกเมื่อ)</p>
+      <div class="row" style="margin:10px 0"><input type="text" id="new_title" placeholder="ชื่อวิทยากร หรือ หัวข้อวิชา เช่น อ.สมชาย — การบริหารงบประมาณ" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')addItem()">
+        <button class="btn green" onclick="addItem()">＋ เพิ่มรายการ</button></div>
+      ${items.length ? `<table><thead><tr><th style="width:70px">ลำดับ</th><th>รายการ</th><th>ตอบแล้ว</th><th>เปิดรับประเมิน</th><th></th></tr></thead><tbody>` +
+        items.map((it, n) => `<tr><td><button class="btn ghost sm" ${n === 0 ? 'disabled' : ''} onclick="moveItem('${it.id}',-1)">▲</button> <button class="btn ghost sm" ${n === items.length - 1 ? 'disabled' : ''} onclick="moveItem('${it.id}',1)">▼</button></td>
+          <td><b>${esc(it.title)}</b></td><td>${countOf(it.id)}/${people.length}</td>
+          <td><label class="row"><input type="checkbox" ${it.is_open ? 'checked' : ''} onchange="toggleItem('${it.id}',this.checked)"> ${it.is_open ? '<span class="tag ok">เปิดอยู่</span>' : '<span class="tag gray">ปิด</span>'}</label></td>
+          <td><button class="btn ghost sm" onclick="renameItem('${it.id}')">แก้ชื่อ</button> <button class="btn red sm" onclick="delItem('${it.id}')">ลบ</button></td></tr>`).join('') + '</tbody></table>'
+        : '<p class="muted">ยังไม่มีรายการ — พิมพ์ชื่อวิทยากร/หัวข้อด้านบนแล้วกด "เพิ่มรายการ"</p>'}</div>`;
+}
+async function addItem(){
+  const title = $('new_title').value.trim();
+  if(!title){ toast('กรุณาใส่ชื่อวิทยากร/หัวข้อ'); return; }
+  const pos = items.reduce((m, i) => Math.max(m, i.position || 0), 0) + 1;
+  const { error } = await sb.from('eval_items').insert({ session_id: cur.id, title, kind: 'speaker', position: pos, is_open: false });
+  if(error){ toast('ผิดพลาด: ' + error.message); return; }
+  await loadAll(); renderTab(); toast('เพิ่มรายการแล้ว');
+}
+async function toggleItem(id, on){
+  const { error } = await sb.from('eval_items').update({ is_open: on }).eq('id', id);
+  if(error){ toast('ผิดพลาด: ' + error.message); await loadAll(); renderTab(); return; }
+  await loadAll(); renderTab(); toast(on ? 'เปิดรับประเมินแล้ว' : 'ปิดรับประเมินแล้ว');
+}
+async function renameItem(id){
+  const it = items.find(i => i.id === id); if(!it) return;
+  const t = prompt('แก้ชื่อรายการ', it.title); if(t === null) return;
+  if(!t.trim()){ toast('ชื่อต้องไม่ว่าง'); return; }
+  const { error } = await sb.from('eval_items').update({ title: t.trim() }).eq('id', id);
+  if(error){ toast('ผิดพลาด: ' + error.message); return; }
+  await loadAll(); renderTab();
+}
+async function moveItem(id, d){
+  const i = items.findIndex(x => x.id === id), j = i + d;
+  if(i < 0 || j < 0 || j >= items.length) return;
+  // เรียงใหม่ทั้งรายการ (กันตำแหน่งซ้ำ) แล้วสลับ
+  const arr = items.slice(); [arr[i], arr[j]] = [arr[j], arr[i]];
+  const res = await Promise.all(arr.map((x, n) => sb.from('eval_items').update({ position: n + 1 }).eq('id', x.id)));
+  const bad = res.find(r => r.error); if(bad){ toast('ผิดพลาด: ' + bad.error.message); }
+  await loadAll(); renderTab();
+}
+async function delItem(id){
+  const it = items.find(i => i.id === id); if(!it) return;
+  const n = countOf(id);
+  if(!confirm(`ลบรายการ “${it.title}” ?` + (n ? `\nคำตอบที่ส่งมาแล้ว ${n} รายการจะถูกลบด้วย และกู้คืนไม่ได้` : ''))) return;
+  const { error } = await sb.from('eval_items').delete().eq('id', id);
+  if(error){ toast('ผิดพลาด: ' + error.message); return; }
+  await loadAll(); renderTab(); toast('ลบแล้ว');
+}
+
+/* ===== คำนวณสถิติ ===== */
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const f2 = v => v == null ? '-' : v.toFixed(2);
+function statsOf(rs){   // rs = คำตอบของรายการเดียว (หรือหลายรายการ)
+  const per = {};
+  QKEYS().forEach(k => {
+    const vals = rs.map(r => Number(r.ratings && r.ratings[k])).filter(v => v >= 1 && v <= 5);
+    const dist = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }; vals.forEach(v => dist[v]++);
+    per[k] = { n: vals.length, avg: avg(vals), dist };
+  });
+  const sec = FORM().sections.map(s => avg(s.items.flatMap(i => rs.map(r => Number(r.ratings && r.ratings[i.k])).filter(v => v >= 1 && v <= 5))));
+  const all = avg(QKEYS().flatMap(k => rs.map(r => Number(r.ratings && r.ratings[k])).filter(v => v >= 1 && v <= 5)));
+  return { n: rs.length, per, sec, all };
+}
+const interp = v => (typeof evalInterpret === 'function' ? evalInterpret(v) : '-');
+
+/* ===== แท็บ: ผลการประเมิน ===== */
+function reportHtml(){
+  if(!items.length) return '<div class="card"><p class="muted">ยังไม่มีรายการประเมิน</p></div>';
+  const rows = items.map(it => { const s = statsOf(resps.filter(r => r.item_id === it.id));
+    return `<tr><td><b>${esc(it.title)}</b></td><td>${s.n}/${people.length}</td>${s.sec.map(v => `<td>${f2(v)}</td>`).join('')}<td><b>${f2(s.all)}</b></td><td>${interp(s.all)}</td>
+      <td><button class="btn ghost sm" onclick="repItem='${it.id}';renderTab()">ดูละเอียด</button></td></tr>`; }).join('');
+  let html = `<div class="card"><h2>สรุปทุกรายการ</h2><div style="overflow-x:auto"><table><thead><tr><th>รายการ</th><th>ผู้ตอบ</th>${FORM().sections.map(s => `<th>${esc(s.name)}</th>`).join('')}<th>เฉลี่ยรวม</th><th>แปลผล</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="muted" style="margin-top:8px">คะแนน 1–5 (5 = มากที่สุด) · แปลผล: 4.51–5.00 มากที่สุด · 3.51–4.50 มาก · 2.51–3.50 ปานกลาง · 1.51–2.50 น้อย · 1.00–1.50 น้อยที่สุด</p>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="exportXlsx()">⬇ ส่งออก Excel (พร้อมชื่อผู้ตอบ)</button></div></div>`;
+  const it = items.find(i => i.id === repItem);
+  if(it){
+    const rs = resps.filter(r => r.item_id === it.id), s = statsOf(rs);
+    const pname = id => { const p = people.find(x => x.id === id); return p ? p.emp_id + ' ' + p.full_name : '(ไม่พบชื่อ)'; };
+    const gain = (s.per['1.1'].avg != null && s.per['1.2'].avg != null) ? s.per['1.2'].avg - s.per['1.1'].avg : null;
+    html += `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(it.title)}</h2><button class="btn ghost sm" onclick="repItem='';renderTab()">ปิดรายละเอียด</button></div>
+      <div class="stats"><div class="stat"><div class="n">${s.n}</div><div class="l">ผู้ตอบ (จาก ${people.length} คน)</div></div>
+        <div class="stat"><div class="n">${f2(s.all)}</div><div class="l">เฉลี่ยรวม · ${interp(s.all)}</div></div>
+        ${s.sec.map((v, n) => `<div class="stat"><div class="n">${f2(v)}</div><div class="l">${esc(FORM().sections[n].name)} · ${interp(v)}</div></div>`).join('')}
+        <div class="stat"><div class="n">${gain == null ? '-' : (gain >= 0 ? '+' : '') + gain.toFixed(2)}</div><div class="l">ความรู้หลัง − ก่อน (ข้อ 1.2 − 1.1)</div></div></div>`;
+    FORM().sections.forEach((sec, si) => {
+      html += `<h3 style="margin-top:14px">${esc(sec.name)} <span class="muted">(เฉลี่ย ${f2(s.sec[si])})</span></h3><div style="overflow-x:auto"><table><thead><tr><th>ข้อ</th><th>หัวข้อ</th><th>เฉลี่ย</th><th>แปลผล</th>${EVAL_SCALE.map(x => `<th title="${x.t}">${x.v}</th>`).join('')}</tr></thead><tbody>` +
+        sec.items.map(q => { const p = s.per[q.k]; return `<tr><td>${q.k}</td><td>${esc(q.t)}</td><td><b>${f2(p.avg)}</b></td><td>${interp(p.avg)}</td>${EVAL_SCALE.map(x => `<td>${p.dist[x.v]}</td>`).join('')}</tr>`; }).join('') + '</tbody></table></div>';
+    });
+    const cm = rs.filter(r => (r.comment || '').trim());
+    html += `<h3 style="margin-top:14px">ข้อเสนอแนะ (${cm.length})</h3>` + (cm.length ? cm.map(r => `<div class="q" style="margin-bottom:6px"><div class="muted">${esc(pname(r.participant_id))} · ${esc(fmtT(r.created_at))}</div>${esc(r.comment).replace(/\n/g, '<br>')}</div>`).join('') : '<p class="muted">ไม่มีข้อเสนอแนะ</p>') + '</div>';
+  }
+  return html;
+}
+
+/* ===== แท็บ: ผู้ตอบ (ใครตอบแล้ว/ยัง) ===== */
+const respOf = (pid, iid) => resps.find(r => r.participant_id === pid && r.item_id === iid);
+function peopleHtml(){
+  if(!items.length) return '<div class="card"><p class="muted">ยังไม่มีรายการประเมิน</p></div>';
+  if(!people.length) return '<div class="card"><p class="muted">ยังไม่มีรายชื่อผู้เข้าอบรมในรอบนี้ (เพิ่มได้ที่หน้า "ข้อสอบ Pre/Post-test" แท็บรายชื่อ)</p></div>';
+  const filt = items.find(i => i.id === peopleFilter);
+  const list = filt ? people.filter(p => !respOf(p.id, filt.id)) : people;
+  return `<div class="card"><h2>สถานะผู้ตอบ</h2>
+    <div class="row"><label class="muted">แสดงเฉพาะคนที่ยังไม่ประเมิน:</label>
+      <select id="pf" style="width:auto;min-width:220px" onchange="peopleFilter=this.value;renderTab()"><option value="">— ทุกคน —</option>${items.map(i => `<option value="${i.id}" ${i.id === peopleFilter ? 'selected' : ''}>${esc(i.title)}</option>`).join('')}</select>
+      ${filt ? `<span class="tag wait">ยังไม่ประเมิน ${list.length} คน</span>` : ''}</div>
+    <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>รหัส</th><th>ชื่อ</th><th>สังกัด</th>${items.map(i => `<th>${esc(i.title)}${i.is_open ? '' : ' <small>(ปิด)</small>'}</th>`).join('')}</tr></thead><tbody>` +
+    list.map(p => `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.unit)}</td>` +
+      items.map(i => { const r = respOf(p.id, i.id); return r ? `<td><button class="btn ghost sm" onclick="viewResp('${r.id}')">✅ ดู</button></td>` : '<td class="muted">—</td>'; }).join('') + '</tr>').join('') +
+    '</tbody></table></div></div>';
+}
+function viewResp(id){
+  const r = resps.find(x => x.id === id); if(!r) return;
+  const p = people.find(x => x.id === r.participant_id), it = items.find(i => i.id === r.item_id);
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(it ? it.title : '')}</h2><button class="btn ghost sm" onclick="this.closest('.modal').remove()">✕ ปิด</button></div>
+    <p class="muted">${p ? esc(p.emp_id + ' ' + p.full_name) : '(ไม่พบชื่อ)'} · ส่งเมื่อ ${esc(fmtT(r.created_at))}</p>
+    <table><tbody>${QKEYS().map(k => `<tr><td style="width:44px">${k}</td><td>${esc(QTEXT(k))}</td><td><b>${esc(r.ratings[k])}</b></td></tr>`).join('')}</tbody></table>
+    <p style="margin-top:10px"><b>ข้อเสนอแนะ:</b> ${r.comment ? esc(r.comment).replace(/\n/g, '<br>') : '<span class="muted">—</span>'}</p>
+    <div class="row" style="margin-top:12px"><button class="btn red" onclick="delResp('${r.id}')">🗑 ลบแบบประเมินนี้ (ให้ตอบใหม่ได้)</button></div></div>`;
+  document.body.appendChild(m);
+}
+async function delResp(id){
+  const r = resps.find(x => x.id === id); if(!r) return;
+  const p = people.find(x => x.id === r.participant_id), it = items.find(i => i.id === r.item_id);
+  if(!confirm(`ลบแบบประเมินของ ${p ? p.full_name : ''} ในรายการ “${it ? it.title : ''}” ?\nผู้ตอบจะประเมินรายการนี้ใหม่ได้ (กู้คืนคำตอบเดิมไม่ได้)`)) return;
+  const { error } = await sb.from('eval_responses').delete().eq('id', id);
+  if(error){ toast('ผิดพลาด: ' + error.message); return; }
+  document.querySelectorAll('.modal').forEach(m => m.remove());
+  await loadAll(); renderTab(); toast('ลบแล้ว');
+}
+
+/* ===== ส่งออก Excel ===== */
+function exportXlsx(){
+  if(typeof XLSX === 'undefined'){ toast('โหลดตัวสร้าง Excel ไม่สำเร็จ (ต้องมีอินเทอร์เน็ต)'); return; }
+  const keys = QKEYS();
+  const detail = [['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'สังกัด', 'รายการ', ...keys.map(k => k + ' ' + QTEXT(k)), 'เฉลี่ย', 'ข้อเสนอแนะ', 'เวลาส่ง']];
+  items.forEach(it => resps.filter(r => r.item_id === it.id).forEach(r => {
+    const p = people.find(x => x.id === r.participant_id) || {};
+    const vals = keys.map(k => Number(r.ratings[k]));
+    detail.push([p.emp_id || '', p.full_name || '', p.unit || '', it.title, ...vals, Number(avg(vals).toFixed(2)), r.comment || '', fmtT(r.created_at)]);
+  }));
+  const summary = [['รายการ', 'ผู้ตอบ', ...FORM().sections.map(s => 'เฉลี่ย' + s.name), 'เฉลี่ยรวม', 'แปลผล']];
+  items.forEach(it => { const s = statsOf(resps.filter(r => r.item_id === it.id)); summary.push([it.title, s.n, ...s.sec.map(v => v == null ? '' : Number(v.toFixed(2))), s.all == null ? '' : Number(s.all.toFixed(2)), interp(s.all)]); });
+  const perQ = [['รายการ', 'ข้อ', 'หัวข้อ', 'เฉลี่ย', 'แปลผล', ...EVAL_SCALE.map(x => x.v + ' ' + x.t)]];
+  items.forEach(it => { const s = statsOf(resps.filter(r => r.item_id === it.id)); keys.forEach(k => { const p = s.per[k]; perQ.push([it.title, k, QTEXT(k), p.avg == null ? '' : Number(p.avg.toFixed(2)), interp(p.avg), ...EVAL_SCALE.map(x => p.dist[x.v])]); }); });
+  const status = [['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'สังกัด', ...items.map(i => i.title)]];
+  people.forEach(p => status.push([p.emp_id, p.full_name, p.unit || '', ...items.map(i => respOf(p.id, i.id) ? 'ตอบแล้ว' : 'ยังไม่ตอบ')]));
+  const wb = XLSX.utils.book_new();
+  [['สรุป', summary], ['รายข้อ', perQ], ['คำตอบรายคน', detail], ['สถานะผู้ตอบ', status]].forEach(([n, a]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), n));
+  XLSX.writeFile(wb, ('ประเมินผล_' + cur.title + (cur.batch ? '_รุ่น' + cur.batch : '') + '.xlsx').replace(/[\\/:*?"<>|]/g, '_'));
+  toast('ส่งออกแล้ว');
+}
+
+boot();
+</script>
+</body>
+</html>
