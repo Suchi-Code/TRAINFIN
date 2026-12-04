@@ -76,12 +76,17 @@ input.actual-input:focus{border-color:#059669!important;box-shadow:0 0 0 3px rgb
 .spk-card-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
 .spk-num-badge{background:var(--blue-dark);color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:3px 10px;white-space:nowrap;}
 .spk-name-ro{font-size:13px;font-weight:600;color:#1e3a5f;padding:5px 10px;background:#e8f0fe;border-radius:6px;}
-.spk-fields{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding-left:4px;margin-top:4px;}
-.spk-fields label{font-size:12px;font-weight:600;color:#6b7280;white-space:nowrap;}
-.spk-fields input{border:1.5px solid var(--gray-200);border-radius:6px;padding:6px 9px;font-family:'Sarabun',sans-serif;font-size:13px;text-align:right;width:110px;transition:border-color .2s,box-shadow .2s;}
-.spk-fields input.budget-field{background:#eef1f5!important;color:#5a6a7a!important;cursor:not-allowed!important;}
-.spk-fields input.actual-input{border-color:#a7e8c8!important;background:#f0fdf4!important;}
-.spk-fields input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,.1);}
+.spk-table-wrap{overflow-x:auto;background:#fff;border:1px solid #d4e0fb;border-radius:8px;}
+.spk-table{width:100%;min-width:560px;border-collapse:collapse;font-size:13px;color:#374151;}
+.spk-table th,.spk-table td{padding:7px 12px;text-align:left;border-bottom:1px solid #e5e9f5;vertical-align:middle;}
+.spk-table tr:last-child td{border-bottom:none;}
+.spk-table th{background:#f7f8fa;font-size:12px;font-weight:700;color:#6b7280;white-space:nowrap;}
+.spk-table th.num,.spk-table td.num{text-align:right;white-space:nowrap;}
+.spk-table th.act,.spk-table td.act{text-align:right;background:#f0fdf4;width:160px;}
+.spk-table th.act{color:#059669;}
+.spk-table td.item{font-weight:700;white-space:nowrap;}
+.spk-table input{border:1.5px solid #a7e8c8;border-radius:6px;padding:6px 9px;font-family:'Sarabun',sans-serif;font-size:13px;text-align:right;width:130px;background:#fff;transition:border-color .2s,box-shadow .2s;}
+.spk-table input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,.1);}
 
 /* ── SECTION TOGGLE ── */
 .cond-sec{display:none;}.cond-sec.show{display:block;}
@@ -743,42 +748,25 @@ function renderSpk07(){
   list.forEach((s, i) => {
     const d = document.createElement('div');
     d.className = 'spk-card';
-    let fields = '';
-    if(L){
-      const hAmt = hotelAmtOf(s);
-      fields += `<label>ค่าที่พัก (บ./คืน)</label><input type="number" step="0.01" value="${s.hotelRate||0}" class="budget-field" readonly style="width:70px;">
-        <label>ห้อง</label><input type="number" step="1" value="${s.hotelRooms||1}" class="budget-field" readonly style="width:50px;">
-        <label>คืน</label><input type="number" step="1" value="${s.hotelNights||0}" class="budget-field" readonly style="width:50px;">
-        <label>งบที่พัก (บาท)</label><input type="number" value="${hAmt.toFixed(2)}" class="budget-field" readonly style="width:80px;">
-        <label class="actual-label">ใช้จริง ที่พัก (บาท)</label>
-        <input type="number" step="0.01" value="${s.aHotel||0}" class="actual-input" style="width:80px;"
-          oninput="spk.EXT[${i}].aHotel=parseFloat(this.value)||0">`;
-    }
-    if(T){
-      const tAmt = travelAmtOf(s);
-      fields += `<label>ค่าพาหนะ (บ./วัน)</label><input type="number" step="0.01" value="${s.travel||0}" class="budget-field" readonly style="width:70px;">
-        <label>วัน</label><input type="number" step="1" value="${s.travelDays||1}" class="budget-field" readonly style="width:50px;">
-        <label>งบพาหนะ (บาท)</label><input type="number" value="${tAmt.toFixed(2)}" class="budget-field" readonly style="width:80px;">
-        <label class="actual-label">ใช้จริง พาหนะ (บาท)</label>
-        <input type="number" step="0.01" value="${s.aTravel||0}" class="actual-input" style="width:80px;"
-          oninput="spk.EXT[${i}].aTravel=parseFloat(this.value)||0">`;
-    }
-    if(lump){
-      fields += `<label>ค่าสมนาคุณ (บาท เหมาจ่าย)</label><input type="number" step="0.01" value="${s.amt||0}" class="budget-field" readonly style="width:80px;">
-        <label class="actual-label">ใช้จริง สมนาคุณ (บาท)</label>
-        <input type="number" step="0.01" value="${s.aAmt||0}" class="actual-input" style="width:80px;"
-          oninput="spk.EXT[${i}].aAmt=parseFloat(this.value)||0">`;
-    } else {
-      fields += `<label>อัตรา (บ./ชม.)</label><input type="number" step="0.01" value="${s.rate||0}" class="budget-field" readonly style="width:60px;">
-        <label>ชั่วโมง</label><input type="number" step="0.5" value="${s.hours||0}" class="budget-field" readonly style="width:50px;">
-        <label class="actual-label">ใช้จริง สมนาคุณ (บาท)</label>
-        <input type="number" step="0.01" value="${s.aAmt||0}" class="actual-input" style="width:80px;"
-          oninput="spk.EXT[${i}].aAmt=parseFloat(this.value)||0">`;
-    }
+    const row = (item, detail, budget, key) => `<tr>
+        <td class="item">${item}</td>
+        <td>${detail}</td>
+        <td class="num">${fmt(budget)}</td>
+        <td class="act"><input type="number" step="0.01" value="${s[key]||0}" class="actual-input"
+          aria-label="ใช้จริง ${item} (บาท) วิทยากรที่ ${i+1}"
+          oninput="spk.EXT[${i}].${key}=parseFloat(this.value)||0"></td>
+      </tr>`;
+    let rows = '';
+    if(L) rows += row('ค่าที่พัก', `${fmt(s.hotelRate||0)} บ./คืน × ${s.hotelRooms||1} ห้อง × ${s.hotelNights||0} คืน`, hotelAmtOf(s), 'aHotel');
+    if(T) rows += row('ค่าพาหนะ', `${fmt(s.travel||0)} บ./วัน × ${s.travelDays||1} วัน`, travelAmtOf(s), 'aTravel');
+    rows += row('ค่าสมนาคุณ', lump ? 'เหมาจ่าย' : `${fmt(s.rate||0)} บ./ชม. × ${s.hours||0} ชั่วโมง`, honorAmtOf(s), 'aAmt');
     d.innerHTML = `<div class="spk-card-header">
       <span class="spk-num-badge">วิทยากรที่ ${i+1}</span>
       <span class="spk-name-ro">${s.name||'(ไม่ระบุชื่อ)'}</span>
-    </div><div class="spk-fields">${fields}</div>`;
+    </div><div class="spk-table-wrap"><table class="spk-table">
+      <thead><tr><th>รายการ</th><th>รายละเอียด</th><th class="num">งบประมาณ (บาท)</th><th class="act">✎ ใช้จริง (บาท)</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
     el.appendChild(d);
   });
   if(list.length===0){
@@ -1307,6 +1295,10 @@ function ieVal(val, customWidth, bold){
   const boldStyle = bold ? 'font-weight:700;' : '';
   return `<input class="rpt-edit" type="text" value="${val}" style="width:${widthStyle};${boldStyle}">`;
 }
+// ✅ ข้อความยาวที่แก้ไขได้และตัดบรรทัดเองได้ (input ตัดบรรทัดไม่ได้) — ไม่บันทึกค่า เหมือน ieVal()
+function ceVal(val){
+  return `<span class="rpt-edit" contenteditable="true" spellcheck="false" style="font-size:inherit;">${val}</span>`;
+}
 const NB='nb', NT='nt', BB2='bb2', BT2='bt2', BB3='bb3';
 
 function row(cells){ return `<tr>${cells}</tr>`; }
@@ -1512,7 +1504,7 @@ function buildTable(){
       if(list.length===1){
         const s=list[0]; const hAmt=hotelAmtOf(s); const ahAmt=s.aHotel||0;
         rows.push(r5(`${nums.ext1}. ค่าที่พักวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', hAmt?fmt(hAmt):'','tr tw nb nt', '','nb nt', ahAmt?fmt(ahAmt):'','tr tw nb nt', fmt(hAmt-ahAmt),'tr tw nb nt'));
-        rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.1 ค่าที่พัก (${fmt(s.hotelRate||0)} บ./คืน x ${s.hotelRooms||1} ห้อง x ${s.hotelNights||0} คืน)`,'tl i2 nt bb2', hAmt?fmt(hAmt):'','tr nt bb2', '','nt bb2', ahAmt?fmt(ahAmt):'','tr nt bb2', '','nt bb2'));
+        rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.1 ค่าที่พัก ${ceVal(`(${fmt(s.hotelRate||0)} บ./คืน x ${s.hotelRooms||1} ห้อง x ${s.hotelNights||0} คืน)`)}`,'tl i2 nt bb2', hAmt?fmt(hAmt):'','tr nt bb2', '','nt bb2', ahAmt?fmt(ahAmt):'','tr nt bb2', '','nt bb2'));
         const amt=hAmtOf(s); const aAmt=s.aAmt||0;
         rows.push(r5(`${nums.ext2}. ค่าสมนาคุณวิทยากรภายนอก (${s.name||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
       } else {
@@ -1536,14 +1528,14 @@ function buildTable(){
       sec5=totalTravel; asec5=atotalTravel; sec6=totalHonor; asec6=atotalHonor;
       if(list.length===1){
         const s=list[0]; const tAmt=travelAmtOf(s); const atAmt=s.aTravel||0;
-        rows.push(r5(`${nums.ext1}. ค่าใช้จ่ายในการเดินทางของวิทยากร (${s.name||'(ไม่ระบุชื่อ)'} อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`,'tl tw i1 nt bb2', '','nt bb2', tAmt?fmt(tAmt):'','tr tw nt bb2', '','nt bb2', atAmt?fmt(atAmt):'','tr tw nt bb2', fmt(tAmt-atAmt),'tr tw nt bb2'));
+        rows.push(r5(`${nums.ext1}. ค่าใช้จ่ายในการเดินทางของวิทยากร ${ceVal(`(${s.name||'(ไม่ระบุชื่อ)'} อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,'tl tw i1 nt bb2', '','nt bb2', tAmt?fmt(tAmt):'','tr tw nt bb2', '','nt bb2', atAmt?fmt(atAmt):'','tr tw nt bb2', fmt(tAmt-atAmt),'tr tw nt bb2'));
         const amt=hAmtOf(s); const aAmt=s.aAmt||0;
         rows.push(r5(`${nums.ext2}. ค่าสมนาคุณวิทยากรภายนอก (${s.name||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
       } else {
         rows.push(r5(`${nums.ext1}. ค่าใช้จ่ายในการเดินทางของวิทยากร`,'tl tw i1 nb nt', '','nb nt', totalTravel?fmt(totalTravel):'','tr tw nb nt', '','nb nt', atotalTravel?fmt(atotalTravel):'','tr tw nb nt', fmt(totalTravel-atotalTravel),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const tAmt=travelAmtOf(s);
-          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'} (อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`,`tl i2 nt ${isLast?'bb2':'nb'}`, tAmt?fmt(tAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aTravel?fmt(s.aTravel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'} ${ceVal(`(อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, tAmt?fmt(tAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aTravel?fmt(s.aTravel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
         rows.push(r5(`${nums.ext2}. ค่าสมนาคุณวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', totalHonor?fmt(totalHonor):'','tr tw nb nt', '','nb nt', atotalHonor?fmt(atotalHonor):'','tr tw nb nt', fmt(totalHonor-atotalHonor),'tr tw nb nt'));
         list.forEach((s,i)=>{
@@ -1565,9 +1557,9 @@ function buildTable(){
 
       if(list.length===1){
         const s=list[0]; const hAmt=hotelAmtOf(s); const ahAmt=s.aHotel||0;
-        rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.1 ค่าที่พัก (${fmt(s.hotelRate||0)} บ./คืน x ${s.hotelRooms||1} ห้อง x ${s.hotelNights||0} คืน)`,'tl i2 nb nt', hAmt?fmt(hAmt):'','tr nb nt', '','nb nt', ahAmt?fmt(ahAmt):'','tr nb nt', '','nb nt'));
+        rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.1 ค่าที่พัก ${ceVal(`(${fmt(s.hotelRate||0)} บ./คืน x ${s.hotelRooms||1} ห้อง x ${s.hotelNights||0} คืน)`)}`,'tl i2 nb nt', hAmt?fmt(hAmt):'','tr nb nt', '','nb nt', ahAmt?fmt(ahAmt):'','tr nb nt', '','nb nt'));
         const tAmt=travelAmtOf(s); const atAmt=s.aTravel||0;
-        rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.2 ค่าพาหนะ (อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`,'tl i2 nt bb2', tAmt?fmt(tAmt):'','tr nt bb2', '','nt bb2', atAmt?fmt(atAmt):'','tr nt bb2', '','nt bb2'));
+        rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.2 ค่าพาหนะ ${ceVal(`(อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,'tl i2 nt bb2', tAmt?fmt(tAmt):'','tr nt bb2', '','nt bb2', atAmt?fmt(atAmt):'','tr nt bb2', '','nt bb2'));
       } else {
         rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.1 ค่าที่พัก`,'tl i2 nb nt', '','nb nt', '','nb nt', '','nb nt', '','nb nt'));
         list.forEach((s,i)=>{
