@@ -8,12 +8,16 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/eval-questions.js"></script>
 <style>
-:root{--navy:#0f2744;--blue:#1d5fa8;--bg:#f3f6f8;--line:#dde3ea;--green:#1a7a4a;--red:#b03030;--muted:#627587;--teal:#0f7f8c}
+:root{--navy:#0f2744;--blue:#1d5fa8;--bg:#f3f6f8;--line:#dde3ea;--green:#1a7a4a;--red:#b03030;--muted:#627587;--teal:#0b6bcb}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#1e2533;font-family:'Sarabun',sans-serif;font-size:16px;line-height:1.55}
-header{background:var(--teal);color:#fff;padding:14px 16px}
-header h1{margin:0;font-size:17px;font-weight:700}
-header p{margin:2px 0 0;font-size:13px;opacity:.85}
+body{margin:0;background:linear-gradient(180deg,#eaf3fc 0,#f3f6f8 320px);color:#1e2533;font-family:'Sarabun',sans-serif;font-size:16px;line-height:1.55}
+header{background:linear-gradient(100deg,#0a4f9e,#1479d4);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px}
+header .logo{flex:none;width:46px;height:46px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px}
+header .org{flex:none;padding-right:12px;border-right:1px solid rgba(255,255,255,.35);line-height:1.25;display:none}
+header .org b{display:block;font-size:15px}header .org small{font-size:11px;opacity:.85}
+header h1{margin:0;font-size:17px;font-weight:700;line-height:1.3}
+header p{margin:2px 0 0;font-size:13px;opacity:.9}
+@media(min-width:560px){header .org{display:block}}
 main{max-width:720px;margin:0 auto;padding:16px 14px 60px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
 h2{margin:0 0 10px;font-size:18px;color:var(--navy)}
@@ -31,17 +35,26 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:var(--teal)}
 .pitem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#fff}
 .pitem:hover{border-color:var(--teal);background:#f1fafb}
 .pitem small{color:var(--muted)}
-.me{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#e8f6f7;border:1px solid #bfe3e6;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.me{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid #cfe2f6;border-radius:99px;padding:6px 8px 6px 12px;margin-bottom:12px;font-size:14px;box-shadow:0 2px 8px rgba(11,107,203,.08)}
+.me .av{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#dcebfb;align-items:center;justify-content:center;margin-right:6px;vertical-align:middle}
+.me button{background:#eaf3fc!important;border-radius:99px!important;padding:6px 12px!important;text-decoration:none!important}
 .me b{color:var(--navy)}
 .me button{background:none;border:none;color:var(--teal);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;white-space:nowrap;padding:4px}
-.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid #d5e4f3;border-radius:14px;margin-bottom:10px;background:#f4f9fe}
+.item .ic{display:inline-flex;width:26px;height:26px;border-radius:7px;align-items:center;justify-content:center;font-size:15px;margin-right:10px;flex:none;vertical-align:middle;background:#e4ebf2;color:#627587}
+.item.open .ic{background:#dcebfb;color:#0b6bcb}.item.done .ic{background:#1a9a58;color:#fff}
+.item>span:first-child{display:flex;align-items:center;min-width:0}
+.hero{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.hero .hic{flex:none;width:58px;height:58px;border-radius:50%;background:#dcebfb;display:flex;align-items:center;justify-content:center;font-size:28px}
+.hero h2{margin:0;font-size:21px}
+.prog{height:8px;background:#e2e8ee;border-radius:99px;overflow:hidden;margin:8px 0 14px}.prog i{display:block;height:100%;background:#1a9a58;border-radius:99px}
 .item.open{border-color:var(--teal);cursor:pointer}
 .item.open:hover{background:#f1fafb}
-.item.done{background:#f1fbf6;border-color:#b9e3cf}
+.item.done{background:#eaf8f0;border-color:#b9e3cf}
 .item.closed{background:#f3f5f7;color:var(--muted)}
 .tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
-.tag.go{background:var(--teal);color:#fff}
-.tag.ok{background:#e3f7ee;color:#178a5c}
+.tag.go{background:var(--teal);color:#fff;font-size:14px;padding:8px 18px}
+.tag.ok{background:#d7f1e3;color:#12803f;font-size:13px;padding:6px 14px}
 .tag.gray{background:#e8ebef;color:var(--muted)}
 .q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .q.miss{border-color:var(--red);background:#fff7f6}
@@ -62,7 +75,7 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:var(--teal)}
 .bar span{font-size:13px;color:var(--muted)}
 .txt{width:100%;margin-top:4px}
 .q.miss textarea{border-color:var(--red)}
-.grphead{margin:16px 2px 8px;font-size:14px;font-weight:700;color:var(--navy)}
+.grphead{margin:18px 0 10px;padding-left:10px;border-left:4px solid var(--teal);font-size:16px;font-weight:700;color:var(--navy)}
 .notice{background:#fff6e0;color:#8a5700;border:1px solid #f0dca8;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:14px}
 .err{background:#fdeeea;color:var(--red);border:1px solid #f3c7cf;border-radius:10px;padding:12px;margin-bottom:12px}
 .okbox{background:#e3f7ee;color:var(--green);border:1px solid #b9e3cf;border-radius:10px;padding:14px;margin-bottom:12px;font-weight:600;text-align:center}
@@ -73,7 +86,7 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:var(--teal)}
 </style>
 </head>
 <body>
-<header><h1 id="hTitle">แบบประเมินผลการอบรม</h1><p id="hSub"></p></header>
+<header><div class="logo">💧</div><div class="org"><b>การประปาส่วนภูมิภาค</b><small>Provincial Waterworks Authority</small></div><div><h1 id="hTitle">แบบประเมินผลการอบรม</h1><p id="hSub"></p></div></header>
 <main id="app"><div class="card muted">กำลังโหลด...</div></main>
 
 <script>
@@ -105,7 +118,7 @@ function loadMem(){ try{ return JSON.parse(localStorage.getItem(MEM_KEY) || 'nul
 function saveMem(p){ try{ localStorage.setItem(MEM_KEY, JSON.stringify({ id: p.id, name: p.full_name, emp: p.emp_id })); }catch(e){} }
 function clearMem(){ try{ localStorage.removeItem(MEM_KEY); }catch(e){} }
 function meBar(){
-  return `<div class="me"><span>👤 คุณคือ <b>${esc(me.full_name)}</b> (รหัสพนักงาน ${esc(me.emp_id)})</span><button onclick="notMe()">ไม่ใช่ฉัน</button></div>`;
+  return `<div class="me"><span><i class="av">👤</i>คุณคือ <b>${esc(me.full_name)}</b> (รหัสพนักงาน ${esc(me.emp_id)})</span><button onclick="notMe()">ไม่ใช่ฉัน</button></div>`;
 }
 function notMe(){ clearMem(); me = null; viewPickName(); }
 const examLink = () => 'exam-student.html?s=' + encodeURIComponent(SESSION_ID);
@@ -117,7 +130,7 @@ async function init(){
   if(error || !data){ show('<div class="err">ไม่พบรอบอบรมนี้ กรุณาตรวจสอบลิงก์</div>'); return; }
   S = data;
   document.title = 'ประเมินผล ' + S.title;
-  document.getElementById('hTitle').textContent = 'ประเมินผลการอบรม · ' + S.title;
+  document.getElementById('hTitle').textContent = 'ประเมินผลการอบรม : ' + S.title;
   document.getElementById('hSub').textContent = [S.batch ? 'รุ่นที่ ' + S.batch : '', S.course_no ? 'เลขที่หลักสูตร ' + S.course_no : ''].filter(Boolean).join(' · ');
   const { data: pl, error: pe } = await sb.rpc('exam_list_participants', { p_session: SESSION_ID });
   if(pe){ show(`<div class="err">${esc(errText(pe))}</div>`); return; }
@@ -160,10 +173,10 @@ async function viewList(msgHtml){
 function listGroup(arr, head){
   if(!arr.length) return '';
   return (head ? `<div class="grphead">${head}</div>` : '') + arr.map(i => i.done
-      ? `<div class="item done"><span>✅ ${esc(i.title)}</span><span class="tag ok">ทำแล้ว</span></div>`
+      ? `<div class="item done"><span><i class="ic">✓</i><b>${esc(i.title)}</b></span><span class="tag ok">✔ ทำแล้ว</span></div>`
       : i.is_open
-        ? `<div class="item open" onclick="openItem('${esc(i.id)}')"><span><b>${esc(i.title)}</b></span><span class="tag go">ประเมิน ›</span></div>`
-        : `<div class="item closed"><span>${esc(i.title)}</span><span class="tag gray">ยังไม่เปิด</span></div>`).join('');
+        ? `<div class="item open" onclick="openItem('${esc(i.id)}')"><span><i class="ic">✎</i><b>${esc(i.title)}</b></span><span class="tag go">ประเมิน ›</span></div>`
+        : `<div class="item closed"><span><i class="ic">i</i>${esc(i.title)}</span><span class="tag gray">ยังไม่เปิด</span></div>`).join('');
 }
 async function renderList(msgHtml, quiet){
   const { data, error } = await sb.rpc('eval_list', { p_participant: me.id });
@@ -173,10 +186,11 @@ async function renderList(msgHtml, quiet){
   }
   items = data || [];
   const doneN = items.filter(i => i.done).length;
-  const html = `${meBar()}${msgHtml || ''}<div class="card"><h2>เลือกรายการที่จะประเมิน</h2>
-    <p class="muted">${items.length ? `ประเมินแล้ว ${doneN}/${items.length} รายการ · รายการที่ยังเป็นสีเทาจะเปิดเมื่อถึงเวลาประเมิน` : 'ยังไม่มีรายการประเมิน โปรดรอผู้ดูแลเปิด'}</p>
+  const html = `${meBar()}${msgHtml || ''}<div class="card"><div class="hero"><div class="hic">📋</div><div><h2>เลือกรายการที่จะประเมิน</h2>
+    <div class="muted">${items.length ? `ประเมินแล้ว ${doneN}/${items.length} รายการ · รายการสีเทาจะเปิดเมื่อถึงเวลาประเมิน` : 'ยังไม่มีรายการประเมิน โปรดรอผู้ดูแลเปิด'}</div></div></div>
+    ${items.length ? `<div class="prog"><i style="width:${Math.round(doneN * 100 / items.length)}%"></i></div>` : ''}
     ${listGroup(items.filter(i => i.kind !== 'overall'), items.some(i => i.kind === 'overall') ? 'วิทยากร / หัวข้อวิชา' : '')}
-    ${listGroup(items.filter(i => i.kind === 'overall'), 'ภาพรวมโครงการ')}
+    ${listGroup(items.filter(i => i.kind === 'overall'), 'การประเมินโดยรวม')}
     <button class="btn ghost" onclick="viewList()">🔄 รีเฟรชรายการ</button>
     <a class="btn plain" style="text-align:center;text-decoration:underline" href="${examLink()}">← กลับหน้าแบบทดสอบ</a></div>`;
   if(quiet){ app.innerHTML = html; return; }   // รีเฟรชเงียบๆ ทุก 20 วินาที (หยุดทันทีที่เข้าฟอร์ม)
