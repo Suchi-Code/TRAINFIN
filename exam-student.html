@@ -61,6 +61,11 @@ input[type=text]:focus{outline:none;border-color:var(--blue)}
 .res.c .mark{color:var(--green)} .res.w .mark{color:var(--red)}
 .err{background:#fdeeea;color:var(--red);border:1px solid #f3c7cf;border-radius:10px;padding:12px;margin-bottom:12px}
 .btn.amber{background:#d98200;color:#fff}
+.btn.teal{background:#0f7f8c;color:#fff}
+.btn.tealghost{background:#fff;color:#0f7f8c;border:2px solid #0f7f8c}
+.me{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eef5ff;border:1px solid #c9dcf5;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.me b{color:var(--navy)}
+.me button{background:none;border:none;color:var(--blue);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;white-space:nowrap;padding:4px}
 .btn.amberghost{background:#fff8ea;color:#9a5b00;border:2px dashed #d98200}
 .btn.plain{background:transparent;color:var(--muted);font-weight:600;text-decoration:underline;padding:10px;font-size:15px}
 .frow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:#fff;word-break:break-all}
@@ -109,6 +114,25 @@ const ERR_TH = {
 };
 const errText = e => ERR_TH[(e && e.message || '').trim()] || ('เกิดข้อผิดพลาด: ' + ((e && e.message) || 'ไม่ทราบสาเหตุ'));
 
+/* ===== จำชื่อผู้ทำ (localStorage ต่อรอบอบรม — ใช้ร่วมกับ eval-student.html) =====
+   ถ้าเปิดโหมดส่วนตัว/ล้างข้อมูลเบราว์เซอร์ ก็แค่กลับไปเลือกชื่อใหม่ ไม่เสียหาย */
+const MEM_KEY = 'tr_me_' + SESSION_ID;
+function loadMem(){ try{ return JSON.parse(localStorage.getItem(MEM_KEY) || 'null'); }catch(e){ return null; } }
+function saveMem(p){ try{ localStorage.setItem(MEM_KEY, JSON.stringify({ id: p.id, name: p.full_name, emp: p.emp_id })); }catch(e){} }
+function clearMem(){ try{ localStorage.removeItem(MEM_KEY); }catch(e){} }
+function notMe(){ clearMem(); viewPickName(); }          // จากหน้ายืนยัน "ไม่ใช่ เลือกใหม่"
+function notMeHome(){ clearMem(); viewPickKind(); }       // จากแถบ "ไม่ใช่ฉัน" หน้าแรก
+const EVAL_URL = () => 'eval-student.html?s=' + encodeURIComponent(SESSION_ID);
+// ปุ่มทางลัดไปแบบประเมิน: ขึ้นเฉพาะเมื่อแอดมินเปิดรายการประเมินอย่างน้อย 1 รายการ (ถ้ายังไม่ได้รัน eval_migration.sql ก็ไม่ขึ้น ไม่กระทบส่วนอื่น)
+async function fillEvalButton(boxId, ghost){
+  try{
+    const { data, error } = await sb.rpc('eval_open_count', { p_session: SESSION_ID });
+    const box = document.getElementById(boxId);
+    if(error || !box || !(data > 0)) return;
+    box.innerHTML = `<a class="btn ${ghost ? 'tealghost' : 'teal'}" style="text-align:center;text-decoration:none" href="${EVAL_URL()}">📝 ไปประเมินผลการอบรม</a>`;
+  }catch(e){}
+}
+
 function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function show(html){ app.innerHTML = html; window.scrollTo(0,0); }
 
@@ -126,14 +150,17 @@ async function init(){
 
 /* ===== 1) เลือกชนิดข้อสอบ ===== */
 function viewPickKind(){
-  show(`<div class="card">
+  const mem = loadMem();
+  show(`${mem ? `<div class="me"><span>👤 คุณคือ <b>${esc(mem.name)}</b> (${esc(mem.emp)})</span><button onclick="notMeHome()">ไม่ใช่ฉัน</button></div>` : ''}<div class="card">
     <h2>เลือกแบบทดสอบ</h2>
     <p class="muted">จำนวน ${esc(S.question_count)} ข้อ</p>
     <button class="btn" ${S.pre_open?'':'disabled'} onclick="pickKind('pre')">📝 ${KIND_TH.pre}${S.pre_open?'':' (ยังไม่เปิด)'}</button>
     ${S.post_open ? `<button class="btn ghost" onclick="pickKind('post')">✅ ${KIND_TH.post}</button>` : ''}
     ${S.cert_open ? `<button class="btn ghost" onclick="pickKind('cert')">🎓 วุฒิบัตร</button>` : ''}
     ${S.submit_open ? `<div style="border-top:1px dashed var(--line);margin-top:16px"></div><button class="btn amber" onclick="pickKind('submit')">📎 ส่งงาน</button>` : ''}
+    <div id="evalBtnBox"></div>
   </div>`);
+  fillEvalButton('evalBtnBox', false);
 }
 async function pickKind(k){
   kind = k;
@@ -141,6 +168,9 @@ async function pickKind(k){
   const { data, error } = await sb.rpc('exam_list_participants', { p_session: SESSION_ID });
   if(error){ show(`<div class="err">${esc(errText(error))}</div><button class="btn ghost" onclick="viewPickKind()">กลับ</button>`); return; }
   people = (data || []).slice().sort((a, b) => String(a.emp_id).localeCompare(String(b.emp_id), 'th', { numeric: true }));
+  const mem = loadMem(), hit = mem && people.find(p => p.id === mem.id);
+  if(hit){ await pickPerson(hit.id); return; }   // จำชื่อไว้แล้ว ข้ามหน้าค้นหาชื่อ
+  if(mem) clearMem();
   viewPickName();
 }
 
@@ -182,6 +212,7 @@ function renderPeople(){
 async function pickPerson(id){
   me = people.find(p => p.id === id);
   if(!me) return;
+  saveMem(me);
   if(kind === 'cert'){ await viewCert(); return; }   // วุฒิบัตร: เลือกชื่อแล้วแสดงเลย
   if(kind === 'submit'){
     show('<div class="card muted">กำลังโหลด...</div>');
@@ -197,7 +228,7 @@ async function pickPerson(id){
         <b>ส่งงาน</b><div>${n ? `<span class="tag warn">ส่งแล้ว ${n} ไฟล์</span>` : 'ยังไม่ได้ส่ง'}</div>
       </div>
       <button class="btn amber" onclick="viewSubmit()">ใช่ ข้อมูลถูกต้อง ไปหน้าส่งงาน</button>
-      <button class="btn plain" onclick="viewPickName()">ไม่ใช่ เลือกใหม่</button>
+      <button class="btn plain" onclick="notMe()">ไม่ใช่ เลือกใหม่</button>
     </div>`);
     return;
   }
@@ -216,7 +247,7 @@ async function pickPerson(id){
     </div>
     ${done ? `<div class="err">${esc(ERR_TH.LOCKED)}</div>` : '<p class="muted">เมื่อกดส่งคำตอบแล้ว จะไม่สามารถแก้ไขหรือทำซ้ำได้</p>'}
     <button class="btn green" ${done?'disabled':''} onclick="startExam()">ใช่ ข้อมูลถูกต้อง เริ่มทำแบบทดสอบ</button>
-    <button class="btn ghost" onclick="viewPickName()">ไม่ใช่ เลือกใหม่</button>
+    <button class="btn ghost" onclick="notMe()">ไม่ใช่ เลือกใหม่</button>
   </div>`);
 }
 
@@ -321,8 +352,10 @@ function viewResult(r){
       <p class="muted">เกณฑ์ผ่าน ${esc(r.pass_percent)}%</p>
       ${(!r.passed && S.post_repeat) ? '<button class="btn" onclick="startExam()">🔄 ทำแบบทดสอบอีกครั้ง</button>' : ''}
     </div>
+    <div id="evalGoBox" style="margin-bottom:14px"></div>
     <div class="card"><h2>ผลรายข้อ</h2>${rows}</div>
     ${(!r.passed && S.post_repeat) ? '<button class="btn" onclick="startExam()">🔄 ทำแบบทดสอบอีกครั้ง</button>' : ''}`);
+  fillEvalButton('evalGoBox', false);   // ทางลัด: ทำ Post-test เสร็จแล้วไปประเมินต่อได้ทันที
 }
 
 /* ===== 7) ส่งงาน (แนบไฟล์) ===== */
@@ -425,7 +458,7 @@ async function viewCert(){
   show('<div class="card muted">กำลังโหลดวุฒิบัตร...</div>');
   const { data, error } = await sb.rpc('cert_get', { p_participant: me.id });
   if(error || !data){
-    show(`<div class="err">${esc(errText(error))}</div><button class="btn ghost" onclick="viewPickName()">← กลับ</button>`);
+    show(`<div class="err">${esc(errText(error))}</div><button class="btn ghost" onclick="viewPickKind()">← กลับ</button>`);
     return;
   }
   certData = data;
@@ -433,7 +466,7 @@ async function viewCert(){
     <div id="certWrap"></div>
     <button class="btn green" id="btnPng" onclick="saveCert('png')">⬇ บันทึกเป็นรูป (PNG)</button>
     <button class="btn" id="btnPdf" onclick="saveCert('pdf')">⬇ บันทึกเป็น PDF</button>
-    <button class="btn plain" onclick="viewPickName()">← กลับ</button></div>`);
+    <button class="btn plain" onclick="viewPickKind()">← กลับหน้าแรก</button></div>`);
   const w = document.getElementById('certWrap');
   w.innerHTML = CertRender.certHTML(certData);
   CertRender.fitCert(w);
