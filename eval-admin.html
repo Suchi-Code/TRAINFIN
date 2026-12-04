@@ -119,9 +119,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmtT = t => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '';
 const sesDate = iso => iso ? new Date(iso).toLocaleDateString('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }) : '—';
 function toast(m){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
-const FORM = () => EVAL_FORMS.speaker;
-const QKEYS = () => FORM().sections.flatMap(s => s.items.map(i => i.k));
-const QTEXT = k => { for(const s of FORM().sections){ const f = s.items.find(i => i.k === k); if(f) return f.t; } return k; };
+const KIND_TH = { speaker: 'วิทยากร/หัวข้อ', overall: 'ภาพรวมโครงการ' };
+const FORM = kind => evalFormOf(kind || 'speaker');
+const QKEYS = kind => evalRatingKeys(kind || 'speaker');
+const TKEYS = kind => evalTextKeys(kind || 'speaker');
+const QTEXT = (kind, k) => evalQuestionText(kind || 'speaker', k);
 
 /* ===== state ===== */
 let user = null, sessions = [], cur = null;
@@ -235,15 +237,15 @@ function lineEvalText(link){
 ${cur.title}${cur.batch ? ' รุ่นที่ ' + cur.batch : ''}
 
 เรียนท่านผู้เข้าอบรมทุกท่าน 🙏
-ขอเชิญประเมินวิทยากร/หัวข้อวิชาที่เรียนจบแล้ว ตามลิงก์ด้านล่างนี้ครับ 👇
+ขอเชิญประเมินวิทยากร/หัวข้อวิชาที่เรียนจบแล้ว และประเมินภาพรวมโครงการเมื่อจบหลักสูตร ตามลิงก์ด้านล่างนี้ครับ 👇
 
 🔗 ${link}
 
 📌 วิธีทำ
 1) กดลิงก์ แล้วเลือกชื่อของท่าน (ระบบจะจำชื่อไว้ในเครื่อง)
-2) เลือกวิทยากร/หัวข้อที่เปิดให้ประเมิน (รายการสีเทา = ยังไม่เปิด)
+2) เลือกวิทยากร/หัวข้อ หรือภาพรวมโครงการที่เปิดให้ประเมิน (รายการสีเทา = ยังไม่เปิด)
 3) ตอบให้ครบทุกข้อ แล้วกด "ส่งแบบประเมิน"
-(ประเมินหลายท่านได้ ทำทีละท่านเมื่อท่านนั้นสอนเสร็จ)
+(ประเมินวิทยากรทีละท่านเมื่อท่านนั้นสอนเสร็จ ส่วนภาพรวมโครงการทำตอนจบหลักสูตร และต้องพิมพ์ความคิดเห็นทุกข้อ)
 
 ℹ️ ผู้ดูแลระบบเห็นชื่อและคำตอบของท่าน
 ขอบคุณครับ 🙏`;
@@ -266,25 +268,33 @@ function itemsHtml(){
     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">ข้อความส่ง LINE</h2>
       <button class="btn ghost" id="lineBtn" onclick="toggleLineBox()">💬 ข้อความส่ง LINE</button></div>
       <div id="lineBox" style="display:none"><p class="muted" style="margin-top:8px">เติมลิงก์ให้อัตโนมัติ · แก้ข้อความได้ก่อนคัดลอก (ไม่ถูกบันทึก)</p>
-        <textarea id="line_eval" rows="17" style="width:100%;font-family:inherit">${esc(lineEvalText(link))}</textarea>
+        <textarea id="line_eval" rows="19" style="width:100%;font-family:inherit">${esc(lineEvalText(link))}</textarea>
         <div class="row" style="margin-top:6px"><button class="btn" onclick="copyLine('line_eval')">📋 คัดลอกข้อความ</button></div></div></div>
     <div class="card"><h2>รายการวิทยากร / หัวข้อวิชา</h2>
       <p class="muted">เพิ่มรายการตามจำนวนวิทยากรของหลักสูตรนี้ แล้วติ๊ก "เปิด" เมื่อวิทยากรท่านนั้นสอนเสร็จ (ปิดได้ทุกเมื่อ)</p>
-      <div class="row" style="margin:10px 0"><input type="text" id="new_title" placeholder="ชื่อวิทยากร หรือ หัวข้อวิชา เช่น อ.สมชาย — การบริหารงบประมาณ" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')addItem()">
-        <button class="btn green" onclick="addItem()">＋ เพิ่มรายการ</button></div>
+      <div class="row" style="margin:10px 0"><input type="text" id="new_title" placeholder="ชื่อวิทยากร หรือ หัวข้อวิชา เช่น อ.สมชาย — การบริหารงบประมาณ" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')addItem('speaker')">
+        <button class="btn green" onclick="addItem('speaker')">＋ เพิ่มรายการ</button>
+        <button class="btn ghost" id="btnAddOverall" ${items.some(i => i.kind === 'overall') ? 'disabled title="มีแบบประเมินภาพรวมโครงการแล้ว (รอบละ 1 รายการ)"' : ''} onclick="addItem('overall')">🏁 เพิ่มแบบประเมินภาพรวมโครงการ</button></div>
       ${items.length ? `<table><thead><tr><th style="width:70px">ลำดับ</th><th>รายการ</th><th>ตอบแล้ว</th><th>เปิดรับประเมิน</th><th></th></tr></thead><tbody>` +
         items.map((it, n) => `<tr><td><button class="btn ghost sm" ${n === 0 ? 'disabled' : ''} onclick="moveItem('${it.id}',-1)">▲</button> <button class="btn ghost sm" ${n === items.length - 1 ? 'disabled' : ''} onclick="moveItem('${it.id}',1)">▼</button></td>
-          <td><b>${esc(it.title)}</b></td><td>${countOf(it.id)}/${people.length}</td>
+          <td><b>${esc(it.title)}</b>${it.kind === 'overall' ? ' <span class="tag wait">ภาพรวมโครงการ</span>' : ''}</td><td>${countOf(it.id)}/${people.length}</td>
           <td><label class="row"><input type="checkbox" ${it.is_open ? 'checked' : ''} onchange="toggleItem('${it.id}',this.checked)"> ${it.is_open ? '<span class="tag ok">เปิดอยู่</span>' : '<span class="tag gray">ปิด</span>'}</label></td>
           <td><button class="btn ghost sm" onclick="renameItem('${it.id}')">แก้ชื่อ</button> <button class="btn red sm" onclick="delItem('${it.id}')">ลบ</button></td></tr>`).join('') + '</tbody></table>'
         : '<p class="muted">ยังไม่มีรายการ — พิมพ์ชื่อวิทยากร/หัวข้อด้านบนแล้วกด "เพิ่มรายการ"</p>'}</div>`;
 }
-async function addItem(){
-  const title = $('new_title').value.trim();
-  if(!title){ toast('กรุณาใส่ชื่อวิทยากร/หัวข้อ'); return; }
+async function addItem(kind){
+  kind = kind === 'overall' ? 'overall' : 'speaker';
+  let title;
+  if(kind === 'overall'){
+    if(items.some(i => i.kind === 'overall')){ toast('มีแบบประเมินภาพรวมโครงการแล้ว'); return; }
+    title = 'ประเมินภาพรวมโครงการ';
+  } else {
+    title = $('new_title').value.trim();
+    if(!title){ toast('กรุณาใส่ชื่อวิทยากร/หัวข้อ'); return; }
+  }
   const pos = items.reduce((m, i) => Math.max(m, i.position || 0), 0) + 1;
-  const { error } = await sb.from('eval_items').insert({ session_id: cur.id, title, kind: 'speaker', position: pos, is_open: false });
-  if(error){ toast('ผิดพลาด: ' + error.message); return; }
+  const { error } = await sb.from('eval_items').insert({ session_id: cur.id, title, kind, position: pos, is_open: false });
+  if(error){ toast('ผิดพลาด: ' + (/uq_eval_items_overall|duplicate/.test(error.message) ? 'มีแบบประเมินภาพรวมโครงการแล้ว' : error.message) + (/kind|check|enum|violates/.test(error.message) && !/duplicate/.test(error.message) ? ' (ตรวจว่ารัน eval_migration.sql เวอร์ชันล่าสุดแล้ว)' : '')); return; }
   await loadAll(); renderTab(); toast('เพิ่มรายการแล้ว');
 }
 async function toggleItem(id, on){
@@ -321,44 +331,62 @@ async function delItem(id){
 /* ===== คำนวณสถิติ ===== */
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
 const f2 = v => v == null ? '-' : v.toFixed(2);
-function statsOf(rs){   // rs = คำตอบของรายการเดียว (หรือหลายรายการ)
+const valsOf = (rs, k) => rs.map(r => Number(r.ratings && r.ratings[k])).filter(v => v >= 1 && v <= 5);
+function statsOf(rs, kind){   // rs = คำตอบของรายการเดียว
   const per = {};
-  QKEYS().forEach(k => {
-    const vals = rs.map(r => Number(r.ratings && r.ratings[k])).filter(v => v >= 1 && v <= 5);
+  QKEYS(kind).forEach(k => {
+    const vals = valsOf(rs, k);
     const dist = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }; vals.forEach(v => dist[v]++);
     per[k] = { n: vals.length, avg: avg(vals), dist };
   });
-  const sec = FORM().sections.map(s => avg(s.items.flatMap(i => rs.map(r => Number(r.ratings && r.ratings[i.k])).filter(v => v >= 1 && v <= 5))));
-  const all = avg(QKEYS().flatMap(k => rs.map(r => Number(r.ratings && r.ratings[k])).filter(v => v >= 1 && v <= 5)));
+  const sec = FORM(kind).sections.map(s => avg(s.items.flatMap(i => valsOf(rs, i.k))));
+  const all = avg(QKEYS(kind).flatMap(k => valsOf(rs, k)));
   return { n: rs.length, per, sec, all };
 }
 const interp = v => (typeof evalInterpret === 'function' ? evalInterpret(v) : '-');
+const itemRs = id => resps.filter(r => r.item_id === id);
+const pnameOf = id => { const p = people.find(x => x.id === id); return p ? p.emp_id + ' ' + p.full_name : '(ไม่พบชื่อ)'; };
 
 /* ===== แท็บ: ผลการประเมิน ===== */
-function reportHtml(){
-  if(!items.length) return '<div class="card"><p class="muted">ยังไม่มีรายการประเมิน</p></div>';
-  const rows = items.map(it => { const s = statsOf(resps.filter(r => r.item_id === it.id));
+function summaryTable(list, kind){
+  if(!list.length) return '';
+  const f = FORM(kind);
+  const rows = list.map(it => { const s = statsOf(itemRs(it.id), kind);
     return `<tr><td><b>${esc(it.title)}</b></td><td>${s.n}/${people.length}</td>${s.sec.map(v => `<td>${f2(v)}</td>`).join('')}<td><b>${f2(s.all)}</b></td><td>${interp(s.all)}</td>
       <td><button class="btn ghost sm" onclick="repItem='${it.id}';renderTab()">ดูละเอียด</button></td></tr>`; }).join('');
-  let html = `<div class="card"><h2>สรุปทุกรายการ</h2><div style="overflow-x:auto"><table><thead><tr><th>รายการ</th><th>ผู้ตอบ</th>${FORM().sections.map(s => `<th>${esc(s.name)}</th>`).join('')}<th>เฉลี่ยรวม</th><th>แปลผล</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="muted" style="margin-top:8px">คะแนน 1–5 (5 = มากที่สุด) · แปลผล: 4.51–5.00 มากที่สุด · 3.51–4.50 มาก · 2.51–3.50 ปานกลาง · 1.51–2.50 น้อย · 1.00–1.50 น้อยที่สุด</p>
+  return `<h3 style="margin-top:6px">${esc(f.title)}</h3><div style="overflow-x:auto"><table><thead><tr><th>รายการ</th><th>ผู้ตอบ</th>${f.sections.map((s, n) => `<th title="${esc(s.name)}">ด้านที่ ${n + 1}<br><small>${esc(s.name)}</small></th>`).join('')}<th>เฉลี่ยรวม</th><th>แปลผล</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function reportHtml(){
+  if(!items.length) return '<div class="card"><p class="muted">ยังไม่มีรายการประเมิน</p></div>';
+  let html = `<div class="card"><h2>สรุปทุกรายการ</h2>` +
+    summaryTable(items.filter(i => i.kind !== 'overall'), 'speaker') + summaryTable(items.filter(i => i.kind === 'overall'), 'overall') +
+    `<p class="muted" style="margin-top:8px">คะแนน 1–5 (5 = มากที่สุด) · แปลผล: 4.51–5.00 มากที่สุด · 3.51–4.50 มาก · 2.51–3.50 ปานกลาง · 1.51–2.50 น้อย · 1.00–1.50 น้อยที่สุด</p>
     <div class="row" style="margin-top:8px"><button class="btn" onclick="exportXlsx()">⬇ ส่งออก Excel (พร้อมชื่อผู้ตอบ)</button></div></div>`;
   const it = items.find(i => i.id === repItem);
   if(it){
-    const rs = resps.filter(r => r.item_id === it.id), s = statsOf(rs);
-    const pname = id => { const p = people.find(x => x.id === id); return p ? p.emp_id + ' ' + p.full_name : '(ไม่พบชื่อ)'; };
+    const kind = it.kind === 'overall' ? 'overall' : 'speaker', F = FORM(kind);
+    const rs = itemRs(it.id), s = statsOf(rs, kind);
     const gain = (s.per['1.1'].avg != null && s.per['1.2'].avg != null) ? s.per['1.2'].avg - s.per['1.1'].avg : null;
-    html += `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(it.title)}</h2><button class="btn ghost sm" onclick="repItem='';renderTab()">ปิดรายละเอียด</button></div>
+    html += `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(it.title)} <span class="tag wait">${KIND_TH[kind]}</span></h2><button class="btn ghost sm" onclick="repItem='';renderTab()">ปิดรายละเอียด</button></div>
       <div class="stats"><div class="stat"><div class="n">${s.n}</div><div class="l">ผู้ตอบ (จาก ${people.length} คน)</div></div>
         <div class="stat"><div class="n">${f2(s.all)}</div><div class="l">เฉลี่ยรวม · ${interp(s.all)}</div></div>
-        ${s.sec.map((v, n) => `<div class="stat"><div class="n">${f2(v)}</div><div class="l">${esc(FORM().sections[n].name)} · ${interp(v)}</div></div>`).join('')}
+        ${s.sec.map((v, n) => `<div class="stat"><div class="n">${f2(v)}</div><div class="l">ด้านที่ ${n + 1} ${esc(F.sections[n].name)} · ${interp(v)}</div></div>`).join('')}
         <div class="stat"><div class="n">${gain == null ? '-' : (gain >= 0 ? '+' : '') + gain.toFixed(2)}</div><div class="l">ความรู้หลัง − ก่อน (ข้อ 1.2 − 1.1)</div></div></div>`;
-    FORM().sections.forEach((sec, si) => {
-      html += `<h3 style="margin-top:14px">${esc(sec.name)} <span class="muted">(เฉลี่ย ${f2(s.sec[si])})</span></h3><div style="overflow-x:auto"><table><thead><tr><th>ข้อ</th><th>หัวข้อ</th><th>เฉลี่ย</th><th>แปลผล</th>${EVAL_SCALE.map(x => `<th title="${x.t}">${x.v}</th>`).join('')}</tr></thead><tbody>` +
+    F.sections.forEach((sec, si) => {
+      html += `<h3 style="margin-top:14px">${si + 1}. ${esc(sec.name)} <span class="muted">(เฉลี่ย ${f2(s.sec[si])})</span></h3><div style="overflow-x:auto"><table><thead><tr><th>ข้อ</th><th>หัวข้อ</th><th>เฉลี่ย</th><th>แปลผล</th>${EVAL_SCALE.map(x => `<th title="${x.t}">${x.v}</th>`).join('')}</tr></thead><tbody>` +
         sec.items.map(q => { const p = s.per[q.k]; return `<tr><td>${q.k}</td><td>${esc(q.t)}</td><td><b>${f2(p.avg)}</b></td><td>${interp(p.avg)}</td>${EVAL_SCALE.map(x => `<td>${p.dist[x.v]}</td>`).join('')}</tr>`; }).join('') + '</tbody></table></div>';
     });
-    const cm = rs.filter(r => (r.comment || '').trim());
-    html += `<h3 style="margin-top:14px">ข้อเสนอแนะ (${cm.length})</h3>` + (cm.length ? cm.map(r => `<div class="q" style="margin-bottom:6px"><div class="muted">${esc(pname(r.participant_id))} · ${esc(fmtT(r.created_at))}</div>${esc(r.comment).replace(/\n/g, '<br>')}</div>`).join('') : '<p class="muted">ไม่มีข้อเสนอแนะ</p>') + '</div>';
+    if(kind === 'overall'){
+      html += `<h3 style="margin-top:16px">${F.sections.length + 1}. ${esc(F.textsName)}</h3>` + F.texts.map(t => {
+        const ans = rs.filter(r => r.texts && String(r.texts[t.k] || '').trim());
+        return `<div class="q"><div style="font-weight:700;margin-bottom:6px">${t.k}) ${esc(t.t)} <span class="muted">(${ans.length} คำตอบ)</span></div>` +
+          (ans.length ? ans.map(r => `<div style="padding:6px 0;border-top:1px solid #eef1f4"><span class="muted">${esc(pnameOf(r.participant_id))}</span><br>${esc(r.texts[t.k]).replace(/\n/g, '<br>')}</div>`).join('') : '<span class="muted">ไม่มีคำตอบ</span>') + '</div>';
+      }).join('');
+    } else {
+      const cm = rs.filter(r => (r.comment || '').trim());
+      html += `<h3 style="margin-top:14px">ข้อเสนอแนะ (${cm.length})</h3>` + (cm.length ? cm.map(r => `<div class="q" style="margin-bottom:6px"><div class="muted">${esc(pnameOf(r.participant_id))} · ${esc(fmtT(r.created_at))}</div>${esc(r.comment).replace(/\n/g, '<br>')}</div>`).join('') : '<p class="muted">ไม่มีข้อเสนอแนะ</p>');
+    }
+    html += '</div>';
   }
   return html;
 }
@@ -382,11 +410,14 @@ function peopleHtml(){
 function viewResp(id){
   const r = resps.find(x => x.id === id); if(!r) return;
   const p = people.find(x => x.id === r.participant_id), it = items.find(i => i.id === r.item_id);
+  const kind = it && it.kind === 'overall' ? 'overall' : 'speaker', F = FORM(kind);
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(it ? it.title : '')}</h2><button class="btn ghost sm" onclick="this.closest('.modal').remove()">✕ ปิด</button></div>
     <p class="muted">${p ? esc(p.emp_id + ' ' + p.full_name) : '(ไม่พบชื่อ)'} · ส่งเมื่อ ${esc(fmtT(r.created_at))}</p>
-    <table><tbody>${QKEYS().map(k => `<tr><td style="width:44px">${k}</td><td>${esc(QTEXT(k))}</td><td><b>${esc(r.ratings[k])}</b></td></tr>`).join('')}</tbody></table>
-    <p style="margin-top:10px"><b>ข้อเสนอแนะ:</b> ${r.comment ? esc(r.comment).replace(/\n/g, '<br>') : '<span class="muted">—</span>'}</p>
+    <table><tbody>${QKEYS(kind).map(k => `<tr><td style="width:44px">${k}</td><td>${esc(QTEXT(kind, k))}</td><td><b>${esc(r.ratings[k])}</b></td></tr>`).join('')}</tbody></table>
+    ${kind === 'overall'
+      ? F.texts.map(t => `<p style="margin-top:10px"><b>${t.k}) ${esc(t.t)}</b><br>${r.texts && r.texts[t.k] ? esc(r.texts[t.k]).replace(/\n/g, '<br>') : '<span class="muted">—</span>'}</p>`).join('')
+      : `<p style="margin-top:10px"><b>ข้อเสนอแนะ:</b> ${r.comment ? esc(r.comment).replace(/\n/g, '<br>') : '<span class="muted">—</span>'}</p>`}
     <div class="row" style="margin-top:12px"><button class="btn red" onclick="delResp('${r.id}')">🗑 ลบแบบประเมินนี้ (ให้ตอบใหม่ได้)</button></div></div>`;
   document.body.appendChild(m);
 }
@@ -403,21 +434,34 @@ async function delResp(id){
 /* ===== ส่งออก Excel ===== */
 function exportXlsx(){
   if(typeof XLSX === 'undefined'){ toast('โหลดตัวสร้าง Excel ไม่สำเร็จ (ต้องมีอินเทอร์เน็ต)'); return; }
-  const keys = QKEYS();
-  const detail = [['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'สังกัด', 'รายการ', ...keys.map(k => k + ' ' + QTEXT(k)), 'เฉลี่ย', 'ข้อเสนอแนะ', 'เวลาส่ง']];
-  items.forEach(it => resps.filter(r => r.item_id === it.id).forEach(r => {
+  const kindOf = it => it.kind === 'overall' ? 'overall' : 'speaker';
+  // สรุป: แถวต่อ (รายการ, ด้าน) + แถวเฉลี่ยรวมของแต่ละรายการ
+  const summary = [['รายการ', 'ชนิด', 'ผู้ตอบ', 'ด้าน', 'เฉลี่ย', 'แปลผล']];
+  items.forEach(it => { const kind = kindOf(it), s = statsOf(itemRs(it.id), kind), F = FORM(kind);
+    F.sections.forEach((sec, n) => summary.push([it.title, KIND_TH[kind], s.n, `ด้านที่ ${n + 1} ${sec.name}`, s.sec[n] == null ? '' : Number(s.sec[n].toFixed(2)), interp(s.sec[n])]));
+    summary.push([it.title, KIND_TH[kind], s.n, 'เฉลี่ยรวมทุกด้าน', s.all == null ? '' : Number(s.all.toFixed(2)), interp(s.all)]); });
+  const perQ = [['รายการ', 'ชนิด', 'ข้อ', 'หัวข้อ', 'เฉลี่ย', 'แปลผล', ...EVAL_SCALE.map(x => x.v + ' ' + x.t)]];
+  items.forEach(it => { const kind = kindOf(it), s = statsOf(itemRs(it.id), kind); QKEYS(kind).forEach(k => { const p = s.per[k]; perQ.push([it.title, KIND_TH[kind], k, QTEXT(kind, k), p.avg == null ? '' : Number(p.avg.toFixed(2)), interp(p.avg), ...EVAL_SCALE.map(x => p.dist[x.v])]); }); });
+  const sk = QKEYS('speaker'), ok = QKEYS('overall'), ot = TKEYS('overall');
+  const detail = [['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'สังกัด', 'รายการ', ...sk.map(k => k + ' ' + QTEXT('speaker', k)), 'เฉลี่ย', 'ข้อเสนอแนะ', 'เวลาส่ง']];
+  const detailO = [['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'สังกัด', 'รายการ', ...ok.map(k => k + ' ' + QTEXT('overall', k)), 'เฉลี่ย', ...ot.map(k => k + ' ' + QTEXT('overall', k)), 'เวลาส่ง']];
+  items.forEach(it => itemRs(it.id).forEach(r => {
     const p = people.find(x => x.id === r.participant_id) || {};
-    const vals = keys.map(k => Number(r.ratings[k]));
-    detail.push([p.emp_id || '', p.full_name || '', p.unit || '', it.title, ...vals, Number(avg(vals).toFixed(2)), r.comment || '', fmtT(r.created_at)]);
+    if(it.kind === 'overall'){
+      const vals = ok.map(k => Number(r.ratings[k]));
+      detailO.push([p.emp_id || '', p.full_name || '', p.unit || '', it.title, ...vals, Number(avg(vals).toFixed(2)), ...ot.map(k => (r.texts && r.texts[k]) || ''), fmtT(r.created_at)]);
+    } else {
+      const vals = sk.map(k => Number(r.ratings[k]));
+      detail.push([p.emp_id || '', p.full_name || '', p.unit || '', it.title, ...vals, Number(avg(vals).toFixed(2)), r.comment || '', fmtT(r.created_at)]);
+    }
   }));
-  const summary = [['รายการ', 'ผู้ตอบ', ...FORM().sections.map(s => 'เฉลี่ย' + s.name), 'เฉลี่ยรวม', 'แปลผล']];
-  items.forEach(it => { const s = statsOf(resps.filter(r => r.item_id === it.id)); summary.push([it.title, s.n, ...s.sec.map(v => v == null ? '' : Number(v.toFixed(2))), s.all == null ? '' : Number(s.all.toFixed(2)), interp(s.all)]); });
-  const perQ = [['รายการ', 'ข้อ', 'หัวข้อ', 'เฉลี่ย', 'แปลผล', ...EVAL_SCALE.map(x => x.v + ' ' + x.t)]];
-  items.forEach(it => { const s = statsOf(resps.filter(r => r.item_id === it.id)); keys.forEach(k => { const p = s.per[k]; perQ.push([it.title, k, QTEXT(k), p.avg == null ? '' : Number(p.avg.toFixed(2)), interp(p.avg), ...EVAL_SCALE.map(x => p.dist[x.v])]); }); });
   const status = [['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'สังกัด', ...items.map(i => i.title)]];
   people.forEach(p => status.push([p.emp_id, p.full_name, p.unit || '', ...items.map(i => respOf(p.id, i.id) ? 'ตอบแล้ว' : 'ยังไม่ตอบ')]));
   const wb = XLSX.utils.book_new();
-  [['สรุป', summary], ['รายข้อ', perQ], ['คำตอบรายคน', detail], ['สถานะผู้ตอบ', status]].forEach(([n, a]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), n));
+  const sheets = [['สรุป', summary], ['รายข้อ', perQ], ['คำตอบรายคน', detail]];
+  if(items.some(i => i.kind === 'overall')) sheets.push(['ภาพรวมโครงการ-รายคน', detailO]);
+  sheets.push(['สถานะผู้ตอบ', status]);
+  sheets.forEach(([n, a]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), n));
   XLSX.writeFile(wb, ('ประเมินผล_' + cur.title + (cur.batch ? '_รุ่น' + cur.batch : '') + '.xlsx').replace(/[\\/:*?"<>|]/g, '_'));
   toast('ส่งออกแล้ว');
 }
