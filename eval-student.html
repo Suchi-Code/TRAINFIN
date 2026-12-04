@@ -50,13 +50,19 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:var(--teal)}
 .rb{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 2px;cursor:pointer;font:inherit;text-align:center;line-height:1.2}
 .rb b{display:block;font-size:19px;color:var(--navy)}
 .rb span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
-.rb.sel{border-color:var(--teal);background:var(--teal)}
+.rb.l1{background:#fdeeea;border-color:#f1c4bd}.rb.l2{background:#fff1dc;border-color:#f2d5a6}.rb.l3{background:#fffbe0;border-color:#eadf9c}.rb.l4{background:#eaf6e4;border-color:#bfe0b3}.rb.l5{background:#dcf3e8;border-color:#a6dcc2}
+.rb.sel{border-width:2px;box-shadow:0 0 0 2px rgba(15,39,68,.25)}
+.rb.sel.l1{background:#c0392b;border-color:#c0392b}.rb.sel.l2{background:#e07b00;border-color:#e07b00}.rb.sel.l3{background:#a38a00;border-color:#a38a00}.rb.sel.l4{background:#3f9a3a;border-color:#3f9a3a}.rb.sel.l5{background:#178a5c;border-color:#178a5c}
 .rb.sel b,.rb.sel span{color:#fff}
+.scalehint{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:0 2px 5px}
 .legend{font-size:13px;color:var(--muted);background:#f6f8fa;border-radius:8px;padding:8px 10px;margin-bottom:12px}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
 .bar .track{height:8px;background:#e2e8ee;border-radius:99px;overflow:hidden}
 .bar .fill{height:100%;background:var(--teal);width:0;transition:width .2s}
 .bar span{font-size:13px;color:var(--muted)}
+.txt{width:100%;margin-top:4px}
+.q.miss textarea{border-color:var(--red)}
+.grphead{margin:16px 2px 8px;font-size:14px;font-weight:700;color:var(--navy)}
 .notice{background:#fff6e0;color:#8a5700;border:1px solid #f0dca8;border-radius:10px;padding:10px 12px;margin:12px 0;font-size:14px}
 .err{background:#fdeeea;color:var(--red);border:1px solid #f3c7cf;border-radius:10px;padding:12px;margin-bottom:12px}
 .okbox{background:#e3f7ee;color:var(--green);border:1px solid #b9e3cf;border-radius:10px;padding:14px;margin-bottom:12px;font-weight:600;text-align:center}
@@ -87,6 +93,7 @@ const ERR_TH = {
   CLOSED: 'รายการนี้ยังไม่เปิดรับประเมิน หรือปิดแล้ว',
   NOT_FOUND: 'ไม่พบข้อมูล กรุณาเลือกชื่อใหม่',
   BAD_RATING: 'ข้อมูลคำตอบไม่ครบหรือไม่ถูกต้อง กรุณาตอบให้ครบทุกข้อ',
+  BAD_TEXT: 'กรุณาพิมพ์ความคิดเห็นให้ครบทุกข้อ',
   NOT_SUPPORTED: 'แบบประเมินชนิดนี้ยังไม่เปิดให้ใช้งาน'
 };
 const errText = e => ERR_TH[(e && e.message || '').trim()] || ('เกิดข้อผิดพลาด: ' + ((e && e.message) || 'ไม่ทราบสาเหตุ'));
@@ -98,7 +105,7 @@ function loadMem(){ try{ return JSON.parse(localStorage.getItem(MEM_KEY) || 'nul
 function saveMem(p){ try{ localStorage.setItem(MEM_KEY, JSON.stringify({ id: p.id, name: p.full_name, emp: p.emp_id })); }catch(e){} }
 function clearMem(){ try{ localStorage.removeItem(MEM_KEY); }catch(e){} }
 function meBar(){
-  return `<div class="me"><span>👤 คุณคือ <b>${esc(me.full_name)}</b> (${esc(me.emp_id)})</span><button onclick="notMe()">ไม่ใช่ฉัน</button></div>`;
+  return `<div class="me"><span>👤 คุณคือ <b>${esc(me.full_name)}</b> (รหัสพนักงาน ${esc(me.emp_id)})</span><button onclick="notMe()">ไม่ใช่ฉัน</button></div>`;
 }
 function notMe(){ clearMem(); me = null; viewPickName(); }
 const examLink = () => 'exam-student.html?s=' + encodeURIComponent(SESSION_ID);
@@ -150,6 +157,14 @@ async function viewList(msgHtml){
   await renderList(msgHtml);
   pollTimer = setInterval(() => { if(!document.hidden) renderList(null, true); }, 20000);   // แอดมินเปิดรายการใหม่ → เห็นเอง
 }
+function listGroup(arr, head){
+  if(!arr.length) return '';
+  return (head ? `<div class="grphead">${head}</div>` : '') + arr.map(i => i.done
+      ? `<div class="item done"><span>✅ ${esc(i.title)}</span><span class="tag ok">ทำแล้ว</span></div>`
+      : i.is_open
+        ? `<div class="item open" onclick="openItem('${esc(i.id)}')"><span><b>${esc(i.title)}</b></span><span class="tag go">ประเมิน ›</span></div>`
+        : `<div class="item closed"><span>${esc(i.title)}</span><span class="tag gray">ยังไม่เปิด</span></div>`).join('');
+}
 async function renderList(msgHtml, quiet){
   const { data, error } = await sb.rpc('eval_list', { p_participant: me.id });
   if(error){
@@ -159,12 +174,9 @@ async function renderList(msgHtml, quiet){
   items = data || [];
   const doneN = items.filter(i => i.done).length;
   const html = `${meBar()}${msgHtml || ''}<div class="card"><h2>เลือกรายการที่จะประเมิน</h2>
-    <p class="muted">${items.length ? `ประเมินแล้ว ${doneN}/${items.length} รายการ · รายการที่ยังเป็นสีเทาจะเปิดเมื่อวิทยากรสอนเสร็จ` : 'ยังไม่มีรายการประเมิน โปรดรอผู้ดูแลเปิด'}</p>
-    ${items.map(i => i.done
-      ? `<div class="item done"><span>✅ ${esc(i.title)}</span><span class="tag ok">ทำแล้ว</span></div>`
-      : i.is_open
-        ? `<div class="item open" onclick="openItem('${esc(i.id)}')"><span><b>${esc(i.title)}</b></span><span class="tag go">ประเมิน ›</span></div>`
-        : `<div class="item closed"><span>${esc(i.title)}</span><span class="tag gray">ยังไม่เปิด</span></div>`).join('')}
+    <p class="muted">${items.length ? `ประเมินแล้ว ${doneN}/${items.length} รายการ · รายการที่ยังเป็นสีเทาจะเปิดเมื่อถึงเวลาประเมิน` : 'ยังไม่มีรายการประเมิน โปรดรอผู้ดูแลเปิด'}</p>
+    ${listGroup(items.filter(i => i.kind !== 'overall'), items.some(i => i.kind === 'overall') ? 'วิทยากร / หัวข้อวิชา' : '')}
+    ${listGroup(items.filter(i => i.kind === 'overall'), 'ภาพรวมโครงการ')}
     <button class="btn ghost" onclick="viewList()">🔄 รีเฟรชรายการ</button>
     <a class="btn plain" style="text-align:center;text-decoration:underline" href="${examLink()}">← กลับหน้าแบบทดสอบ</a></div>`;
   if(quiet){ app.innerHTML = html; return; }   // รีเฟรชเงียบๆ ทุก 20 วินาที (หยุดทันทีที่เข้าฟอร์ม)
@@ -176,20 +188,27 @@ function openItem(id){
   cur = items.find(i => i.id === id); if(!cur || cur.done || !cur.is_open) return;
   ratings = {};
   const F = EVAL_FORMS[cur.kind] || EVAL_FORMS.speaker;
-  const legend = EVAL_SCALE.map(s => `${s.v} = ${s.t}`).join(' · ');
   show(`${meBar()}<div class="bar"><div class="track"><div class="fill" id="fill"></div></div><span id="cnt"></span></div>
-    <div class="card"><h2>${esc(cur.title)}</h2><div class="legend">ระดับความคิดเห็น: ${legend}</div>
+    <div class="card"><h2>${esc(cur.title)}</h2><div class="legend">เลือกระดับความคิดเห็น: <b>1 = น้อยที่สุด</b> → <b>5 = มากที่สุด</b><br>(1 น้อยที่สุด · 2 น้อย · 3 ปานกลาง · 4 มาก · 5 มากที่สุด)</div>
     <div class="notice">ผู้ดูแลระบบเห็นชื่อและคำตอบของคุณ · ส่งแล้วแก้ไขเองไม่ได้</div></div>` +
-    F.sections.map(sec => `<h3>${esc(sec.name)}</h3>` + sec.items.map(it => `<div class="q" id="q_${it.k}">
+    F.sections.map((sec, si) => `<h3>${si + 1}. ${esc(sec.name)}</h3>` + sec.items.map(it => `<div class="q" id="q_${it.k}">
       <div class="qt">${it.k}) ${esc(it.t)}</div>
-      <div class="rates">${EVAL_SCALE.map(s => `<button type="button" class="rb" id="rb_${it.k}_${s.v}" onclick="rate('${it.k}',${s.v})"><b>${s.v}</b><span>${s.t}</span></button>`).join('')}</div></div>`).join('')).join('') +
-    `<div class="card"><label style="font-weight:700;color:var(--navy)">${esc(F.commentLabel || 'ข้อเสนอแนะ')} <span class="muted">(พิมพ์อิสระ ไม่บังคับ)</span></label>
-      <textarea id="cmt" rows="4" maxlength="2000" style="margin-top:6px"></textarea></div>
+      <div class="scalehint"><span>◀ น้อย</span><span>มาก ▶</span></div>
+      <div class="rates">${EVAL_SCALE.slice().reverse().map(s => `<button type="button" class="rb l${s.v}" id="rb_${it.k}_${s.v}" onclick="rate('${it.k}',${s.v})"><b>${s.v}</b><span>${s.t}</span></button>`).join('')}</div></div>`).join('')).join('') +
+    (F.texts
+      ? `<h3>${F.sections.length + 1}. ${esc(F.textsName || 'ความคิดเห็นเพิ่มเติม')} <span class="muted">(ต้องพิมพ์ทุกข้อ)</span></h3>` + F.texts.map(t => `<div class="q" id="t_${t.k}">
+          <div class="qt">${t.k}) ${esc(t.t)}</div>
+          <textarea class="txt" id="tx_${t.k}" rows="3" maxlength="2000" placeholder="พิมพ์คำตอบของคุณ" oninput="textInput('${t.k}')"></textarea></div>`).join('')
+      : `<div class="card"><label style="font-weight:700;color:var(--navy)">${esc(F.commentLabel || 'ข้อเสนอแนะ')} <span class="muted">(พิมพ์อิสระ ไม่บังคับ)</span></label>
+      <textarea id="cmt" rows="4" maxlength="2000" style="margin-top:6px"></textarea></div>`) + `
     <button class="btn green" id="btnSubmit" onclick="submitEval()">ส่งแบบประเมิน</button>
     <button class="btn plain" onclick="viewList()">← กลับไปรายการ</button>`);
   progress();
 }
-const allKeys = () => (EVAL_FORMS[(cur && cur.kind) || 'speaker'] || EVAL_FORMS.speaker).sections.flatMap(s => s.items.map(i => i.k));
+const allKeys = () => evalRatingKeys((cur && cur.kind) || 'speaker');
+const textKeys = () => evalTextKeys((cur && cur.kind) || 'speaker');
+const textVal = k => ((document.getElementById('tx_' + k) || {}).value || '').trim();
+function textInput(k){ if(textVal(k)) document.getElementById('t_' + k).classList.remove('miss'); progress(); }
 function rate(k, v){
   ratings[k] = v;
   EVAL_SCALE.forEach(s => document.getElementById(`rb_${k}_${s.v}`).classList.toggle('sel', s.v === v));
@@ -197,9 +216,10 @@ function rate(k, v){
   progress();
 }
 function progress(){
-  const keys = allKeys(), n = keys.filter(k => ratings[k]).length;
-  document.getElementById('fill').style.width = (n / keys.length * 100) + '%';
-  document.getElementById('cnt').textContent = `ตอบแล้ว ${n}/${keys.length} ข้อ`;
+  const keys = allKeys(), tk = textKeys(), total = keys.length + tk.length;
+  const n = keys.filter(k => ratings[k]).length + tk.filter(k => textVal(k)).length;
+  document.getElementById('fill').style.width = (n / total * 100) + '%';
+  document.getElementById('cnt').textContent = `ตอบแล้ว ${n}/${total} ข้อ`;
 }
 function confirmModal(title, bodyHtml){
   return new Promise(resolve => {
@@ -213,17 +233,19 @@ function confirmModal(title, bodyHtml){
 }
 async function submitEval(){
   if(submitting) return;
-  const missing = allKeys().filter(k => !ratings[k]);
+  const missing = allKeys().filter(k => !ratings[k]).map(k => 'q_' + k).concat(textKeys().filter(k => !textVal(k)).map(k => 't_' + k));
   if(missing.length){
-    missing.forEach(k => document.getElementById('q_' + k).classList.add('miss'));
-    document.getElementById('q_' + missing[0]).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    missing.forEach(id => document.getElementById(id).classList.add('miss'));
+    document.getElementById(missing[0]).scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
   const ok = await confirmModal('ยืนยันส่งแบบประเมิน?', 'ประเมิน: <b>' + esc(cur.title) + '</b><br>ส่งแล้วแก้ไขเองไม่ได้');
   if(!ok) return;
   submitting = true;
   const btn = document.getElementById('btnSubmit'); btn.disabled = true; btn.textContent = 'กำลังส่ง...';
-  const { error } = await sb.rpc('eval_submit', { p_participant: me.id, p_item: cur.id, p_ratings: ratings, p_comment: (document.getElementById('cmt').value || '').trim() });
+  const args = { p_participant: me.id, p_item: cur.id, p_ratings: ratings, p_comment: ((document.getElementById('cmt') || {}).value || '').trim() };
+  if(textKeys().length){ args.p_texts = {}; textKeys().forEach(k => { args.p_texts[k] = textVal(k); }); }   // เฉพาะแบบภาพรวมโครงการ (แบบวิทยากรส่ง 4 พารามิเตอร์เหมือนเดิม)
+  const { error } = await sb.rpc('eval_submit', args);
   submitting = false;
   if(error){
     const code = (error.message || '').trim();
