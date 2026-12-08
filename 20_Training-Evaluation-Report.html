@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รายงานประเมินผลการฝึกอบรม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<!-- ── Shared modules (ลำดับตายตัว) ── -->
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/auth.js"></script>
+<script src="js/date-th.js"></script>
+<script src="js/gas-api.js"></script>
+<script src="js/permissions.js"></script>
+<script>checkAuth(); lockPageIfReadOnly();</script>
+
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:'Prompt','Sarabun','Tahoma',sans-serif;font-weight:300;color:#111;background:#777;font-size:10pt;line-height:1.5}
+b{font-weight:600}
+.page{width:210mm;height:297mm;margin:8mm auto;background:#fff;position:relative;overflow:hidden;padding:11.5mm 11mm 0 12mm;break-after:page;page-break-after:always}
+.page.p1{padding-top:16.5mm}.page.p2{padding-top:22mm}.page.p3{padding-top:20mm}.page.p4{padding-top:30mm}
+@media print{body{background:#fff}.page{margin:0}.page:last-child{break-after:auto;page-break-after:auto}}
+.top{position:absolute;top:6mm;right:11mm;font-size:9pt;font-weight:400}
+.foot{position:absolute;right:11mm;bottom:8mm;line-height:0}
+.foot img{width:95mm;height:auto;display:block}
+
+/* Page 1 header */
+.hd{display:flex;height:37mm}
+.hd .l{width:54mm;flex:none;margin:1mm 0 3mm -2mm;background:#fff;box-shadow:0 1mm 3mm rgba(0,0,0,.3);position:relative;padding:3mm 0 0 3.5mm;z-index:2;line-height:1.15;overflow:hidden}
+.hd .l>div.fit{white-space:nowrap;overflow:hidden;padding-right:2mm}
+.hd .l .a{font-size:13.5pt;font-weight:600}
+.hd .l .b2{font-size:21pt;font-weight:600;line-height:1.1}
+.hd .l .c{font-size:11.5pt;font-weight:600;margin-top:1mm}
+.hd .l .no{position:absolute;left:0;right:0;bottom:0;height:8.5mm;background:linear-gradient(90deg,#2f66c8,#4a82dd);color:#fff;font-size:9pt;font-weight:400;padding:2mm 0 0 3.5mm;white-space:nowrap}
+.hd .r{flex:1;min-width:0;background:linear-gradient(180deg,#5a8ce2 0%,#2c58b9 100%);border-radius:0 7mm 7mm 7mm;color:#fff;padding:4.5mm 4mm 0 6mm;box-shadow:0 1mm 3mm rgba(0,0,0,.3);margin-left:-1mm}
+.hd .r .a{font-size:15pt;font-weight:600;text-decoration:underline;line-height:1.3}
+.hd .r .b{font-size:21pt;font-weight:600;line-height:1.35;margin-top:2mm}
+.meta{display:flex;justify-content:space-between;margin-top:6mm;font-size:11.5pt;line-height:1.7;white-space:nowrap}
+.meta>div{padding:0 3mm}
+.meta>div:nth-child(1){padding-left:0}
+.meta>div:nth-child(2){flex:1;border-left:.3mm solid #888;border-right:.3mm solid #888}
+.meta>div:nth-child(3){padding-right:0}
+.meta b{font-size:12pt}
+
+.yh{background:#fde8a0;border-radius:4mm 4mm 0 0;text-align:center;padding:1.5mm 3mm .5mm;line-height:1.3}
+.yh .t{font-size:16pt;font-weight:600}
+.yh .n{font-size:9pt;font-weight:400}
+.yh.c1{width:fit-content;min-width:58.5%;margin:6mm auto 3mm;padding-left:7mm;padding-right:7mm;white-space:nowrap}
+.sub{font-size:12.5pt;font-weight:600;margin:2mm 0 1mm}
+
+/* Table 1.1 */
+.t1{width:100%;border-collapse:separate;border-spacing:1mm}
+.t1 th{font-size:9pt;font-weight:600;text-align:center;padding:0}
+.t1 td.l{background:#e0e0e0;font-size:13.5pt;padding:0 3mm;height:9.2mm;font-weight:300}
+.t1 td.n{color:#fff;font-weight:600;font-size:15pt;text-align:center;width:19mm}
+.c1{background:#7ec4dc}.c2{background:#3b9bd9}.c3{background:#2a5fa5}
+.t1 td.s{white-space:nowrap;background:#e0e0e0;padding:2mm 2.5mm;font-weight:600;font-size:10.5pt;line-height:1.75;width:40mm;vertical-align:middle}
+
+/* Table 1.2 */
+.t2{width:100%;border-collapse:collapse;font-size:10pt}
+.t2 th{font-weight:600;font-size:10.5pt;padding:.5mm 1mm;text-align:center}
+.t2 td{padding:1.2mm 2mm;border-bottom:.4mm solid #fff;border-right:.4mm solid #fff;background:#e0e0e0;line-height:1.7;font-weight:400}
+.t2 td.no{text-align:center;width:14mm}
+.t2 td.v{text-align:center;width:22mm}
+.t2 td.v.c1{background:#7ec4dc}.t2 td.v.c2{background:#3b9bd9}.t2 td.v.c3{background:#2a5fa5;color:#fff}
+.t2 tr.avg td{font-weight:600;text-align:center;padding:.6mm 2mm}
+
+/* 1.3 */
+.r3{display:flex;gap:1.5mm;margin-top:1mm}
+.r3 .bx{width:46%;background:#4a82dd;border-radius:3mm;display:flex;padding:2mm 0;color:#fff;text-align:center;line-height:1.3}
+.r3 .bx>div{flex:1 1 auto;white-space:nowrap;padding:0 1mm;border-right:.3mm solid rgba(255,255,255,.45)}
+.r3 .bx>div:last-child{border:0}
+.r3 .bx .k{font-size:8.5pt;font-weight:400}
+.r3 .bx .v{font-size:19pt;font-weight:600;line-height:1.3}
+.r3 .gy{flex:1;background:#e0e0e0;padding:2mm 3mm;font-size:11pt;line-height:1.7;display:flex;flex-direction:column;justify-content:center}
+.note{font-size:9pt;margin:2mm 0 0 4mm}.note u{margin-right:1mm}
+
+/* Page 2 */
+.yh.c2h{width:fit-content;min-width:58%;margin:0 auto 7mm;padding-left:7mm;padding-right:7mm;white-space:nowrap}
+.lr{display:flex;gap:6mm;align-items:center;margin-bottom:7mm}
+.lr svg{width:53mm;flex:none}
+.lr .tx{flex:1;background:#e0e0e0;padding:2.5mm 3.5mm;font-size:10pt;line-height:1.7;font-weight:300;white-space:nowrap}
+.lr .tx b{font-weight:600}
+.fh{background:#fde8a0;padding:.5mm 3mm;font-size:15pt;font-weight:600;text-decoration:underline;line-height:1.6}
+.fb{border:.3mm solid #333;padding:1.5mm 0 1.5mm 0;margin-bottom:9mm}
+.fb ul{padding-left:14.5mm;font-size:10.5pt;line-height:1.75;font-weight:300;padding-right:4mm}
+.fb li::marker{font-size:13pt}
+
+/* Page 3 table */
+.sg{display:block;white-space:nowrap;min-width:39%;width:fit-content;background:#fde8a0;padding:.8mm 3mm;font-size:15pt;font-weight:600;line-height:1.6}
+.t3{width:100%;border-collapse:separate;border-spacing:0 .5mm}
+.t3 td{background:#f1f1f1;vertical-align:top;padding:1.8mm 3mm}
+.t3 td.k{width:39%;font-size:11.5pt;font-weight:300;border-right:.4mm solid #fff}
+.t3 td.v{font-size:9pt;line-height:1.75}
+
+/* Page 4 */
+.bh{display:inline-block;background:#fde8a0;border-radius:2.5mm;padding:1.5mm 5mm;font-size:19pt;font-weight:600;line-height:1.5;margin-bottom:2mm}
+.t4{width:100%;border-collapse:collapse;font-size:10.5pt;font-weight:300}
+.t4 th,.t4 td{border:.25mm solid #444;padding:.5mm 3mm;line-height:1.55}
+.t4 th{background:#d9d9d9;font-weight:600}
+.t4 tr.cat td{background:#dceef5;font-weight:600}
+.t4 td.c{text-align:center;width:15mm}
+.t4 td.r{text-align:right;width:41mm}
+.t4 tr.tot td{background:#dceef5;font-weight:600;font-size:14pt;text-align:right;line-height:1.4}
+.t4 tr.tot td.c{text-align:center}
+.nt{font-size:11pt;margin:4mm 0 1mm 4mm}
+.t5{width:97%;border-collapse:collapse;font-size:10.5pt}
+.t5 td{padding:1mm 2mm;line-height:1.6}
+.t5 tr:nth-child(odd) td{background:#e3e3e3}.t5 tr:nth-child(even) td{background:#f3f3f3}
+.t5 td+td{text-align:right;font-weight:600;width:62mm}
+
+/* ---- ส่วนหัวหน้าเว็บ + แผงแก้ไข (ไม่แสดงตอนพิมพ์) ---- */
+body{padding-left:360px}body.nc{padding-left:0}
+.site-header{background:#0f2744;color:#fff;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.3);font-family:'Prompt',sans-serif}
+.site-header .hi{max-width:210mm;margin:0 auto;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.site-header .ht{display:flex;align-items:center;gap:12px}
+.site-header .hicon{width:38px;height:38px;background:#e8a020;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.site-header h1{font-size:15px;font-weight:600}
+.site-header p{font-size:11px;color:rgba(255,255,255,.55);margin-top:1px}
+.site-header .hb{display:flex;gap:8px;align-items:center}
+.btn-back{padding:6px 14px;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.85);background:transparent;border-radius:6px;font:400 12px 'Prompt',sans-serif;text-decoration:none;cursor:pointer}
+.btn-back:hover{background:rgba(255,255,255,.1)}
+.btn-print-hdr{padding:6px 16px;background:#e8a020;color:#0f2744;border:none;border-radius:6px;font:600 12px 'Prompt',sans-serif;cursor:pointer}
+.btn-save-pdf{background:#1a7a4a;color:#fff;border:none;border-radius:6px;padding:7px 20px;cursor:pointer;font:700 13px 'Prompt',sans-serif}
+.btn-save-pdf:disabled{opacity:.6;cursor:wait}
+#status{max-width:210mm;margin:0 auto;padding:0 14px 8px;font:400 12px/1.5 'Prompt',sans-serif}
+#status .st{padding:3px 10px;border-radius:5px;margin-top:3px}
+#status .st.ok{background:rgba(26,122,74,.25);color:#c8f5dc}
+#status .st.warn{background:rgba(232,160,32,.25);color:#ffe3a6}
+#status .st.err{background:rgba(192,54,79,.35);color:#ffd2da}
+#status select{font:400 12px 'Prompt',sans-serif;padding:2px 6px;max-width:100%}
+#ed{position:fixed;left:0;top:0;bottom:0;width:350px;overflow:auto;background:#f6f7f9;border-right:1px solid #bbb;padding:10px;font:400 13px/1.4 'Prompt',sans-serif;z-index:210}
+body.nc #ed{display:none}
+#tg{position:fixed;left:6px;bottom:6px;z-index:211;font:400 12px 'Prompt',sans-serif;padding:4px 10px;cursor:pointer}
+#ed h2{font-size:15px;margin-bottom:6px}
+#ed .bar{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+#ed button{font:400 12px 'Prompt',sans-serif;padding:4px 8px;cursor:pointer;border:1px solid #888;background:#fff;border-radius:4px}
+#ed button.p{background:#1a62bf;color:#fff;border-color:#1a62bf}
+#ed details{background:#fff;border:1px solid #ddd;border-radius:6px;margin-bottom:6px;padding:4px 8px}
+#ed summary{cursor:pointer;font-weight:600;padding:3px 0}
+#ed label{display:block;font-size:11px;color:#555;margin:5px 0 1px}
+#ed input,#ed textarea{width:100%;font:400 13px 'Prompt',sans-serif;padding:3px 5px;border:1px solid #ccc;border-radius:4px}
+#ed textarea{resize:vertical}
+#ed .rw{border:1px solid #e3e3e3;background:#fafafa;border-radius:4px;padding:4px;margin:4px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;position:relative}
+#ed .rw .w{grid-column:1/-1}
+#ed .hint{font-size:11px;color:#777;margin-top:4px}
+#ed .raw{background:#fffbea;border:1px solid #eadf9c;border-radius:4px;padding:4px 6px;font-size:12px;max-height:160px;overflow:auto}
+#ed .need input{border-color:#c0364f;background:#fff4f4}
+@media print{#ed,#tg,.site-header{display:none!important}body{padding:0}}
+</style>
+</head>
+<body>
+<aside id="ed"></aside>
+<button id="tg" onclick="document.body.classList.toggle('nc')">⇄ แผงข้อมูล</button>
+
+<header class="site-header">
+  <div class="hi">
+    <div class="ht"><div class="hicon">📊</div><div><h1>รายงานประเมินผลการฝึกอบรม</h1><p>การประปาส่วนภูมิภาค (กปภ.) · กองฝึกอบรมภูมิภาค 1</p></div></div>
+    <div class="hb">
+      <a class="btn-back" href="01_Main-Reports.html">← ย้อนกลับ</a>
+      <button class="btn-print-hdr" onclick="window.print()">🖨 พิมพ์</button>
+      <button class="btn-save-pdf" data-permission="write" onclick="savePdf20(this)">💾 บันทึก PDF</button>
+    </div>
+  </div>
+  <div id="status"></div>
+</header>
+
+<div id="pages"></div>
+
+<!-- ============================================================
+     ส่วนคำนวณ (ฟังก์ชันล้วน ไม่แตะ DOM) — ทดสอบแยกได้
+     ============================================================ -->
+<script>
+/*CALC-START*/
+/* ---- ข้อความคงที่ของรายงาน ---- */
+const CONST={
+ hdr:"งานฝึกอบรมภูมิภาค | กองฝึกอบรมภูมิภาค 1",
+ l1title:"การประเมินระดับที่ 1 : การตอบสนอง (Reaction)",
+ l1crit:"ผลการประเมินความพึงพอใจมีค่าเฉลี่ยไม่น้อยกว่า 3.5 หรือร้อยละ 80",
+ l13crit:"ผู้เข้ารับการฝึกอบรมผ่านเกณฑ์ที่กำหนดไม่น้อยกว่าร้อยละ 90",
+ l2title:"การประเมินระดับที่ 2 : การเรียนรู้ (Learning)",
+ l2crit:"ผู้เข้ารับการฝึกอบรมมีความรู้ความเข้าใจผ่านเกณฑ์ที่กำหนดไม่น้อยกว่าร้อยละ 80",
+ fbT:["ท่านได้เรียนรู้อะไรจากหลักสูตรนี้","ท่านจะนำความรู้ที่ได้ไปปรับใช้อย่างไร","ท่านอยากบอกอะไรกับวิทยากร","ท่านอยากบอกอะไรกับ กฝภ.1 / ทีมผู้จัดการฝึกอบรม"],
+ sugT:"ข้อเสนอแนะจากผู้จัดการฝึกอบรม",
+ budT:"สรุปค่าใช้จ่ายการฝึกอบรม"
+};
+const R11_NAMES=["การนำความรู้ไปใช้","สถานที่ โสตทัศนูปกรณ์ ระยะเวลา และอาหาร","การให้บริการของเจ้าหน้าที่","ความพึงพอใจภาพรวมต่อการเข้ารับการอบรม"];
+/* คำถามภาพรวมที่ใช้ในแต่ละแถวของตาราง 1.1 (ตาม eval-questions.js) */
+const R11_KEYS=[["2.1","2.2","2.3","2.4","2.5"],["3.1","3.2","3.3","3.4"],["4.2","4.3"],["4.1"]];
+const SPK_KEYS=["2.1","2.2","2.3","2.4","2.5","2.6"];
+const SUG_LABELS=["ด้านวิทยากร","ด้านผู้เข้ารับการฝึกอบรม","ความคิดเห็นภาพรวม"];
+
+/* ---- ปัดเศษ/จัดรูปแบบ (ไม่ใช้ toFixed กับค่าดิบ) ---- */
+function rnd(x,d){
+  x=Number(x); if(!isFinite(x)) return NaN;
+  const s=x<0?-1:1, a=Math.abs(x), t=String(a);
+  if(t.indexOf('e')>=0){ const p=Math.pow(10,d); return s*Math.round(a*p)/p; }
+  return s*Number(Math.round(t+'e'+d)+'e-'+d);
+}
+const f2=x=>isFinite(x)?rnd(x,2).toFixed(2):'';
+const fInt2=x=>{ if(!isFinite(x)) return ''; const r=rnd(x,2); return Number.isInteger(r)?String(r):r.toFixed(2); };
+const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:NaN;
+/* ระดับ: ปัดคะแนนเต็ม 5 เป็น 2 ตำแหน่งก่อน แล้วเทียบเกณฑ์ */
+function level(x5){
+  const r=rnd(x5,2);
+  if(!isFinite(r)||r<1||r>5) return '–';
+  if(r>4.2) return 'ดีมาก'; if(r>3.4) return 'ดี'; if(r>2.6) return 'ปานกลาง'; if(r>1.8) return 'พอใช้';
+  return 'ควรปรับปรุง';
+}
+/* แถวคะแนน: เฉลี่ยปัด 2 ตำแหน่งครั้งเดียว แล้วร้อยละ = ค่าที่ปัดแล้ว/5*100 */
+function scoreRow(raw){
+  if(!isFinite(raw)) return {a:NaN,p:NaN,avg:'',pct:'',lvl:'–'};
+  const a=rnd(raw,2), p=rnd(a/5*100,2);
+  return {a,p,avg:f2(a),pct:f2(p),lvl:level(a)};
+}
+function validVals(rs,keys){
+  const out=[];
+  (rs||[]).forEach(r=>keys.forEach(k=>{ const v=Number(r.ratings&&r.ratings[k]); if(v>=1&&v<=5) out.push(v); }));
+  return out;
+}
+function splitTitle(t){
+  t=String(t||'').trim(); const i=t.indexOf('|');
+  let a=i<0?t:t.slice(0,i), b=i<0?'':t.slice(i+1);
+  a=a.trim().replace(/^หัวข้อ\s*[:：]\s*/,'').trim(); b=b.trim().replace(/^วิทยากร\s*[:：]\s*/,'').trim();
+  return {topic:a,speaker:b,split:i>=0};
+}
+const NO_OPINION=/^[\s\-_.–—]*$|^ไม่มี(ครับ|ค่ะ|คะ)?$/;
+const hasOpinion=s=>{ s=String(s||'').trim(); return !!s&&!NO_OPINION.test(s); };
+
+/* ---- ผลสอบ: ครั้งล่าสุดที่ไม่ถูกปลดล็อก ต่อคนต่อชนิด ---- */
+function latestAttempts(attempts,kind){
+  const m=new Map();
+  (attempts||[]).filter(a=>a.kind===kind&&!a.unlocked).forEach(a=>{
+    const c=m.get(a.participant_id);
+    if(!c||String(a.submitted_at)>String(c.submitted_at)) m.set(a.participant_id,a);
+  });
+  return Array.from(m.values());
+}
+function modeTotal(list){
+  const c={}; list.forEach(a=>{c[a.total]=(c[a.total]||0)+1});
+  let best=0,bc=0; for(const k in c){ if(c[k]>bc){bc=c[k];best=Number(k);} } return best;
+}
+function examBlock(attempts){
+  const pre=latestAttempts(attempts,'pre'), post=latestAttempts(attempts,'post');
+  const full=modeTotal(post)||modeTotal(pre)||0;
+  const mk=list=>{
+    if(!list.length||!full) return {v:'',pct:'',lvl:'–',a:NaN,p:NaN};
+    const a=rnd(mean(list.map(x=>Number(x.score)||0)),2), p=rnd(a/full*100,2);
+    return {v:f2(a),pct:f2(p),lvl:level(a/full*5),a,p};
+  };
+  const A=mk(pre), B=mk(post);
+  return {
+    full:full?String(full):'', nPre:pre.length, nPost:post.length,
+    passN:post.filter(x=>x.passed).length,
+    s22:{pre:A.v,post:B.v,full:full?String(full):'',preLvl:A.lvl,postLvl:B.lvl,prePct:A.pct,postPct:B.pct,
+         gain:(isFinite(A.p)&&isFinite(B.p))?f2(B.p-A.p):''}
+  };
+}
+
+/* ---- งบประมาณ/ใช้จริง (หน้า 4) ---- */
+const num=v=>{ const n=parseFloat(v); return isNaN(n)?0:n; };
+function parseJson(v){ if(!v) return null; if(typeof v==='object') return v; try{ return JSON.parse(v); }catch(e){ return null; } }
+function pickNum(b,k1,k2,spv){
+  if(b&&b[k1]!==undefined&&b[k1]!=='') return num(b[k1]);
+  if(b&&b[k2]!==undefined&&b[k2]!=='') return num(b[k2]);
+  return num(spv);
+}
+function budgetGroups(b,a7){
+  b=b||{}; const hasA=!!a7; a7=a7||{};
+  const sp=parseJson(b.spkJson)||{}, act=parseJson(a7.spkActualJson)||{};
+  const A=(...ks)=>ks.reduce((s,k)=>s+num(a7[k]),0);
+  const hasExt=sp.hasExternal!==undefined?!!sp.hasExternal:true;
+  const L=!!sp.hasLodging, T=!!sp.hasTravel, lump=sp.payType==='lump';
+  const ext=hasExt&&Array.isArray(sp.EXT)?sp.EXT:[], extA=Array.isArray(act.EXT)?act.EXT:[];
+  const extTravelB=ext.reduce((s,x)=>s+(L?num(x.hotelRate)*(num(x.hotelRooms)||1)*num(x.hotelNights):0)+(T?num(x.travel)*(num(x.travelDays)||1):0),0);
+  const extHonorB=ext.reduce((s,x)=>s+(lump?num(x.amt):num(x.rate)*num(x.hours)),0);
+  const extTravelA=hasExt?extA.reduce((s,x)=>s+(L?num(x.aHotel):0)+(T?num(x.aTravel):0),0):0;
+  const extHonorA=hasExt?extA.reduce((s,x)=>s+num(x.aAmt),0):0;
+  const in1=pickNum(b,'in_allowance','in1',sp.in1), in2=pickNum(b,'in_lodging','in2',sp.in2), in3=pickNum(b,'in_travel','in3',sp.in3);
+  const inP=pickNum(b,'in_payroll','inPayroll',sp.inPayroll);
+  const pr=sp.pres||{};
+  const presB=(b.pres1!==undefined&&b.pres1!==''?num(b.pres1):num(pr.pres1))+(b.pres2!==undefined&&b.pres2!==''?num(b.pres2):num(pr.pres2))+(b.pres3!==undefined&&b.pres3!==''?num(b.pres3):num(pr.pres3));
+  /* ลำดับ: ตามไฟล์ 05 แต่วิทยากรภายในมาก่อนวิทยากรภายนอกเหมือนรายงานต้นแบบ */
+  const defs=[
+    ["ค่าน้ำมันเชื้อเพลิง",num(b.secFuel),A('a_fuel')],
+    ["ค่าวัสดุสำนักงาน",num(b.sec1),A('a_1_1','a_1_2')],
+    ["ค่าวัสดุเบ็ดเตล็ด/อื่น ๆ",num(b.sec2),A('a_2_1')],
+    ["ค่าจ้างเหมา",num(b.secLump),A('a_lump')],
+    ["ค่าเช่าสถานที่",num(b.secVenue),A('a_venue_meet','a_venue_vip','a_venue_staff')],
+    ["ค่าอาหารและเครื่องดื่ม",num(b.sec3),A('a_3_1','a_food_dinner','a_3_2','a_3_3')],
+    ["ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน",num(b.sec4),A('a_4_1','a_4_2','a_4_3')],
+    ["ค่าเดินทางวิทยากรภายใน",in1+in2+in3,A('a_in_1','a_in_2','a_in_3')],
+    ["ค่าสมนาคุณวิทยากรภายใน",inP,A('a_in_payroll')],
+    ["ค่าเดินทางวิทยากรภายนอก",extTravelB,extTravelA],
+    ["ค่าสมนาคุณวิทยากรภายนอก",extHonorB,extHonorA],
+    ["ค่าเดินทางประธานในพิธี",presB,A('a_pres_1','a_pres_2','a_pres_3')]
+  ];
+  const toItem=d=>[d[0],String(rnd(d[1],2)),hasA?String(rnd(d[2],2)):''];
+  const itemsA=defs.filter(d=>d[1]>0||d[2]>0).map(toItem);
+  const kB=num(b.bb1)+num(b.bb2)+num(b.bb3), kA=A('a_b1','a_b2','a_b3');
+  const out=[];
+  if(itemsA.length) out.push({name:"หมวด ก. ค่าใช้จ่ายในการดำเนินการฝึกอบรม",items:itemsA});
+  if(kB>0||kA>0) out.push({name:"หมวด ข. ค่าใช้จ่ายในการเดินทางของผู้เข้าอบรม",items:[toItem(["ค่าใช้จ่ายในการเดินทางของผู้เข้าอบรม",kB,kA])]});
+  return out;
+}
+
+/* ---- ประกอบ D ทั้งก้อนจากข้อมูลระบบ ----
+   ctx: {course,budget,a07,dateText,year,attempts,items,resps,parts,hasSession} */
+function buildD(ctx){
+  const notes=[], course=ctx.course||{}, items=ctx.items||[], resps=ctx.resps||[];
+  const D=Object.assign({},CONST);
+  D.fbT=CONST.fbT.slice();
+  D.year=ctx.year||''; D.code=String(course.no||ctx.no||''); D.date=ctx.dateText||''; D.place=course.location||'';
+  D.course=course.course?('"'+course.course+'"'+(course.batch?(' รุ่นที่ '+course.batch):'')):'';
+  /* จำนวนผู้เข้าอบรม */
+  let en=parseInt(ctx.a07&&ctx.a07.trainees_actual,10); if(isNaN(en)) en=0;
+  if(en<=0){ const pn=(ctx.parts||[]).length; if(pn>0){ en=pn; notes.push({t:'warn',m:'ยังไม่มีจำนวนผู้เข้าอบรมจริงจากไฟล์ 07 — ใช้จำนวนรายชื่อในรอบสอบ ('+pn+' คน) แทน'}); } }
+  D.people=en?String(en):''; D.hours=course.hours?String(course.hours):'';
+  /* ประเมิน: ภาพรวม */
+  const oItem=items.find(i=>i.kind==='overall'), rsO=oItem?resps.filter(r=>r.item_id===oItem.id):[];
+  D.r11=R11_NAMES.map((n,i)=>{ const s=scoreRow(mean(validVals(rsO,R11_KEYS[i]))); return [n,s.avg,s.pct,s.lvl]; });
+  const as=D.r11.map(r=>parseFloat(r[1])).filter(isFinite);
+  const sm=as.length?scoreRow(mean(as)):{avg:'',pct:'',lvl:'–'};
+  D.sum11={lvl:sm.lvl,avg:sm.avg,pct:sm.pct};
+  const p1=scoreRow(mean(validVals(rsO,['1.1']))), p2=scoreRow(mean(validVals(rsO,['1.2'])));
+  D.s21={pre:p1.avg,post:p2.avg,preLvl:p1.lvl,postLvl:p2.lvl,prePct:p1.pct,postPct:p2.pct,gain:(isFinite(p1.p)&&isFinite(p2.p))?f2(p2.p-p1.p):''};
+  /* ประเมิน: รายวิชา/วิทยากร */
+  const spkItems=items.filter(i=>i.kind!=='overall').slice().sort((a,b)=>(a.position||0)-(b.position||0));
+  D.r12=[]; const r12as=[];
+  spkItems.forEach(it=>{
+    const rs=resps.filter(r=>r.item_id===it.id); if(!rs.length){ notes.push({t:'warn',m:'รายการประเมิน "'+it.title+'" ยังไม่มีผู้ตอบ — ไม่นำมาแสดง'}); return; }
+    const sc=scoreRow(mean(validVals(rs,SPK_KEYS))), tt=splitTitle(it.title);
+    if(!tt.split) notes.push({t:'warn',m:'ชื่อรายการ "'+it.title+'" ไม่มีเครื่องหมาย | — ควรตั้งเป็น "หัวข้อ | วิทยากร" เพื่อให้แยก 2 บรรทัดได้'});
+    D.r12.push({t:'หัวข้อ: '+tt.topic,s:tt.speaker?('วิทยากร: '+tt.speaker):'',avg:sc.avg,pct:sc.pct,lvl:sc.lvl});
+    if(isFinite(sc.a)) r12as.push(sc.a);
+  });
+  const am=r12as.length?scoreRow(mean(r12as)):{avg:'',pct:'',lvl:'–'};
+  D.avg12={avg:am.avg,pct:am.pct,lvl:am.lvl};
+  /* สอบ */
+  const ex=examBlock(ctx.attempts||[]);
+  D.s22=ex.s22;
+  const pctC=(en&&ex.nPost)?(ex.passN/en*100):NaN;
+  D.c13={en:D.people,ps:ctx.hasSession?String(ex.passN):'',pct:fInt2(pctC)};
+  /* คำตอบดิบ 6.x ไว้ช่วยสรุป (ไม่มีชื่อ) */
+  const raw={}; ['6.1','6.2','6.3','6.4','6.5'].forEach(k=>{ raw[k]=rsO.map(r=>String(r.texts&&r.texts[k]||'').trim()).filter(hasOpinion); });
+  D.fb=[[],[],[],[]]; D.sug=SUG_LABELS.map(l=>[l,'']);
+  /* งบประมาณ */
+  D.budget=budgetGroups(ctx.budget,ctx.a07);
+  if(!ctx.a07) notes.push({t:'warn',m:'ยังไม่มีข้อมูลใช้จริง (ยังไม่ได้บันทึกไฟล์ 07) — คอลัมน์ใช้จริงหน้า 4 ว่าง'});
+  if(!ctx.budget) notes.push({t:'warn',m:'ยังไม่มีข้อมูลงบประมาณอนุมัติ (ไฟล์ 05)'});
+  return {D,notes,raw,nOverall:rsO.length,hasOverall:!!oItem,nSpeaker:D.r12.length,exam:ex};
+}
+/*CALC-END*/
+</script>
+
+<!-- ============================================================
+     ส่วนวาดรายงาน (ต้นฉบับ training_report_run2.html — คงเดิม)
+     ============================================================ -->
+<script>
+const LOGO='https://res.cloudinary.com/daytjjgll/image/upload/v1789616480/cd5ix1msmwzocl6nwbse.png';
+let D=null,RAW=null,STATUS=[],OVF=[];
+const CTX={no:'',course:null,budget:null,a07:null,sessions:[],attempts:[],sesId:'',parts:[],items:[],resps:[],dateText:'',year:''};
+
+const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const A_=s=>E(s).replace(/"/g,'&quot;');
+const N=s=>parseFloat(String(s).replace(/,/g,''))||0;
+const M=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=s=>isNaN(parseFloat(String(s).replace(/,/g,'')))?E(s):M(N(s));
+const li=a=>a.map(x=>`<li>${E(x)}</li>`).join('');
+const topBar=()=>`<div class="top">${E(D.hdr)}</div>`;
+const foot=()=>`<div class="foot"><img src="${LOGO}" alt="PWA STRIVER"></div>`;
+const fbBox=(t,a)=>`<div class="fh">${E(t)}</div><div class="fb"><ul>${li(a)}</ul></div>`;
+
+function chart(a,b,full,ticks,c1,c2,l1,l2){const H=124,B=140,u=H/(N(full)||1),ya=Math.max(0,N(a)*u),yb=Math.max(0,N(b)*u),ty=t=>B-t*u;
+return `<svg viewBox="0 0 300 165" font-family="Prompt,Sarabun,sans-serif"><g stroke="#222" stroke-width="1"><line x1="25" y1="${B-H}" x2="25" y2="${B}"/><line x1="25" y1="${B}" x2="300" y2="${B}"/><line x1="81" y1="${B}" x2="81" y2="${B+6}"/><line x1="241" y1="${B}" x2="241" y2="${B+6}"/>${ticks.map(t=>`<line x1="19" y1="${ty(t)}" x2="25" y2="${ty(t)}"/>`).join('')}</g><g stroke="#ddd" stroke-dasharray="3 3">${ticks.filter(t=>t>0).map(t=>`<line x1="25" y1="${ty(t)}" x2="300" y2="${ty(t)}"/>`).join('')}</g><g font-size="15" fill="#333" text-anchor="end">${ticks.map(t=>`<text x="15" y="${ty(t)+5}">${t}</text>`).join('')}</g><rect x="37" y="${B-ya}" width="88" height="${ya}" fill="${c1}"/><rect x="197" y="${B-yb}" width="88" height="${yb}" fill="${c2}"/><g font-size="17" font-weight="600" fill="#111" text-anchor="middle"><text x="81" y="${B-ya-5}">${E(a)}</text><text x="241" y="${B-yb-5}">${E(b)}</text></g><g font-size="15" fill="#333" text-anchor="middle"><text x="81" y="162">${l1}</text><text x="241" y="162">${l2}</text></g></svg>`}
+
+function pages(){
+const s1=D.s21,s2=D.s22,full=N(s2.full)||15,tk=[0,full/3,2*full/3,full].map(x=>+x.toFixed(1));
+let n=0,ta=0,tb=0;D.budget.forEach(g=>g.items.forEach(i=>{ta+=N(i[1]);tb+=N(i[2])}));
+const ppl=N(D.people)||1,hrs=N(D.hours)||1,hrsOk=N(D.hours)>0;
+const p1=`<div class="page p1">${topBar()}
+<div class="hd"><div class="l"><div class="a fit">รายงานประเมินผล</div><div class="b2 fit">การฝึกอบรม</div><div class="c fit">ประจำปี ${E(D.year)}</div><div class="no">เลขที่รุ่นหลักสูตร : ${E(D.code)}</div></div>
+<div class="r"><div class="a">หลักสูตร</div><div class="b">${E(D.course)}</div></div></div>
+<div class="meta"><div><b>วันที่ฝึกอบรม :</b><br>${E(D.date)}</div><div><b>สถานที่ฝึกอบรม :</b><br>${E(D.place)}</div><div><b>ผู้เข้ารับการฝึกอบรม :</b><br>${E(D.people)} คน</div></div>
+<div class="yh c1"><div class="t">${E(D.l1title)}</div><div class="n"><u>เกณฑ์การประเมิน</u> ${E(D.l1crit)}</div></div>
+<div class="sub">1.1 ประเมินความพึงพอใจของผู้เข้ารับการฝึกอบรมต่อหลักสูตร</div>
+<table class="t1"><tr><th></th><th>คะแนนเฉลี่ย</th><th>ร้อยละ</th><th>ระดับ</th><th></th></tr>
+${D.r11.map((r,i)=>`<tr><td class="l">${E(r[0])}</td><td class="n c1">${E(r[1])}</td><td class="n c2">${E(r[2])}</td><td class="n c3">${E(r[3])}</td>${i?'':`<td class="s" rowspan="${D.r11.length}">ความพึงพอใจในภาพรวม<br>อยู่ในระดับ${E(D.sum11.lvl)}<br>คะแนนเฉลี่ย ${E(D.sum11.avg)}<br>จากคะแนนเต็ม 5<br>คิดเป็นร้อยละ ${E(D.sum11.pct)}</td>`}</tr>`).join('')}</table>
+<div class="sub" style="margin-top:5mm">1.2 ประเมินความพึงพอใจต่อหัวข้อวิชาและวิทยากร</div>
+<table class="t2"><tr><th>ลำดับ</th><th>หัวข้อวิชา/วิทยากร</th><th>คะแนนเฉลี่ย</th><th>ร้อยละ</th><th>ระดับ</th></tr>
+${D.r12.map((r,i)=>`<tr><td class="no">${i+1}</td><td>${E(r.t)}<br>${E(r.s)}</td><td class="v c1">${E(r.avg)}</td><td class="v c2">${E(r.pct)}</td><td class="v c3">${E(r.lvl)}</td></tr>`).join('')}
+<tr class="avg"><td></td><td>เฉลี่ย</td><td class="v c1">${E(D.avg12.avg)}</td><td class="v c2">${E(D.avg12.pct)}</td><td class="v c3">${E(D.avg12.lvl)}</td></tr></table>
+<div class="sub" style="margin-top:6mm">1.3 ประเมินการเข้าร่วมหลักสูตรการฝึกอบรม</div>
+<div class="r3"><div class="bx"><div><div class="k">ผู้เข้าฝึกอบรม (คน)</div><div class="v">${E(D.c13.en)}</div></div><div><div class="k">ผู้ผ่านการฝึกอบรม (คน)</div><div class="v">${E(D.c13.ps)}</div></div><div><div class="k">ร้อยละ</div><div class="v">${E(D.c13.pct)}</div></div></div>
+<div class="gy"><div class="fit" style="white-space:nowrap"><b>ผู้เข้ารับการฝึกอบรมผ่านเกณฑ์การฝึกอบรม คิดเป็น ${E(D.c13.pct)}%</b></div><div>ผู้เข้ารับการฝึกอบรม <b>${E(D.c13.en)}</b> คน ผ่านการฝึกอบรม <b>${E(D.c13.ps)}</b> คน</div></div></div>
+<div class="note"><u>เกณฑ์การประเมิน</u> ${E(D.l13crit)}</div>${foot()}</div>`;
+const p2=`<div class="page p2">${topBar()}
+<div class="yh c2h"><div class="t">${E(D.l2title)}</div><div class="n"><u>เกณฑ์การประเมิน</u> ${E(D.l2crit)}</div></div>
+<div class="sub" style="margin-left:4mm">2.1 สอบถามความคิดเห็น ก่อน – หลัง การฝึกอบรม</div>
+<div class="lr">${chart(s1.pre,s1.post,5,[0,2,4],'#f39c12','#2563eb','ก่อนอบรม','หลังอบรม')}<div class="tx">
+<b>ความรู้ความเข้าใจ ก่อน การฝึกอบรม</b> อยู่ในระดับ<b><u>${E(s1.preLvl)}</u></b> ได้คะแนนเฉลี่ย <b>${E(s1.pre)}</b><br>จากคะแนนเต็ม 5 คิดเป็นร้อยละ ${E(s1.prePct)}<br>
+<b>ความรู้ความเข้าใจ หลัง การฝึกอบรม</b> อยู่ในระดับ<b><u>${E(s1.postLvl)}</u></b> ได้คะแนนเฉลี่ย <b>${E(s1.post)}</b><br>จากคะแนนเต็ม 5 คิดเป็นร้อยละ ${E(s1.postPct)}<br>
+จากผลการประเมิน ผู้เข้ารับการฝึกอบรมมีความรู้ความเข้าใจที่เพิ่มขึ้นร้อยละ <b>${E(s1.gain)}</b></div></div>
+<div class="sub" style="margin-left:4mm">2.2 ผลทดสอบ ก่อน – หลัง การฝึกอบรม</div>
+<div class="lr" style="margin-bottom:9mm">${chart(s2.pre,s2.post,full,tk,'#9ca3af','#10b981','Pre-Test','Post-Test')}<div class="tx">
+<b>ผลทดสอบ ก่อน การฝึกอบรม</b> อยู่ในระดับ <b>${E(s2.preLvl)}</b><br>คะแนนเฉลี่ย <b>${E(s2.pre)}</b> จากคะแนนเต็ม ${E(s2.full)} คิดเป็นร้อยละ <b>${E(s2.prePct)}</b><br>
+<b>ผลทดสอบ หลัง การฝึกอบรม</b> อยู่ในระดับ <b>${E(s2.postLvl)}</b><br>คะแนนเฉลี่ย <b>${E(s2.post)}</b> จากคะแนนเต็ม ${E(s2.full)} คิดเป็นร้อยละ <b>${E(s2.postPct)}</b><br>
+จากผลการประเมิน ผู้เข้ารับการฝึกอบรมมีความรู้ความเข้าใจ<b>เพิ่มขึ้น</b> ร้อยละ <b>${E(s2.gain)}</b></div></div>
+${fbBox(D.fbT[0],D.fb[0])}${fbBox(D.fbT[1],D.fb[1])}${foot()}</div>`;
+const p3=`<div class="page p3">${topBar()}${fbBox(D.fbT[2],D.fb[2])}${fbBox(D.fbT[3],D.fb[3])}
+<div class="sg">${E(D.sugT)}</div><table class="t3">${D.sug.map(r=>`<tr><td class="k">${E(r[0])}</td><td class="v">${E(r[1]).replace(/\n/g,'<br>')}</td></tr>`).join('')}</table>${foot()}</div>`;
+const p4=`<div class="page p4">${topBar()}<div class="bh">${E(D.budT)}</div>
+<table class="t4"><tr><th>ลำดับ</th><th>รายการค่าใช้จ่าย</th><th>อนุมัติ (บาท)</th><th>ใช้จริง (บาท)</th></tr>
+${D.budget.map(g=>`<tr class="cat"><td colspan="4">${E(g.name)}</td></tr>`+g.items.map(i=>`<tr><td class="c">${++n}</td><td>${E(i[0])}</td><td class="r">${money(i[1])}</td><td class="r">${money(i[2])}</td></tr>`).join('')).join('')}
+<tr class="tot"><td class="c" colspan="2">รวม</td><td>${M(ta)}</td><td>${M(tb)}</td></tr></table>
+<div class="nt"><b>หมายเหตุ :</b> ผู้เข้ารับการฝึกอบรม จำนวน <b>${E(D.people)}</b> คน, จำนวนชั่วโมง <b>${E(D.hours)}</b> ชั่วโมง</div>
+<table class="t5"><tr><td>เฉลี่ยค่าใช้จ่ายการฝึกอบรมต่อคนต่อชั่วโมง</td><td>${hrsOk?M(tb/ppl/hrs)+' บาท/คน/ชั่วโมง':'-'}</td></tr><tr><td>เฉลี่ยค่าใช้จ่ายการฝึกอบรมต่อชั่วโมง</td><td>${hrsOk?M(tb/hrs)+' บาท/ชั่วโมง':'-'}</td></tr><tr><td>เฉลี่ยค่าใช้จ่ายการฝึกอบรมต่อคน</td><td>${M(tb/ppl)} บาท/คน</td></tr></table>${foot()}</div>`;
+return p1+p2+p3+p4}
+
+function fit(){document.querySelectorAll('.fit').forEach(function(e){e.style.fontSize='';var fs=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&fs>6){fs-=.25;e.style.fontSize=fs+'px'}})}
+
+/* ตรวจว่าเนื้อหาในแต่ละหน้าล้นเกินพื้นที่เหนือโลโก้ท้ายหน้าหรือไม่ */
+function checkOverflow(){
+  OVF=[]; const mm=96/25.4;
+  document.querySelectorAll('#pages .page').forEach((pg,i)=>{
+    const ft=pg.querySelector('.foot'), pr=pg.getBoundingClientRect();
+    const limit=ft?ft.getBoundingClientRect().top:pr.bottom; let bottom=pr.top;
+    Array.from(pg.children).forEach(c=>{ if(c.classList.contains('foot')||c.classList.contains('top')) return; bottom=Math.max(bottom,c.getBoundingClientRect().bottom); });
+    if(bottom>limit-2) OVF.push({t:'err',m:'หน้า '+(i+1)+': เนื้อหาล้นเหนือพื้นที่ท้ายหน้าประมาณ '+Math.max(1,Math.round((bottom-limit)/mm))+' มม. — ตัดข้อความหรือลดรายการ'});
+  });
+  renderStatus();
+}
+function draw(){document.getElementById('pages').innerHTML=pages();fit();checkOverflow()}
+
+/* ---- สถานะ ---- */
+function renderStatus(){
+  const all=STATUS.concat(OVF);
+  let h=all.map(s=>`<div class="st ${s.t}">${E(s.m)}</div>`).join('');
+  if(CTX.sessions.length>1){
+    h+=`<div class="st warn">พบแบบทดสอบ ${CTX.sessions.length} รอบของหลักสูตรนี้ — เลือกรอบ: <select onchange="switchSession(this.value)">`+
+       CTX.sessions.map(s=>`<option value="${A_(s.id)}" ${s.id===CTX.sesId?'selected':''}>${E(s.title)}${s.batch?' · รุ่น '+E(s.batch):''} · ${E(String(s.created_at||'').slice(0,10))}</option>`).join('')+`</select></div>`;
+  }
+  const el=document.getElementById('status'); if(el) el.innerHTML=h;
+}
+
+/* ---- เก็บเฉพาะช่องที่กรอกเอง (ชั่วโมง/ความคิดเห็น/ข้อเสนอแนะ) ต่อหลักสูตร ---- */
+const MKEY=()=>'training_report20_manual_'+(CTX.no||'');
+function saveManual(){ try{ localStorage.setItem(MKEY(),JSON.stringify({hours:D.hours,fb:D.fb,sug:D.sug})); }catch(e){} }
+function loadManual(){ try{ return JSON.parse(localStorage.getItem(MKEY())||'null')||{}; }catch(e){ return {}; } }
+function applyManual(){
+  const m=loadManual();
+  if(m.hours!==undefined&&m.hours!=='') D.hours=m.hours;
+  if(Array.isArray(m.fb)&&m.fb.length===4) D.fb=m.fb;
+  if(Array.isArray(m.sug)&&m.sug.length) D.sug=m.sug;
+}
+
+/* ---- แผงแก้ไข ---- */
+const gp=(p)=>p.split('.').reduce((o,k)=>o[k],D);
+function sp(p,v){const k=p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],D)[l]=v}
+const F=(p,lb,t,need)=>{const v=gp(p);return `<label>${lb}</label>`+(t?`<textarea rows="${t==='l'?6:3}" data-p="${p}"${t==='l'?' data-l="1"':''}>${E(t==='l'?v.join('\n'):v)}</textarea>`:`<div class="${need&&!String(v).trim()?'need':''}"><input data-p="${p}" value="${A_(v)}"></div>`)};
+const RW=(p,keys,hd,wide,del)=>`<div class="rw">${keys.map((k,i)=>`<input class="${i<wide?'w':''}" data-p="${p}.${k}" value="${A_(gp(p+'.'+k))}" placeholder="${hd[i]}" title="${hd[i]}">`).join('')}${del?`<button class="w" data-del="${del}">ลบแถวนี้</button>`:''}</div>`;
+const DT=(t,b)=>`<details><summary>${t}</summary>${b}</details>`;
+function rawBlock(){
+  if(!RAW) return '';
+  return DT('คำตอบดิบจากแบบประเมินข้อ 6.1–6.5 (ไม่แสดงชื่อ) — ช่วยสรุป',
+    ['6.1','6.2','6.3','6.4','6.5'].map((k,i)=>`<label>${k} ${i<4?E(CONST.fbT[i]):'ข้อเสนอแนะอื่น ๆ (ไม่มีกล่องในรายงาน)'} — ${RAW[k].length} คำตอบ</label><div class="raw">${RAW[k].map(x=>'• '+E(x)).join('<br>')||'—'}</div>${i<4?`<button data-fill="${i}">ใส่เป็นร่างในกล่องความคิดเห็นที่ ${i+1}</button>`:''}`).join('')+
+    '<div class="hint">ตัดคำตอบที่เป็น "-", "_", "ไม่มี" ออกแล้ว</div>');
+}
+function buildEd(){
+const e=document.getElementById('ed');
+e.innerHTML=`<h2>ข้อมูลรายงาน (แก้แล้วหน้ารายงานเปลี่ยนทันที)</h2>
+<div class="bar"><button class="p" onclick="print()">พิมพ์ / PDF</button><button onclick="dl()">บันทึกไฟล์ข้อมูล</button><button onclick="document.getElementById('lf').click()">โหลดไฟล์ข้อมูล</button><button onclick="reloadFromSystem()">รีเฟรชจากระบบ</button><input type="file" id="lf" accept=".json" hidden></div>
+<div class="hint" style="margin-bottom:6px">ตัวเลขดึงสดจากระบบทุกครั้งที่เปิดหน้า · ช่องที่แก้ในแผงนี้อยู่เฉพาะหน้าจนกว่าจะรีเฟรช ยกเว้น ชั่วโมง / ความคิดเห็น / ข้อเสนอแนะ ที่จำไว้ในเครื่องนี้ต่อหลักสูตร</div>
+`+DT('ข้อมูลทั่วไป',F('hdr','ข้อความมุมขวาบนทุกหน้า')+F('year','ประจำปี')+F('code','เลขที่รุ่นหลักสูตร')+F('course','ชื่อหลักสูตร','t')+F('date','วันที่ฝึกอบรม')+F('place','สถานที่ฝึกอบรม')+F('people','จำนวนผู้เข้ารับการฝึกอบรม (คน)')+F('hours','จำนวนชั่วโมงอบรม (ต้องกรอกเอง)',null,true))
++DT('ระดับ 1 : ตารางที่ 1.1',F('l1title','หัวข้อระดับ 1')+F('l1crit','เกณฑ์การประเมิน','t')+D.r11.map((r,i)=>RW('r11.'+i,[0,1,2,3],['รายการ','คะแนนเฉลี่ย','ร้อยละ','ระดับ'],1)).join('')+'<label>กล่องสรุปภาพรวม</label>'+RW('sum11',['lvl','avg','pct'],['ระดับ','คะแนนเฉลี่ย','ร้อยละ'],0))
++DT('ตาราง 1.2 หัวข้อวิชา/วิทยากร',D.r12.map((r,i)=>RW('r12.'+i,['t','s','avg','pct','lvl'],['หัวข้อ','วิทยากร','คะแนนเฉลี่ย','ร้อยละ','ระดับ'],2,'r12|'+i)).join('')+`<button data-add="r12" data-tpl="${A_(JSON.stringify({t:'หัวข้อ: ',s:'วิทยากร: ',avg:'',pct:'',lvl:'ดีมาก'}))}">+ เพิ่มหัวข้อ</button><label>แถวเฉลี่ย</label>`+RW('avg12',['avg','pct','lvl'],['คะแนนเฉลี่ย','ร้อยละ','ระดับ'],0))
++DT('1.3 การเข้าร่วมหลักสูตร',RW('c13',['en','ps','pct'],['ผู้เข้าฝึกอบรม','ผู้ผ่าน','ร้อยละ'],0)+F('l13crit','เกณฑ์การประเมิน','t'))
++DT('ระดับ 2 : การเรียนรู้',F('l2title','หัวข้อระดับ 2')+F('l2crit','เกณฑ์การประเมิน','t')+'<label>2.1 ความคิดเห็นก่อน–หลัง (เต็ม 5)</label>'+RW('s21',['pre','post','preLvl','postLvl','prePct','postPct','gain'],['คะแนนก่อน','คะแนนหลัง','ระดับก่อน','ระดับหลัง','% ก่อน','% หลัง','% ที่เพิ่ม'],0)+'<label>2.2 ผลทดสอบ Pre/Post</label>'+RW('s22',['pre','post','full','preLvl','postLvl','prePct','postPct','gain'],['คะแนนก่อน','คะแนนหลัง','คะแนนเต็ม','ระดับก่อน','ระดับหลัง','% ก่อน','% หลัง','% ที่เพิ่ม'],0)+'<div class="hint">แท่งกราฟคำนวณจากคะแนนที่กรอกอัตโนมัติ</div>')
++rawBlock()
++DT('ความคิดเห็นผู้เข้าอบรม (1 บรรทัด = 1 ข้อ)',[0,1,2,3].map(i=>F('fbT.'+i,'หัวข้อกล่อง')+F('fb.'+i,'รายการ','l')).join(''))
++DT('ข้อเสนอแนะจากผู้จัดการฝึกอบรม',F('sugT','หัวข้อ')+D.sug.map((r,i)=>RW('sug.'+i,[0],['หัวข้อแถว'],1)+`<textarea rows="4" data-p="sug.${i}.1">${E(r[1])}</textarea>`).join(''))
++DT('สรุปค่าใช้จ่าย',F('budT','หัวข้อ')+D.budget.map((g,gi)=>`<label>หมวดที่ ${gi+1}</label><input data-p="budget.${gi}.name" value="${A_(g.name)}">`+g.items.map((it,ii)=>RW(`budget.${gi}.items.${ii}`,[0,1,2],['รายการ','อนุมัติ','ใช้จริง'],1,`budget.${gi}.items|${ii}`)).join('')+`<button data-add="budget.${gi}.items" data-tpl='["","0","0"]'>+ เพิ่มรายการ</button> <button data-del="budget|${gi}">ลบหมวด</button>`).join('<hr>')+`<hr><button data-add="budget" data-tpl='{"name":"หมวด ...","items":[]}'>+ เพิ่มหมวด</button><div class="hint">ลำดับ ยอดรวม และค่าเฉลี่ยคำนวณให้อัตโนมัติ · แถวที่ทั้งอนุมัติและใช้จริงเป็น 0 ไม่แสดง</div>`);
+document.getElementById('lf').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);saveManual();buildEd();draw()}catch(x){alert('ไฟล์ไม่ถูกต้อง')}};r.readAsText(f)}}
+function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='training_report_data_'+(CTX.no||'')+'.json';a.click()}
+const ed=document.getElementById('ed');
+const isManualPath=p=>p==='hours'||p.indexOf('fb.')===0||p.indexOf('sug.')===0;
+ed.addEventListener('input',e=>{const t=e.target,p=t.dataset&&t.dataset.p;if(!p)return;sp(p,t.dataset.l?t.value.split('\n').map(x=>x.trim()).filter(Boolean):t.value);if(isManualPath(p))saveManual();draw()});
+ed.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.add){gp(b.dataset.add).push(JSON.parse(b.dataset.tpl))}
+else if(b.dataset.del){const [p,i]=b.dataset.del.split('|');gp(p).splice(+i,1)}
+else if(b.dataset.fill!==undefined){const i=+b.dataset.fill;D.fb[i]=(RAW&&RAW['6.'+(i+1)]||[]).slice();saveManual()}
+else return;
+buildEd();draw()});
+
+/* ============================================================
+   โหลดข้อมูลจากระบบ
+   ============================================================ */
+const sb=window.supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
+function normYear(v){
+  if(!v&&v!==0) return '';
+  if(v instanceof Date) return String(v.getFullYear()+543);
+  const s=String(v).replace(/^'+/,'').trim();
+  if(/^\d{4}$/.test(s)) return s;
+  const m=s.match(/^(\d{4})-/); if(m) return String(parseInt(m[1])+543);
+  return s;
+}
+function pickSession(sessions,attempts){
+  if(!sessions.length) return null;
+  const score=s=>{const set=new Set();attempts.filter(a=>a.session_id===s.id&&a.kind==='post'&&!a.unlocked).forEach(a=>set.add(a.participant_id));return set.size};
+  return sessions.slice().sort((a,b)=>score(b)-score(a)||String(b.created_at).localeCompare(String(a.created_at)))[0];
+}
+function blankD(){
+  const d=Object.assign({},CONST);
+  d.fbT=CONST.fbT.slice();d.year='';d.code='';d.course='';d.date='';d.place='';d.people='';d.hours='';
+  d.r11=R11_NAMES.map(n=>[n,'','','–']);d.sum11={lvl:'–',avg:'',pct:''};d.r12=[];d.avg12={avg:'',pct:'',lvl:'–'};
+  d.c13={en:'',ps:'',pct:''};d.s21={pre:'',post:'',preLvl:'–',postLvl:'–',prePct:'',postPct:'',gain:''};
+  d.s22={pre:'',post:'',full:'',preLvl:'–',postLvl:'–',prePct:'',postPct:'',gain:''};
+  d.fb=[[],[],[],[]];d.sug=SUG_LABELS.map(l=>[l,'']);d.budget=[];return d;
+}
+function rebuild(){
+  const ctx={course:CTX.course,budget:CTX.budget,a07:CTX.a07,no:CTX.no,dateText:CTX.dateText,year:CTX.year,
+    attempts:CTX.attempts.filter(a=>a.session_id===CTX.sesId),items:CTX.items,resps:CTX.resps,parts:CTX.parts,hasSession:!!CTX.sesId};
+  const r=buildD(ctx); D=r.D; RAW=r.raw;
+  const st=[{t:'ok',m:'หลักสูตร '+CTX.no+(CTX.course&&CTX.course.course?' · '+CTX.course.course:'')}];
+  if(!CTX.sessions.length){
+    st.push({t:'warn',m:'ยังไม่มีแบบทดสอบ (Pre/Post) ของหลักสูตรนี้ — ช่องคะแนนสอบ/ผู้ผ่านว่าง'});
+  }else{
+    const s=CTX.sessions.find(x=>x.id===CTX.sesId);
+    st.push({t:'ok',m:'รอบสอบ: '+(s?s.title:'')+' · รายชื่อ '+CTX.parts.length+' คน · Pre '+r.exam.nPre+' · Post '+r.exam.nPost+' (ผ่าน '+r.exam.passN+')'});
+    st.push(r.hasOverall?{t:r.nOverall?'ok':'warn',m:'ประเมินภาพรวมโครงการ: ตอบแล้ว '+r.nOverall+'/'+CTX.parts.length+' · ประเมินวิทยากร/วิชา '+r.nSpeaker+' รายการ'}:{t:'warn',m:'ยังไม่มีแบบประเมินภาพรวมโครงการ — ตาราง 1.1 และ 2.1 ว่าง'});
+  }
+  STATUS=st.concat(r.notes);
+  applyManual();
+  if(!N(D.hours)) STATUS.push({t:'warn',m:'ยังไม่ได้กรอกจำนวนชั่วโมงอบรม (แผงซ้าย → ข้อมูลทั่วไป) — ค่าเฉลี่ยต่อชั่วโมงหน้า 4 แสดง "-"'});
+  buildEd(); draw();
+}
+async function loadSessionData(id){
+  const [pp,ii,rr]=await Promise.all([
+    sb.from('exam_participants').select('id,emp_id').eq('session_id',id).range(0,9999),
+    sb.from('eval_items').select('*').eq('session_id',id).order('position'),
+    sb.from('eval_responses').select('item_id,participant_id,ratings,texts,comment').eq('session_id',id).range(0,9999)]);
+  const errs=[pp,ii,rr].filter(x=>x.error).map(x=>x.error.message);
+  CTX.sesId=id; CTX.parts=pp.data||[]; CTX.items=ii.data||[]; CTX.resps=rr.data||[];
+  return errs;
+}
+async function switchSession(id){
+  showGsLoader('📥 กำลังโหลดข้อมูลรอบสอบ');
+  const errs=await loadSessionData(id); hideGsLoader();
+  rebuild(); if(errs.length){ STATUS.push({t:'err',m:'โหลดบางส่วนไม่สำเร็จ: '+errs.join(' / ')}); renderStatus(); }
+}
+async function reloadFromSystem(){ await loadAll(true); }
+async function loadAll(){
+  D=blankD(); RAW=null; buildEd(); draw();
+  if(typeof getCurrentRole==='function'&&getCurrentRole()==='viewer'){
+    document.body.classList.add('nc');
+    STATUS=[{t:'err',m:'บัญชีนี้ไม่มีสิทธิ์ดูรายงานประเมินผล (เฉพาะ admin/manager) — ไม่ได้โหลดข้อมูล'}]; renderStatus(); return;
+  }
+  let cd=null; try{cd=JSON.parse(sessionStorage.getItem('courseData')||'null')}catch(e){}
+  const q=new URLSearchParams(location.search);
+  CTX.no=String((cd&&cd.no)||q.get('no')||q.get('run')||'').trim();
+  if(!CTX.no){ STATUS=[{t:'err',m:'ไม่พบเลขที่หลักสูตร — เข้าหน้านี้ผ่านปุ่มรายงานในหน้ารายละเอียดหลักสูตร หรือเพิ่ม ?no=เลขที่ ต่อท้าย URL'}]; renderStatus(); return; }
+  showGsLoader('📥 กำลังโหลดข้อมูลหลักสูตร');
+  const res=await gsApi('getByNo',null,CTX.no);
+  if(res===null){ hideGsLoader(); STATUS=[{t:'err',m:'เชื่อมต่อ Google Sheet ไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วกด "รีเฟรชจากระบบ"'}]; renderStatus(); return; }
+  CTX.course=res.course||null; CTX.budget=res.budget||null; CTX.a07=res.actual07||null;
+  if(!CTX.course){ hideGsLoader(); STATUS=[{t:'err',m:'ไม่พบข้อมูลหลักสูตรเลขที่ '+CTX.no}]; renderStatus(); return; }
+  const c=CTX.course;
+  CTX.year=normYear(c.year);
+  CTX.dateText=(DateTH.formatRange(c.dateStart,c.dateEnd)||'').replace(' – ',' - ');
+  /* รอบสอบที่ผูกด้วยเลขที่หลักสูตร */
+  const ss=await sb.from('exam_sessions').select('id,title,course_no,batch,created_at').eq('course_no',CTX.no).order('created_at',{ascending:false});
+  if(ss.error){ hideGsLoader(); CTX.sessions=[]; CTX.sesId=''; CTX.attempts=[]; rebuild(); STATUS.push({t:'err',m:'โหลดรอบสอบไม่สำเร็จ: '+ss.error.message}); renderStatus(); return; }
+  CTX.sessions=ss.data||[]; CTX.attempts=[]; CTX.sesId=''; CTX.parts=[]; CTX.items=[]; CTX.resps=[];
+  let errs=[];
+  if(CTX.sessions.length){
+    const at=await sb.from('exam_attempts').select('session_id,participant_id,kind,score,total,passed,unlocked,submitted_at').in('session_id',CTX.sessions.map(s=>s.id)).range(0,9999);
+    if(at.error) errs.push(at.error.message); else CTX.attempts=at.data||[];
+    const pick=pickSession(CTX.sessions,CTX.attempts);
+    errs=errs.concat(await loadSessionData(pick.id));
+  }
+  hideGsLoader();
+  rebuild();
+  if(errs.length){ STATUS.push({t:'err',m:'โหลดบางส่วนไม่สำเร็จ (บัญชีไม่มีสิทธิ์ หรือยังไม่ได้รัน eval_migration.sql): '+errs.join(' / ')}); renderStatus(); }
+}
+
+/* ============================================================
+   บันทึก PDF (Puppeteer) — ใช้ saveReportPdf(courseNo,'pdf20',blob)
+   ============================================================ */
+async function savePdf20(btn){
+  const el=document.getElementById('pages');
+  if(!el||!el.innerHTML.trim()){alert('ไม่พบข้อมูลรายงาน');return}
+  const safe=s=>String(s||'').replace(/[/\\:*?"<>|]/g,'_').trim();
+  const fname=safe('รายงานประเมินผล_'+(CTX.course&&CTX.course.course||'')+'_'+CTX.no)||'report20';
+  btn.disabled=true;btn.textContent='⏳ กำลังสร้าง...';
+  try{
+    if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+    fit();
+    const clone=el.cloneNode(true);
+    const css=Array.from(document.querySelectorAll('style')).map(s=>s.innerHTML).join('\n');
+    const fullHtml=`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>${css}</style>
+<style>html,body{margin:0!important;padding:0!important;background:#fff!important}.page{margin:0!important;box-shadow:none!important}</style>
+</head><body>${clone.outerHTML}</body></html>`;
+    const res=await fetch(APP_CONFIG.PDF_SERVER_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({html:fullHtml,filename:fname,pdfOptions:{format:'A4',landscape:false,margin:{top:'0',right:'0',bottom:'0',left:'0'},preferCSSPageSize:true,printBackground:true}})});
+    if(!res.ok){const t=await res.text().catch(()=>res.statusText);throw new Error('เซิร์ฟเวอร์สร้าง PDF ผิดพลาด ('+res.status+'): '+t)}
+    const blob=await res.blob();
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=fname+'.pdf';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+    btn.textContent='⏳ กำลังอัปโหลด...';
+    const up=CTX.no?await saveReportPdf(CTX.no,'pdf20',blob):null;
+    if(up) showGsStatus('✅ บันทึก PDF และอัปโหลดเรียบร้อย (v'+up.version+')','ok');
+    else if(!CTX.no) showGsStatus('✅ ดาวน์โหลด PDF สำเร็จ (⚠️ ไม่พบเลขที่หลักสูตร จึงไม่ได้อัปโหลด)','warn');
+    else showGsStatus('⚠️ ดาวน์โหลด PDF สำเร็จ แต่อัปโหลดเก็บถาวรไม่สำเร็จ','warn');
+  }catch(err){
+    console.error('savePdf20 error:',err);
+    alert('สร้าง PDF ไม่สำเร็จ: '+err.message+'\n\nตรวจสอบว่าเซิร์ฟเวอร์ Puppeteer เปิดใช้งานอยู่');
+  }finally{btn.disabled=false;btn.textContent='💾 บันทึก PDF'}
+}
+
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fit();checkOverflow()});
+window.addEventListener('beforeprint',fit);
+loadAll();
+loadCurrentUser();
+</script>
+</body>
+</html>
