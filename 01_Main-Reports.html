@@ -381,12 +381,12 @@
         const states = {
             budget: budgetReady
                 ? { cls: 'ok',   text: '✅ พร้อมใช้งาน' }
-                : { cls: 'wait', text: '⏳ รอบันทึกงบประมาณ (ไฟล์ 05)' },
+                : { cls: 'wait', text: '⏳ รอบันทึกงบประมาณ' },
             a07: a07Ready
                 ? { cls: 'ok',   text: '✅ พร้อมใช้งาน' }
-                : { cls: 'wait', text: '⏳ รอบันทึกไฟล์ 07' },
+                : { cls: 'wait', text: '⏳ รอบันทึก สรุปใบปะหน้า' },
             w119: !a06
-                ? { cls: 'wait', text: '⏳ รอบันทึกไฟล์ 06' }
+                ? { cls: 'wait', text: '⏳ รอบันทึก สรุปค่าใช้จ่ายจริง' }
                 : (w119Count > 0
                     ? { cls: 'ok',   text: `✅ พร้อมใช้งาน (${w119Count} รายการ ว.119)` }
                     : { cls: 'none', text: 'ไม่มีรายการ ว.119' }),
