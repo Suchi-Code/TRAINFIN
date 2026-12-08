@@ -1466,7 +1466,7 @@ function buildTable(){
     const s41=v('f_4_1'), s42=v('f_4_2'), s43=v('f_4_3');
     const a41=v('a_4_1'), a42=v('a_4_2'), a43=v('a_4_3');
     sec4=s41+s42+s43; asec4=a41+a42+a43;
-    rows.push(r5(`${nums.stafftravel}. ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน (กฝภ.๑)`,'tl tw i1 nb nt', '','nb nt', fmt(sec4),'tr tw nb nt', '','nb nt', fmt(asec4),'tr tw nb nt', fmt(sec4-asec4),'tr tw nb nt'));
+    rows.push(r5(`${nums.stafftravel}. ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน (กฝภ.1)`,'tl tw i1 nb nt', '','nb nt', fmt(sec4),'tr tw nb nt', '','nb nt', fmt(asec4),'tr tw nb nt', fmt(sec4-asec4),'tr tw nb nt'));
     rows.push(...renderTriad07(String(nums.stafftravel), [
       {label:'ค่าเบี้ยเลี้ยง', budgetAmt:s41, actualAmt:a41},
       {label:'ค่าที่พัก', budgetAmt:s42, actualAmt:a42},
@@ -1770,7 +1770,7 @@ function showReport(doPrint){
   } catch(e) { console.warn('budget save error:', e); }
 
   // --- เพิ่มโค้ด 1 บรรทัดนี้ลงไป ---
-  convertToThaiNumerals(document.getElementById('report-view'));
+  /* แสดงตัวเลขในรายงานเป็นเลขอารบิก — ปิดการแปลงเป็นเลขไทย (ฟังก์ชัน convertToThaiNumerals คงไว้เผื่อเรียกใช้ภายหลัง) */
   // ---------------------------
   
   document.getElementById('form-view').style.display='none';
