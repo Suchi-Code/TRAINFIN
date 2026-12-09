@@ -108,14 +108,13 @@ td { font-size:15px; padding:2px 4px; }
 .btn-print-hdr:hover{background:#f5c842;}
 .btn-save-pdf{background:#1a7a4a;color:#fff;border:none;border-radius:6px;padding:7px 20px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;}
 .btn-save-pdf:hover{background:#22a05e;}
-/* ── Print Logo ── */
-.pwa-print-logo{display:none;}
+/* โลโก้ซ้ำตอนพิมพ์ (.pwa-print-logo) ถูกลบแล้ว — ใช้โลโก้ในหัวตารางฟอร์มอันเดียว */
 @media print{
-  .pwa-print-logo{display:block !important;position:absolute;top:7px;left:55px;}
-  .pwa-print-logo img{width:95px;height:auto;}
   .site-header{display:none !important;}
   footer{display:none !important;}
 }
+/* input ในฟอร์มต้องใช้ฟอนต์ไทยเดียวกับฟอร์ม (default ของ input ไม่ inherit font) */
+#form-wrap input[type="text"]{font-family:'TH Sarabun PSK','Sarabun',sans-serif;font-size:15px;color:#000;}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
@@ -129,11 +128,6 @@ td { font-size:15px; padding:2px 4px; }
 <!-- html2canvas/jsPDF ถูกลบออก — สร้าง PDF ผ่าน Puppeteer server ฝั่ง backend แทน (ดู savePdf08()) -->
 </head>
 <body>
-
-<!-- Print Logo -->
-<div class="pwa-print-logo">
-  <img src="https://www.pwa.co.th/images/pwalogo.gif" alt="PWA Logo">
-</div>
 
 <!-- Site Header -->
 <header class="site-header">
@@ -167,6 +161,10 @@ td { font-size:15px; padding:2px 4px; }
     <div class="ip-field wide">
       <label>2. ชื่อ (ผู้ขอหักล้าง)</label>
       <input type="text" id="f_name" value="" oninput="sync()" />
+    </div>
+    <div class="ip-field wide">
+      <label>2.1 ตำแหน่ง (ผู้ขอหักล้าง)</label>
+      <input type="text" id="f_pos" value="" placeholder="ระบุตำแหน่ง" oninput="sync()" />
     </div>
     <div class="ip-field full">
       <label>3. เลขที่หลักสูตร และชื่อหลักสูตร</label>
@@ -222,6 +220,18 @@ td { font-size:15px; padding:2px 4px; }
       <label>รวมเงินหักล้าง <span style="font-size:10px;color:#1b5e20;font-weight:400;"></span></label>
       <input type="number" id="f_settle" value="0" step="0.01" min="0" readonly
         style="background:#e8f5e9;color:#1b5e20;cursor:not-allowed;border-color:#a5d6a7;font-weight:700;" />
+    </div>
+  </div>
+
+  <div class="ip-section-title">7. ผู้อนุมัติ (ผู้บังคับบัญชา)</div>
+  <div class="ip-grid">
+    <div class="ip-field">
+      <label>ชื่อผู้อนุมัติ</label>
+      <input type="text" id="f_appr_name" value="นายเจนณรงค์ ถานา" oninput="sync()" />
+    </div>
+    <div class="ip-field wide">
+      <label>ตำแหน่งผู้อนุมัติ</label>
+      <input type="text" id="f_appr_pos" value="หัวหน้างาน 8 งานฝึกอบรมภูมิภาค" oninput="sync()" />
     </div>
   </div>
 
@@ -427,8 +437,8 @@ td { font-size:15px; padding:2px 4px; }
                 ( <span id="d_name_sign1" style="display:inline-block;min-width:180px;text-align:center;border-bottom:1px dotted #333;"></span> )
               </div>
               <div style="margin-bottom:4px;font-size:15px;">
-                ตำแหน่ง : <input type="text" style="width:150px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" />
-                วันที่ : <input type="text" style="width:150px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" />
+                ตำแหน่ง : <input type="text" id="d_pos1" style="width:235px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" readonly />
+                วันที่ : <input type="text" style="width:110px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" />
               </div>
             </div>
           </td>
@@ -437,12 +447,12 @@ td { font-size:15px; padding:2px 4px; }
               <div style="margin-bottom:4px;">
                 ลงชื่อผู้อนุมัติ : <input type="text" style="width:200px;border:none;border-bottom:1px dotted #333;background:transparent;" value="" /> ผู้บังคับบัญชา
               </div>
-              <div style="margin-bottom:20px;padding-left:85px;font-size:15px;">
-                ( <input type="text" class="box_data1" style="width:200px;text-align:center;border-bottom:1px dotted #333;" value="" /> )
+              <div style="margin-bottom:20px;padding-left:70px;font-size:15px;">
+                ( <input type="text" id="d_appr_name" class="box_data1" style="width:230px;text-align:center;border-bottom:1px dotted #333;" value="" readonly /> )
               </div>
               <div style="margin-bottom:4px;font-size:15px;">
-                ตำแหน่ง : <input type="text" style="width:150px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" />
-                วันที่ : <input type="text" style="width:150px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" />
+                ตำแหน่ง : <input type="text" id="d_appr_pos" style="width:235px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" readonly />
+                วันที่ : <input type="text" style="width:110px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" />
               </div>
             </div>
           </td>
@@ -718,7 +728,30 @@ function sync() {
     var a5 = splitAmt(refund);  setText('d_refund',  a5.baht);   setText('d_refunds', a5.satang);
     var a6 = splitAmt(settle);  setText('d_settle',  a6.baht);   setText('d_settles', a6.satang);
     setText('d_name_sign1', name);
+    var dp = document.getElementById('d_pos1');      if (dp) dp.value = document.getElementById('f_pos').value;
+    var an = document.getElementById('d_appr_name'); if (an) an.value = document.getElementById('f_appr_name').value;
+    var ap = document.getElementById('d_appr_pos');  if (ap) ap.value = document.getElementById('f_appr_pos').value;
 }
+
+/* ── ปรับสเกลให้พอดี 1 หน้า A4 อัตโนมัติ (ขอบ 10mm) — ใช้ทั้งตอนพิมพ์และตอนเซฟ PDF ── */
+function fitScale08() {
+    var el = document.getElementById('form-wrap');
+    var prev = el.style.zoom; el.style.zoom = '';
+    var h = el.getBoundingClientRect().height;
+    var tb = el.querySelector('table');
+    var w = tb ? tb.getBoundingClientRect().width : 1000;
+    el.style.zoom = prev;
+    if (!(h > 0) || !(w > 0)) return 0.7;
+    var mm = 3.7795275591;
+    var s = Math.min((210 - 20) * mm / w, (297 - 20) * mm / h) * 0.97;
+    return Math.max(0.4, Math.min(1, s));
+}
+window.addEventListener('beforeprint', function () {
+    var el = document.getElementById('form-wrap'); if (el) el.style.zoom = fitScale08();
+});
+window.addEventListener('afterprint', function () {
+    var el = document.getElementById('form-wrap'); if (el) el.style.zoom = '';
+});
 
 /* ── Preview ── */
 function showPreview() {
@@ -791,6 +824,7 @@ async function autofillUserFrom08(){
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+  sync(); // แสดงค่าเริ่มต้น (เช่น ผู้อนุมัติ) ทันที แม้โหลดข้อมูลจาก Sheet ไม่สำเร็จ
   // ลำดับความสำคัญ: courseData (sessionStorage — หลักสูตรที่เลือกอยู่) > budgetSlotData (sessionStorage)
   // ⚠️ ห้ามอ่าน localStorage.budgetSlotData — ค่านี้ค้างจากหลักสูตรที่เปิดครั้งก่อน (เคยดึงเลขผิดหลักสูตร)
   let d = {};
@@ -928,6 +962,7 @@ async function savePdf08(btn){
   const fname = safe(`PWA27_${empid}_${name}`) || 'pwa27';
 
   btn.disabled = true; btn.textContent = '⏳ กำลังสร้าง...';
+  const fitScale = fitScale08(); // พอดี 1 หน้า A4
 
   try {
     const clone = el.cloneNode(true);
@@ -951,7 +986,19 @@ async function savePdf08(btn){
       } else if(orig.tagName === 'TEXTAREA'){
         cl.textContent = orig.value;
       } else {
-        cl.setAttribute('value', orig.value);
+        // แปลง input เป็นข้อความนิ่ง (span) — กัน input ใช้ฟอนต์ระบบของ server ที่ไม่มีอักษรไทย
+        // ทำให้ข้อความที่พิมพ์ไว้ (เช่น ตำแหน่ง) เพี้ยน/หาย
+        const span = document.createElement('span');
+        span.className = cl.className;
+        span.style.cssText = cl.getAttribute('style') || '';
+        span.style.display = 'inline-block';
+        span.style.whiteSpace = 'nowrap';
+        span.style.overflow = 'visible';
+        span.style.boxSizing = 'border-box';
+        if(!span.style.paddingLeft) span.style.paddingLeft = '2px';
+        if(!cl.classList.contains('box_data1')){ span.style.height = '20px'; span.style.lineHeight = '20px'; }
+        span.textContent = orig.value;
+        cl.parentNode.replaceChild(span, cl);
       }
     });
 
@@ -986,7 +1033,7 @@ ${originalStyles}
         pdfOptions: {
           format: 'A4',
           landscape: false,
-          scale: 0.95,
+          scale: fitScale,
           margin: { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' },
           preferCSSPageSize: true,
           printBackground: true, // คงพื้นหลังสีเทาของ .print-bg-gray/.print-bg-darkgray ไว้ใน PDF
