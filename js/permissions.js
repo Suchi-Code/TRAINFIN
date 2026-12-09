@@ -37,6 +37,7 @@
       '08_Form-Pwa-27.html',
       '09_V199.html',
       '11_Memo-Borrow-Reconcile.html',
+      '13_Advance-Loan-Form.html',
       '20_Training-Evaluation-Report.html',
       'exam-admin.html',
       'eval-admin.html',
