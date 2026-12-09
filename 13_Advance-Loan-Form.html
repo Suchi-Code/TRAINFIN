@@ -300,6 +300,13 @@ body {
 #form-wrap input:disabled{color:#000;-webkit-text-fill-color:#000;opacity:1}
 .logo-pwa{display:block;margin:0 auto;max-width:95px;max-height:17mm;width:auto;height:auto}
 @media print{ #d_course_box:focus,#d_item:focus{outline:none} }
+/* ตัวอักษรจำนวนเงิน: ขยายความสูงให้สระบน/ล่างและวรรณยุกต์ไม่ถูกตัด */
+#d_baht_text{height:24px;line-height:normal;padding:3px 2px 0;}
+/* ช่องลงชื่อ: ตำแหน่ง (ตัดบรรทัดได้) + วันที่ อยู่บรรทัดเดียวกัน */
+.sig-row{display:flex;align-items:flex-end;gap:2px;white-space:nowrap;}
+.pos-box{flex:1 1 auto;min-width:0;border-bottom:1px solid #000;min-height:16px;line-height:1.1;white-space:normal;word-break:break-word;outline:none;padding:0 2px;}
+.pos-box:focus{background:#fffbe6;}
+@media print{.pos-box:focus{background:none;}}
 </style>
 
 
@@ -357,8 +364,32 @@ body {
       <input type="text" id="f_name" oninput="sync()" />
     </div>
     <div class="ip-field">
+      <label>ตำแหน่ง (ผู้ยืม)</label>
+      <input type="text" id="f_pos" oninput="sync()" />
+    </div>
+    <div class="ip-field">
       <label>ขอยืมเงินเพื่อใช้จ่าย : อื่น ๆ (โปรดระบุ)</label>
       <input type="text" id="f_other_reason" oninput="sync(); renderItem();" />
+    </div>
+  </div>
+
+  <div class="ip-section-title">ผู้บังคับบัญชา / ผู้อนุมัติให้ยืม (ใส่ค่าเริ่มต้นให้ แก้ไขได้)</div>
+  <div class="ip-grid">
+    <div class="ip-field">
+      <label>ชื่อผู้บังคับบัญชา</label>
+      <input type="text" id="f_boss_name" oninput="sync()" />
+    </div>
+    <div class="ip-field" style="grid-column: span 2;">
+      <label>ตำแหน่งผู้บังคับบัญชา</label>
+      <input type="text" id="f_boss_pos" oninput="sync()" />
+    </div>
+    <div class="ip-field">
+      <label>ชื่อผู้อนุมัติให้ยืม</label>
+      <input type="text" id="f_approver_name" oninput="sync()" />
+    </div>
+    <div class="ip-field" style="grid-column: span 2;">
+      <label>ตำแหน่งผู้อนุมัติให้ยืม</label>
+      <input type="text" id="f_approver_pos" oninput="sync()" />
     </div>
   </div>
 
@@ -559,11 +590,11 @@ body {
               ลงชื่อ : <input type="text" class="box_data1" style="width:142px;" value="" /> ผู้ยืม
             </div>
             <div style="margin-bottom:4px; padding-left:28px; white-space:nowrap;">
-              (<input type="text" id="d_name_sign1" class="box_data1" style="width:142px; text-align:center;" value="" />)
+              (<input type="text" id="d_name_sign1" class="box_data1" style="width:142px; text-align:center;" value="" oninput="$('f_name').value = this.value; $('d_name_top').value = this.value;" />)
             </div>
-            <div style="white-space:nowrap;">
-              ตำแหน่ง : <input type="text" class="box_data1" style="width:98px;" value="" />
-              วันที่ : <input type="text" class="box_data1" style="width:42px;" value="" />
+            <div class="sig-row">
+              <span>ตำแหน่ง :</span><div id="d_pos_sign1" class="pos-box" contenteditable="true" spellcheck="false" oninput="$('f_pos').value = this.textContent;"></div>
+              <span>วันที่ :</span><input type="text" class="box_data1" style="width:30px;" value="" />
             </div>
           </td>
           <td width="32%" valign="bottom" style="border-right:1px solid #000; padding:10px 5px 5px 5px;">
@@ -571,11 +602,11 @@ body {
               ลงชื่อ : <input type="text" class="box_data1" style="width:112px;" value="" /> ผู้บังคับบัญชา
             </div>
             <div style="margin-bottom:4px; padding-left:24px; white-space:nowrap;">
-              (<input type="text" class="box_data1" style="width:128px; text-align:center;" value="" />)
+              (<input type="text" id="d_name_sign2" class="box_data1" style="width:136px; text-align:center;" value="" oninput="$('f_boss_name').value = this.value;" />)
             </div>
-            <div style="white-space:nowrap;">
-              ตำแหน่ง : <input type="text" class="box_data1" style="width:88px;" value="" />
-              วันที่ : <input type="text" class="box_data1" style="width:42px;" value="" />
+            <div class="sig-row">
+              <span>ตำแหน่ง :</span><div id="d_pos_sign2" class="pos-box" contenteditable="true" spellcheck="false" oninput="$('f_boss_pos').value = this.textContent;"></div>
+              <span>วันที่ :</span><input type="text" class="box_data1" style="width:30px;" value="" />
             </div>
           </td>
           <td width="34%" valign="bottom" style="padding:10px 5px 5px 5px;">
@@ -583,11 +614,11 @@ body {
               ลงชื่อ : <input type="text" class="box_data1" style="width:122px;" value="" /> ผู้อนุมัติให้ยืม
             </div>
             <div style="margin-bottom:4px; padding-left:26px; white-space:nowrap;">
-              (<input type="text" class="box_data1" style="width:136px; text-align:center;" value="" />)
+              (<input type="text" id="d_name_sign3" class="box_data1" style="width:140px; text-align:center;" value="" oninput="$('f_approver_name').value = this.value;" />)
             </div>
-            <div style="white-space:nowrap;">
-              ตำแหน่ง : <input type="text" class="box_data1" style="width:98px;" value="" />
-              วันที่ : <input type="text" class="box_data1" style="width:42px;" value="" />
+            <div class="sig-row">
+              <span>ตำแหน่ง :</span><div id="d_pos_sign3" class="pos-box" contenteditable="true" spellcheck="false" oninput="$('f_approver_pos').value = this.textContent;"></div>
+              <span>วันที่ :</span><input type="text" class="box_data1" style="width:30px;" value="" />
             </div>
           </td>
         </tr>
@@ -791,6 +822,8 @@ body {
    ============================================================ */
 var DEFAULTS13 = {
   dept: 'กฝภ.1', reason: 'ค่าดำเนินการฝึกอบรม',
+  bossName: 'นายเจนณรงค์ ถานา', bossPos: 'หัวหน้างานฝึกอบรมภูมิภาค',
+  approverName: 'นายคมกฤช รัตนธรรม', approverPos: 'ผู้อำนวยการกองฝึกอบรมภูมิภาค 1',
   acct: '6212001', cost: '100024', budget: '1F.6212001.100024'
 };
 var COURSE13 = { course: '', batch: '', no: '' };
@@ -930,6 +963,14 @@ function sync() {
   setVal('d_other_reason', $('f_other_reason').value);
   setVal('d_course_no', $('f_no').value);
 
+  // ช่องลงชื่อ 3 กล่อง
+  setVal('d_name_sign1', $('f_name').value);
+  setText('d_pos_sign1', $('f_pos').value);
+  setVal('d_name_sign2', $('f_boss_name').value);
+  setText('d_pos_sign2', $('f_boss_pos').value);
+  setVal('d_name_sign3', $('f_approver_name').value);
+  setText('d_pos_sign3', $('f_approver_pos').value);
+
   setText('d_acct', $('f_acct').value);
   setText('d_cost', $('f_cost').value);
   setText('d_budget', $('f_budget').value);
@@ -1008,7 +1049,7 @@ function getProfileClient13() {
 }
 
 async function autofillBorrower13() {
-  var empEl = $('f_empid'), nameEl = $('f_name');
+  var empEl = $('f_empid'), nameEl = $('f_name'), posEl = $('f_pos');
   try {
     var cu = JSON.parse(sessionStorage.getItem('currentUser') || 'null');
     if (cu) {
@@ -1023,10 +1064,11 @@ async function autofillBorrower13() {
   try {
     var u = (await client.auth.getUser()).data.user;
     if (!u) return;
-    var r = await client.from('profiles').select('full_name, emp_id').eq('id', u.id).single();
+    var r = await client.from('profiles').select('full_name, emp_id, position').eq('id', u.id).single();
     if (r.error || !r.data) return;
     if (r.data.emp_id) empEl.value = onlyDigits(r.data.emp_id) || empEl.value;
     if (r.data.full_name && !nameEl.value.trim()) nameEl.value = r.data.full_name;
+    if (r.data.position && !posEl.value.trim()) posEl.value = r.data.position;
     sync();
   } catch (e) {
     console.warn('[13] autofillBorrower13 error:', e);
@@ -1039,6 +1081,10 @@ document.addEventListener('DOMContentLoaded', function () {
   setVal('f_acct', DEFAULTS13.acct);
   setVal('f_cost', DEFAULTS13.cost);
   setVal('f_budget', DEFAULTS13.budget);
+  setVal('f_boss_name', DEFAULTS13.bossName);
+  setVal('f_boss_pos', DEFAULTS13.bossPos);
+  setVal('f_approver_name', DEFAULTS13.approverName);
+  setVal('f_approver_pos', DEFAULTS13.approverPos);
   sync();
 
   var cd = null;
