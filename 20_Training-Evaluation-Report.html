@@ -129,12 +129,6 @@ body{padding-left:360px}body.nc{padding-left:0}
 .btn-print-hdr{padding:6px 16px;background:#e8a020;color:#0f2744;border:none;border-radius:6px;font:600 12px 'Prompt',sans-serif;cursor:pointer}
 .btn-save-pdf{background:#1a7a4a;color:#fff;border:none;border-radius:6px;padding:7px 20px;cursor:pointer;font:700 13px 'Prompt',sans-serif}
 .btn-save-pdf:disabled{opacity:.6;cursor:wait}
-#status{max-width:210mm;margin:0 auto;padding:0 14px 8px;font:400 12px/1.5 'Prompt',sans-serif}
-#status .st{padding:3px 10px;border-radius:5px;margin-top:3px}
-#status .st.ok{background:rgba(26,122,74,.25);color:#c8f5dc}
-#status .st.warn{background:rgba(232,160,32,.25);color:#ffe3a6}
-#status .st.err{background:rgba(192,54,79,.35);color:#ffd2da}
-#status select{font:400 12px 'Prompt',sans-serif;padding:2px 6px;max-width:100%}
 #ed{position:fixed;left:0;top:0;bottom:0;width:350px;overflow:auto;background:#f6f7f9;border-right:1px solid #bbb;padding:10px;font:400 13px/1.4 'Prompt',sans-serif;z-index:210}
 body.nc #ed{display:none}
 #tg{position:fixed;left:6px;bottom:6px;z-index:211;font:400 12px 'Prompt',sans-serif;padding:4px 10px;cursor:pointer}
@@ -151,6 +145,11 @@ body.nc #ed{display:none}
 #ed .rw .w{grid-column:1/-1}
 #ed .hint{font-size:11px;color:#777;margin-top:4px}
 #ed .raw{background:#fffbea;border:1px solid #eadf9c;border-radius:4px;padding:4px 6px;font-size:12px;max-height:160px;overflow:auto}
+#ed .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#bbb;vertical-align:middle}
+#ed .dot.ok{background:#1a7a4a}#ed .dot.warn{background:#e8a020}#ed .dot.err{background:#c0364f}
+#ed .m{font-size:11.5px;line-height:1.45;padding:3px 7px;border-radius:4px;margin:3px 0}
+#ed .m.ok{background:#e3f6ea;color:#17613a}#ed .m.warn{background:#fff3d6;color:#7a5200}#ed .m.err{background:#fde3e8;color:#9c1f3a}
+#ed #gst{margin-bottom:8px}#ed #gst select{font:400 12px 'Prompt',sans-serif;max-width:100%;margin-top:3px}
 #ed .need input{border-color:#c0364f;background:#fff4f4}
 @media print{#ed,#tg,.site-header{display:none!important}body{padding:0}}
 </style>
@@ -168,7 +167,6 @@ body.nc #ed{display:none}
       <button class="btn-save-pdf" data-permission="write" onclick="savePdf20(this)">💾 บันทึก PDF</button>
     </div>
   </div>
-  <div id="status"></div>
 </header>
 
 <div id="pages"></div>
@@ -320,7 +318,7 @@ function buildD(ctx){
   D.course=course.course?('"'+course.course+'"'+(course.batch?(' รุ่นที่ '+course.batch):'')):'';
   /* จำนวนผู้เข้าอบรม */
   let en=parseInt(ctx.a07&&ctx.a07.trainees_actual,10); if(isNaN(en)) en=0;
-  if(en<=0){ const pn=(ctx.parts||[]).length; if(pn>0){ en=pn; notes.push({t:'warn',m:'ยังไม่มีจำนวนผู้เข้าอบรมจริงจากไฟล์ 07 — ใช้จำนวนรายชื่อในรอบสอบ ('+pn+' คน) แทน'}); } }
+  if(en<=0){ const pn=(ctx.parts||[]).length; if(pn>0){ en=pn; notes.push({s:'gen',t:'warn',m:'ยังไม่มีจำนวนผู้เข้าอบรมจริงจากไฟล์ 07 — ใช้จำนวนรายชื่อในรอบสอบ ('+pn+' คน) แทน'}); } }
   D.people=en?String(en):''; D.hours=course.hours?String(course.hours):'';
   /* ประเมิน: ภาพรวม */
   const oItem=items.find(i=>i.kind==='overall'), rsO=oItem?resps.filter(r=>r.item_id===oItem.id):[];
@@ -334,9 +332,9 @@ function buildD(ctx){
   const spkItems=items.filter(i=>i.kind!=='overall').slice().sort((a,b)=>(a.position||0)-(b.position||0));
   D.r12=[]; const r12as=[];
   spkItems.forEach(it=>{
-    const rs=resps.filter(r=>r.item_id===it.id); if(!rs.length){ notes.push({t:'warn',m:'รายการประเมิน "'+it.title+'" ยังไม่มีผู้ตอบ — ไม่นำมาแสดง'}); return; }
+    const rs=resps.filter(r=>r.item_id===it.id); if(!rs.length){ notes.push({s:'r12',t:'warn',m:'รายการประเมิน "'+it.title+'" ยังไม่มีผู้ตอบ — ไม่นำมาแสดง'}); return; }
     const sc=scoreRow(mean(validVals(rs,SPK_KEYS))), tt=splitTitle(it.title);
-    if(!tt.split) notes.push({t:'warn',m:'ชื่อรายการ "'+it.title+'" ไม่มีเครื่องหมาย | — ควรตั้งเป็น "หัวข้อ | วิทยากร" เพื่อให้แยก 2 บรรทัดได้'});
+    if(!tt.split) notes.push({s:'r12',t:'warn',m:'ชื่อรายการ "'+it.title+'" ไม่มีเครื่องหมาย | — ควรตั้งเป็น "หัวข้อ | วิทยากร" เพื่อให้แยก 2 บรรทัดได้'});
     D.r12.push({t:'หัวข้อ: '+tt.topic,s:tt.speaker?('วิทยากร: '+tt.speaker):'',avg:sc.avg,pct:sc.pct,lvl:sc.lvl});
     if(isFinite(sc.a)) r12as.push(sc.a);
   });
@@ -352,8 +350,8 @@ function buildD(ctx){
   D.fb=[[],[],[],[]]; D.sug=SUG_LABELS.map(l=>[l,'']);
   /* งบประมาณ */
   D.budget=budgetGroups(ctx.budget,ctx.a07);
-  if(!ctx.a07) notes.push({t:'warn',m:'ยังไม่มีข้อมูลใช้จริง (ยังไม่ได้บันทึกไฟล์ 07) — คอลัมน์ใช้จริงหน้า 4 ว่าง'});
-  if(!ctx.budget) notes.push({t:'warn',m:'ยังไม่มีข้อมูลงบประมาณอนุมัติ (ไฟล์ 05)'});
+  if(!ctx.a07) notes.push({s:'bud',t:'warn',m:'ยังไม่มีข้อมูลใช้จริง (ยังไม่ได้บันทึกไฟล์ 07) — คอลัมน์ใช้จริงหน้า 4 ว่าง'});
+  if(!ctx.budget) notes.push({s:'bud',t:'warn',m:'ยังไม่มีข้อมูลงบประมาณอนุมัติ (ไฟล์ 05)'});
   return {D,notes,raw,nOverall:rsO.length,hasOverall:!!oItem,nSpeaker:D.r12.length,exam:ex};
 }
 /*CALC-END*/
@@ -364,7 +362,7 @@ function buildD(ctx){
      ============================================================ -->
 <script>
 const LOGO='https://res.cloudinary.com/daytjjgll/image/upload/v1789616480/cd5ix1msmwzocl6nwbse.png';
-let D=null,RAW=null,STATUS=[],OVF=[];
+let D=null,RAW=null,STATUS=[],OVF=[],LAST={nOverall:0,nSpeaker:0,hasOverall:false,exam:{nPre:0,nPost:0,passN:0}};
 const CTX={no:'',course:null,budget:null,a07:null,sessions:[],attempts:[],sesId:'',parts:[],items:[],resps:[],dateText:'',year:''};
 
 const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -432,21 +430,72 @@ function checkOverflow(){
     const ft=pg.querySelector('.foot'), pr=pg.getBoundingClientRect();
     const limit=ft?ft.getBoundingClientRect().top:pr.bottom; let bottom=pr.top;
     Array.from(pg.children).forEach(c=>{ if(c.classList.contains('foot')||c.classList.contains('top')) return; bottom=Math.max(bottom,c.getBoundingClientRect().bottom); });
-    if(bottom>limit-2) OVF.push({t:'err',m:'หน้า '+(i+1)+': เนื้อหาล้นเหนือพื้นที่ท้ายหน้าประมาณ '+Math.max(1,Math.round((bottom-limit)/mm))+' มม. — ตัดข้อความหรือลดรายการ'});
+    if(bottom>limit-2) OVF.push({pg:i+1,t:'err',m:'หน้า '+(i+1)+': เนื้อหาล้นเหนือพื้นที่ท้ายหน้าประมาณ '+Math.max(1,Math.round((bottom-limit)/mm))+' มม. — ตัดข้อความหรือลดรายการ'});
   });
   renderStatus();
 }
 function draw(){document.getElementById('pages').innerHTML=pages();fit();checkOverflow()}
 
-/* ---- สถานะ ---- */
+/* ---- สถานะ (แสดงในแผงข้อมูลด้านซ้าย: จุดสีหน้าหัวข้อ + ข้อความในแต่ละส่วน) ---- */
+const OVF_SEC={1:'r12',2:'fb',3:'sug',4:'bud'};
+const filled=v=>String(v==null?'':v).trim()!=='';
+function sectionChecks(){
+  const o={gen:[],r11:[],r12:[],c13:[],s2:[],fb:[],sug:[],bud:[]};
+  if(!D) return o;
+  const np=CTX.parts.length, has=!!CTX.sesId, ex=LAST.exam||{nPre:0,nPost:0,passN:0};
+  const NS=n=>n+'/'+np;
+  /* ข้อมูลทั่วไป */
+  const need=[['course','ชื่อหลักสูตร'],['code','เลขที่รุ่น'],['year','ประจำปี'],['date','วันที่ฝึกอบรม'],['place','สถานที่'],['people','จำนวนผู้เข้าอบรม'],['hours','จำนวนชั่วโมง (ต้องกรอกเอง)']];
+  const miss=need.filter(n=>n[0]==='hours'?!(N(D.hours)>0):!filled(D[n[0]]));
+  o.gen.push(miss.length?{t:miss.some(n=>n[0]!=='hours')?'err':'warn',m:'ยังไม่มี: '+miss.map(n=>n[1]).join(', ')}:{t:'ok',m:'ครบทั้ง '+need.length+' รายการ'});
+  /* 1.1 / 1.2 / 1.3 / 2.x */
+  const noSes={t:'warn',m:'ไม่พบรอบสอบของหลักสูตรนี้ในระบบ จึงไม่มีแบบประเมิน/คะแนนสอบ'};
+  if(!has){ o.r11.push(noSes); o.r12.push(noSes); o.c13.push(noSes); o.s2.push(noSes); }
+  else{
+    if(!LAST.hasOverall) o.r11.push({t:'warn',m:'ยังไม่มีแบบประเมินภาพรวมโครงการ'});
+    else o.r11.push({t:(LAST.nOverall&&LAST.nOverall>=np)?'ok':'warn',m:'ตอบแบบประเมินภาพรวมแล้ว '+NS(LAST.nOverall)+' คน'});
+    const nItems=CTX.items.filter(i=>i.kind!=='overall').length;
+    if(!nItems) o.r12.push({t:'warn',m:'ยังไม่มีรายการประเมินวิทยากร/วิชา'});
+    else o.r12.push({t:LAST.nSpeaker===nItems?'ok':'warn',m:'มีผู้ตอบ '+LAST.nSpeaker+'/'+nItems+' รายการ'});
+    if(!filled(D.c13.en)) o.c13.push({t:'warn',m:'ยังไม่มีจำนวนผู้เข้าอบรม'});
+    else if(!ex.nPost) o.c13.push({t:'warn',m:'ยังไม่มีผู้ทำ Post-test — ช่องผู้ผ่านว่าง'});
+    else o.c13.push({t:'ok',m:'ผู้เข้า '+D.c13.en+' · ผ่าน '+D.c13.ps+(D.c13.pct?' ('+D.c13.pct+'%)':'')});
+    o.s2.push((filled(D.s21.pre)&&filled(D.s21.post))?{t:'ok',m:'2.1 มีคะแนนก่อน–หลัง (จากแบบประเมินภาพรวมข้อ 1.1/1.2)'}:{t:'warn',m:'2.1 ยังไม่มีคะแนนก่อน–หลัง (มาจากแบบประเมินภาพรวมข้อ 1.1/1.2)'});
+    o.s2.push((ex.nPre&&ex.nPost&&ex.nPre>=np&&ex.nPost>=np)?{t:'ok',m:'2.2 ผลสอบ Pre '+NS(ex.nPre)+' · Post '+NS(ex.nPost)}:{t:'warn',m:'2.2 ผลสอบ Pre '+NS(ex.nPre)+' · Post '+NS(ex.nPost)+(ex.nPre&&ex.nPost?' — ยังไม่ครบ':' — ยังไม่มีข้อมูล')});
+  }
+  /* ความคิดเห็น / ข้อเสนอแนะ (กรอกเอง) */
+  const fbN=D.fb.filter(a=>a.length).length, rawN=RAW?['6.1','6.2','6.3','6.4'].reduce((n,k)=>n+(RAW[k]||[]).length,0):0;
+  o.fb.push({t:fbN===4?'ok':'warn',m:'ใส่แล้ว '+fbN+'/4 กล่อง'+(fbN<4&&rawN?' · มีคำตอบดิบรอเลือก '+rawN+' ข้อ':'')});
+  const sgN=D.sug.filter(r=>filled(r[1])).length;
+  o.sug.push({t:sgN===D.sug.length?'ok':'warn',m:'กรอกแล้ว '+sgN+'/'+D.sug.length+' หัวข้อ'});
+  /* งบประมาณ */
+  const nb=D.budget.reduce((n,g)=>n+g.items.length,0);
+  o.bud.push(nb?{t:'ok',m:'ดึงรายการค่าใช้จ่ายมาแล้ว '+nb+' รายการ'}:{t:'warn',m:'ยังไม่มีรายการค่าใช้จ่าย'});
+  /* ข้อความอื่น ๆ ที่ผูกกับส่วนนั้น (จาก buildD และการตรวจล้นหน้า) */
+  STATUS.forEach(x=>{ if(x.s&&o[x.s]) o[x.s].push(x); });
+  OVF.forEach(x=>{ const k=OVF_SEC[x.pg]; if(k) o[k].push(x); });
+  return o;
+}
+const worst=a=>a.some(x=>x.t==='err')?'err':a.some(x=>x.t==='warn')?'warn':'ok';
+const mHtml=a=>a.map(x=>`<div class="m ${x.t}">${E(x.m)}</div>`).join('');
 function renderStatus(){
-  const all=STATUS.concat(OVF);
-  let h=all.map(s=>`<div class="st ${s.t}">${E(s.m)}</div>`).join('');
+  const panel=document.getElementById('ed'); if(!panel) return;
+  const o=sectionChecks(); let nOk=0, nAll=0;
+  Object.keys(o).forEach(k=>{
+    nAll++; const lv=worst(o[k]); if(lv==='ok') nOk++;
+    const d=panel.querySelector('.dot[data-sec="'+k+'"]'), b=panel.querySelector('.sst[data-sec="'+k+'"]');
+    if(d) d.className='dot '+lv; if(b) b.innerHTML=mHtml(o[k]);
+  });
+  /* กล่องสถานะรวมด้านบน: ข้อความทั่วไป + สรุป + เลือกรอบสอบ */
+  const g=STATUS.filter(x=>!x.s).slice();
+  if(CTX.course) g.push({t:nOk===nAll?'ok':'warn',m:'ข้อมูลครบ '+nOk+'/'+nAll+' ส่วน · จุดสีหน้าหัวข้อ: เขียว=ครบ เหลือง=ไม่ครบ แดง=ขาดข้อมูลสำคัญ'});
+  OVF.forEach(x=>{ if(!OVF_SEC[x.pg]) g.push(x); });
+  let h=mHtml(g);
   if(CTX.sessions.length>1){
-    h+=`<div class="st warn">พบแบบทดสอบ ${CTX.sessions.length} รอบของหลักสูตรนี้ — เลือกรอบ: <select onchange="switchSession(this.value)">`+
+    h+=`<div class="m warn">พบแบบทดสอบ ${CTX.sessions.length} รอบของหลักสูตรนี้ — เลือกรอบ:<br><select onchange="switchSession(this.value)">`+
        CTX.sessions.map(s=>`<option value="${A_(s.id)}" ${s.id===CTX.sesId?'selected':''}>${E(s.title)}${s.batch?' · รุ่น '+E(s.batch):''} · ${E(String(s.created_at||'').slice(0,10))}</option>`).join('')+`</select></div>`;
   }
-  const el=document.getElementById('status'); if(el) el.innerHTML=h;
+  const el=document.getElementById('gst'); if(el) el.innerHTML=h;
 }
 
 /* ---- เก็บเฉพาะช่องที่กรอกเอง (ชั่วโมง/ความคิดเห็น/ข้อเสนอแนะ) ต่อหลักสูตร ---- */
@@ -465,7 +514,7 @@ const gp=(p)=>p.split('.').reduce((o,k)=>o[k],D);
 function sp(p,v){const k=p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],D)[l]=v}
 const F=(p,lb,t,need)=>{const v=gp(p);return `<label>${lb}</label>`+(t?`<textarea rows="${t==='l'?6:3}" data-p="${p}"${t==='l'?' data-l="1"':''}>${E(t==='l'?v.join('\n'):v)}</textarea>`:`<div class="${need&&!String(v).trim()?'need':''}"><input data-p="${p}" value="${A_(v)}"></div>`)};
 const RW=(p,keys,hd,wide,del)=>`<div class="rw">${keys.map((k,i)=>`<input class="${i<wide?'w':''}" data-p="${p}.${k}" value="${A_(gp(p+'.'+k))}" placeholder="${hd[i]}" title="${hd[i]}">`).join('')}${del?`<button class="w" data-del="${del}">ลบแถวนี้</button>`:''}</div>`;
-const DT=(t,b)=>`<details><summary>${t}</summary>${b}</details>`;
+const DT=(t,b,k)=>`<details><summary>${k?`<span class="dot" data-sec="${k}"></span>`:''}${t}</summary>${k?`<div class="sst" data-sec="${k}"></div>`:''}${b}</details>`;
 function rawBlock(){
   if(!RAW) return '';
   return DT('คำตอบดิบจากแบบประเมินข้อ 6.1–6.5 (ไม่แสดงชื่อ) — ช่วยสรุป',
@@ -474,20 +523,18 @@ function rawBlock(){
 }
 function buildEd(){
 const e=document.getElementById('ed');
-e.innerHTML=`<h2>ข้อมูลรายงาน (แก้แล้วหน้ารายงานเปลี่ยนทันที)</h2>
-<div class="bar"><button class="p" onclick="print()">พิมพ์ / PDF</button><button onclick="dl()">บันทึกไฟล์ข้อมูล</button><button onclick="document.getElementById('lf').click()">โหลดไฟล์ข้อมูล</button><button onclick="reloadFromSystem()">รีเฟรชจากระบบ</button><input type="file" id="lf" accept=".json" hidden></div>
-<div class="hint" style="margin-bottom:6px">ตัวเลขดึงสดจากระบบทุกครั้งที่เปิดหน้า · ช่องที่แก้ในแผงนี้อยู่เฉพาะหน้าจนกว่าจะรีเฟรช ยกเว้น ชั่วโมง / ความคิดเห็น / ข้อเสนอแนะ ที่จำไว้ในเครื่องนี้ต่อหลักสูตร</div>
-`+DT('ข้อมูลทั่วไป',F('hdr','ข้อความมุมขวาบนทุกหน้า')+F('year','ประจำปี')+F('code','เลขที่รุ่นหลักสูตร')+F('course','ชื่อหลักสูตร','t')+F('date','วันที่ฝึกอบรม')+F('place','สถานที่ฝึกอบรม')+F('people','จำนวนผู้เข้ารับการฝึกอบรม (คน)')+F('hours','จำนวนชั่วโมงอบรม (ต้องกรอกเอง)',null,true))
-+DT('ระดับ 1 : ตารางที่ 1.1',F('l1title','หัวข้อระดับ 1')+F('l1crit','เกณฑ์การประเมิน','t')+D.r11.map((r,i)=>RW('r11.'+i,[0,1,2,3],['รายการ','คะแนนเฉลี่ย','ร้อยละ','ระดับ'],1)).join('')+'<label>กล่องสรุปภาพรวม</label>'+RW('sum11',['lvl','avg','pct'],['ระดับ','คะแนนเฉลี่ย','ร้อยละ'],0))
-+DT('ตาราง 1.2 หัวข้อวิชา/วิทยากร',D.r12.map((r,i)=>RW('r12.'+i,['t','s','avg','pct','lvl'],['หัวข้อ','วิทยากร','คะแนนเฉลี่ย','ร้อยละ','ระดับ'],2,'r12|'+i)).join('')+`<button data-add="r12" data-tpl="${A_(JSON.stringify({t:'หัวข้อ: ',s:'วิทยากร: ',avg:'',pct:'',lvl:'ดีมาก'}))}">+ เพิ่มหัวข้อ</button><label>แถวเฉลี่ย</label>`+RW('avg12',['avg','pct','lvl'],['คะแนนเฉลี่ย','ร้อยละ','ระดับ'],0))
-+DT('1.3 การเข้าร่วมหลักสูตร',RW('c13',['en','ps','pct'],['ผู้เข้าฝึกอบรม','ผู้ผ่าน','ร้อยละ'],0)+F('l13crit','เกณฑ์การประเมิน','t'))
-+DT('ระดับ 2 : การเรียนรู้',F('l2title','หัวข้อระดับ 2')+F('l2crit','เกณฑ์การประเมิน','t')+'<label>2.1 ความคิดเห็นก่อน–หลัง (เต็ม 5)</label>'+RW('s21',['pre','post','preLvl','postLvl','prePct','postPct','gain'],['คะแนนก่อน','คะแนนหลัง','ระดับก่อน','ระดับหลัง','% ก่อน','% หลัง','% ที่เพิ่ม'],0)+'<label>2.2 ผลทดสอบ Pre/Post</label>'+RW('s22',['pre','post','full','preLvl','postLvl','prePct','postPct','gain'],['คะแนนก่อน','คะแนนหลัง','คะแนนเต็ม','ระดับก่อน','ระดับหลัง','% ก่อน','% หลัง','% ที่เพิ่ม'],0)+'<div class="hint">แท่งกราฟคำนวณจากคะแนนที่กรอกอัตโนมัติ</div>')
+e.innerHTML=`<h2>ข้อมูลรายงาน</h2>
+<div id="gst"></div>
+<div class="hint" style="margin-bottom:6px">แก้ช่องใดแล้วหน้ารายงานเปลี่ยนทันที · ชั่วโมง / ความคิดเห็น / ข้อเสนอแนะ จำไว้ในเครื่องนี้ต่อหลักสูตร (ช่องอื่นดึงสดจากระบบทุกครั้งที่เปิดหน้า)</div>
+`+DT('ข้อมูลทั่วไป',F('hdr','ข้อความมุมขวาบนทุกหน้า')+F('year','ประจำปี')+F('code','เลขที่รุ่นหลักสูตร')+F('course','ชื่อหลักสูตร','t')+F('date','วันที่ฝึกอบรม')+F('place','สถานที่ฝึกอบรม')+F('people','จำนวนผู้เข้ารับการฝึกอบรม (คน)')+F('hours','จำนวนชั่วโมงอบรม (ต้องกรอกเอง)',null,true),'gen')
++DT('ระดับ 1 : ตารางที่ 1.1',F('l1title','หัวข้อระดับ 1')+F('l1crit','เกณฑ์การประเมิน','t')+D.r11.map((r,i)=>RW('r11.'+i,[0,1,2,3],['รายการ','คะแนนเฉลี่ย','ร้อยละ','ระดับ'],1)).join('')+'<label>กล่องสรุปภาพรวม</label>'+RW('sum11',['lvl','avg','pct'],['ระดับ','คะแนนเฉลี่ย','ร้อยละ'],0),'r11')
++DT('ตาราง 1.2 หัวข้อวิชา/วิทยากร',D.r12.map((r,i)=>RW('r12.'+i,['t','s','avg','pct','lvl'],['หัวข้อ','วิทยากร','คะแนนเฉลี่ย','ร้อยละ','ระดับ'],2,'r12|'+i)).join('')+`<button data-add="r12" data-tpl="${A_(JSON.stringify({t:'หัวข้อ: ',s:'วิทยากร: ',avg:'',pct:'',lvl:'ดีมาก'}))}">+ เพิ่มหัวข้อ</button><label>แถวเฉลี่ย</label>`+RW('avg12',['avg','pct','lvl'],['คะแนนเฉลี่ย','ร้อยละ','ระดับ'],0),'r12')
++DT('1.3 การเข้าร่วมหลักสูตร',RW('c13',['en','ps','pct'],['ผู้เข้าฝึกอบรม','ผู้ผ่าน','ร้อยละ'],0)+F('l13crit','เกณฑ์การประเมิน','t'),'c13')
++DT('ระดับ 2 : การเรียนรู้',F('l2title','หัวข้อระดับ 2')+F('l2crit','เกณฑ์การประเมิน','t')+'<label>2.1 ความคิดเห็นก่อน–หลัง (เต็ม 5)</label>'+RW('s21',['pre','post','preLvl','postLvl','prePct','postPct','gain'],['คะแนนก่อน','คะแนนหลัง','ระดับก่อน','ระดับหลัง','% ก่อน','% หลัง','% ที่เพิ่ม'],0)+'<label>2.2 ผลทดสอบ Pre/Post</label>'+RW('s22',['pre','post','full','preLvl','postLvl','prePct','postPct','gain'],['คะแนนก่อน','คะแนนหลัง','คะแนนเต็ม','ระดับก่อน','ระดับหลัง','% ก่อน','% หลัง','% ที่เพิ่ม'],0)+'<div class="hint">แท่งกราฟคำนวณจากคะแนนที่กรอกอัตโนมัติ</div>','s2')
 +rawBlock()
-+DT('ความคิดเห็นผู้เข้าอบรม (1 บรรทัด = 1 ข้อ)',[0,1,2,3].map(i=>F('fbT.'+i,'หัวข้อกล่อง')+F('fb.'+i,'รายการ','l')).join(''))
-+DT('ข้อเสนอแนะจากผู้จัดการฝึกอบรม',F('sugT','หัวข้อ')+D.sug.map((r,i)=>RW('sug.'+i,[0],['หัวข้อแถว'],1)+`<textarea rows="4" data-p="sug.${i}.1">${E(r[1])}</textarea>`).join(''))
-+DT('สรุปค่าใช้จ่าย',F('budT','หัวข้อ')+D.budget.map((g,gi)=>`<label>หมวดที่ ${gi+1}</label><input data-p="budget.${gi}.name" value="${A_(g.name)}">`+g.items.map((it,ii)=>RW(`budget.${gi}.items.${ii}`,[0,1,2],['รายการ','อนุมัติ','ใช้จริง'],1,`budget.${gi}.items|${ii}`)).join('')+`<button data-add="budget.${gi}.items" data-tpl='["","0","0"]'>+ เพิ่มรายการ</button> <button data-del="budget|${gi}">ลบหมวด</button>`).join('<hr>')+`<hr><button data-add="budget" data-tpl='{"name":"หมวด ...","items":[]}'>+ เพิ่มหมวด</button><div class="hint">ลำดับ ยอดรวม และค่าเฉลี่ยคำนวณให้อัตโนมัติ · แถวที่ทั้งอนุมัติและใช้จริงเป็น 0 ไม่แสดง</div>`);
-document.getElementById('lf').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);saveManual();buildEd();draw()}catch(x){alert('ไฟล์ไม่ถูกต้อง')}};r.readAsText(f)}}
-function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='training_report_data_'+(CTX.no||'')+'.json';a.click()}
++DT('ความคิดเห็นผู้เข้าอบรม (1 บรรทัด = 1 ข้อ)',[0,1,2,3].map(i=>F('fbT.'+i,'หัวข้อกล่อง')+F('fb.'+i,'รายการ','l')).join(''),'fb')
++DT('ข้อเสนอแนะจากผู้จัดการฝึกอบรม',F('sugT','หัวข้อ')+D.sug.map((r,i)=>RW('sug.'+i,[0],['หัวข้อแถว'],1)+`<textarea rows="4" data-p="sug.${i}.1">${E(r[1])}</textarea>`).join(''),'sug')
++DT('สรุปค่าใช้จ่าย',F('budT','หัวข้อ')+D.budget.map((g,gi)=>`<label>หมวดที่ ${gi+1}</label><input data-p="budget.${gi}.name" value="${A_(g.name)}">`+g.items.map((it,ii)=>RW(`budget.${gi}.items.${ii}`,[0,1,2],['รายการ','อนุมัติ','ใช้จริง'],1,`budget.${gi}.items|${ii}`)).join('')+`<button data-add="budget.${gi}.items" data-tpl='["","0","0"]'>+ เพิ่มรายการ</button> <button data-del="budget|${gi}">ลบหมวด</button>`).join('<hr>')+`<hr><button data-add="budget" data-tpl='{"name":"หมวด ...","items":[]}'>+ เพิ่มหมวด</button><div class="hint">ลำดับ ยอดรวม และค่าเฉลี่ยคำนวณให้อัตโนมัติ · แถวที่ทั้งอนุมัติและใช้จริงเป็น 0 ไม่แสดง</div>`,'bud');}
 const ed=document.getElementById('ed');
 const isManualPath=p=>p==='hours'||p.indexOf('fb.')===0||p.indexOf('sug.')===0;
 ed.addEventListener('input',e=>{const t=e.target,p=t.dataset&&t.dataset.p;if(!p)return;sp(p,t.dataset.l?t.value.split('\n').map(x=>x.trim()).filter(Boolean):t.value);if(isManualPath(p))saveManual();draw()});
@@ -527,17 +574,11 @@ function rebuild(){
   const ctx={course:CTX.course,budget:CTX.budget,a07:CTX.a07,no:CTX.no,dateText:CTX.dateText,year:CTX.year,
     attempts:CTX.attempts.filter(a=>a.session_id===CTX.sesId),items:CTX.items,resps:CTX.resps,parts:CTX.parts,hasSession:!!CTX.sesId};
   const r=buildD(ctx); D=r.D; RAW=r.raw;
+  LAST={nOverall:r.nOverall,nSpeaker:r.nSpeaker,hasOverall:r.hasOverall,exam:r.exam};
   const st=[{t:'ok',m:'หลักสูตร '+CTX.no+(CTX.course&&CTX.course.course?' · '+CTX.course.course:'')}];
-  if(!CTX.sessions.length){
-    st.push({t:'warn',m:'ยังไม่มีแบบทดสอบ (Pre/Post) ของหลักสูตรนี้ — ช่องคะแนนสอบ/ผู้ผ่านว่าง'});
-  }else{
-    const s=CTX.sessions.find(x=>x.id===CTX.sesId);
-    st.push({t:'ok',m:'รอบสอบ: '+(s?s.title:'')+' · รายชื่อ '+CTX.parts.length+' คน · Pre '+r.exam.nPre+' · Post '+r.exam.nPost+' (ผ่าน '+r.exam.passN+')'});
-    st.push(r.hasOverall?{t:r.nOverall?'ok':'warn',m:'ประเมินภาพรวมโครงการ: ตอบแล้ว '+r.nOverall+'/'+CTX.parts.length+' · ประเมินวิทยากร/วิชา '+r.nSpeaker+' รายการ'}:{t:'warn',m:'ยังไม่มีแบบประเมินภาพรวมโครงการ — ตาราง 1.1 และ 2.1 ว่าง'});
-  }
+  if(CTX.sessions.length){ const s=CTX.sessions.find(x=>x.id===CTX.sesId); st.push({t:'ok',m:'รอบสอบ: '+(s?s.title:'')+' · รายชื่อ '+CTX.parts.length+' คน'}); }
   STATUS=st.concat(r.notes);
   applyManual();
-  if(!N(D.hours)) STATUS.push({t:'warn',m:'ยังไม่ได้กรอกจำนวนชั่วโมงอบรม (แผงซ้าย → ข้อมูลทั่วไป) — ค่าเฉลี่ยต่อชั่วโมงหน้า 4 แสดง "-"'});
   buildEd(); draw();
 }
 async function loadSessionData(id){
@@ -554,11 +595,9 @@ async function switchSession(id){
   const errs=await loadSessionData(id); hideGsLoader();
   rebuild(); if(errs.length){ STATUS.push({t:'err',m:'โหลดบางส่วนไม่สำเร็จ: '+errs.join(' / ')}); renderStatus(); }
 }
-async function reloadFromSystem(){ await loadAll(true); }
 async function loadAll(){
   D=blankD(); RAW=null; buildEd(); draw();
   if(typeof getCurrentRole==='function'&&getCurrentRole()==='viewer'){
-    document.body.classList.add('nc');
     STATUS=[{t:'err',m:'บัญชีนี้ไม่มีสิทธิ์ดูรายงานประเมินผล (เฉพาะ admin/manager) — ไม่ได้โหลดข้อมูล'}]; renderStatus(); return;
   }
   let cd=null; try{cd=JSON.parse(sessionStorage.getItem('courseData')||'null')}catch(e){}
