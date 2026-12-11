@@ -76,6 +76,8 @@ html,body{margin:0;padding:0;background:#e6e9ee;color:#1e2533;font-family:'Sarab
 /* ── A4 document ── */
 #preview-wrap{overflow-x:auto;padding:0 0 30px}
 #print-all{display:none}
+.a4-sheet[contenteditable]:focus{outline:none}
+#preview-wrap .a4-sheet[contenteditable]{cursor:text}
 .a4-sheet{width:210mm;min-height:296mm;background:#fff;color:#000;margin:0 auto 18px;padding:20mm 17.5mm 20mm 25.4mm;box-shadow:0 6px 24px rgba(15,23,42,.14);
   font-family:"TH SarabunIT๙","TH SarabunPSK","TH Sarabun New",'Sarabun',Tahoma,sans-serif;font-size:16pt;line-height:1.25}
 .doc-title{text-align:center;font-size:22pt;font-weight:bold;margin:0 0 14pt}
@@ -90,7 +92,7 @@ html,body{margin:0;padding:0;background:#e6e9ee;color:#1e2533;font-family:'Sarab
 .doc-table td.desc p,.doc-table td.amt p{margin:0;min-height:1.22em;overflow-wrap:break-word}
 .doc-table td.amt{text-align:center}
 .doc-table .body td{min-height:47mm;height:47mm}
-.doc-table .tot-l{padding:3pt 5pt}
+.doc-table .tot-l{padding:3pt 5pt;text-align:center;font-weight:bold}
 .doc-table .tot-a{text-align:center;font-weight:bold}
 .baht-line{margin-left:38mm;font-weight:bold;margin:6pt 0 30pt 38mm;display:flex;align-items:baseline;flex-wrap:wrap}
 .sig{margin-left:76mm;margin-bottom:28pt}
@@ -158,7 +160,10 @@ html,body{margin:0;padding:0;background:#e6e9ee;color:#1e2533;font-family:'Sarab
 <div class="panel" id="editor" style="display:none"></div>
 
 <!-- ตัวอย่างใบที่เลือก -->
-<div id="preview-wrap"></div>
+<div id="editNotice" class="noprint" style="display:none;gap:10px;align-items:center;background:#fff6e0;border:1px solid #f1d28a;color:#8a5a00;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:13px">
+  ✏️ ใบนี้ถูกแก้ไขที่ตัวเอกสารโดยตรง — การแก้ในฟอร์มด้านบนจะไม่เปลี่ยนตัวเอกสารอีก
+  <button class="btn" onclick="resetDoc()" style="margin-left:auto">↺ รีเซ็ตกลับเป็นค่าจากฟอร์ม</button></div>
+<div id="preview-wrap" title="คลิกที่ตัวเอกสารเพื่อพิมพ์แก้ไขได้โดยตรง"></div>
 
 <!-- ทุกใบ (ใช้พิมพ์/PDF เท่านั้น) -->
 <div id="print-all"></div>
@@ -335,14 +340,14 @@ function sheetHtml(r){
   return `<div class="a4-sheet">
     <div class="doc-title">ใบสำคัญรับเงิน</div>
     <div class="doc-line-at"><span>ที่</span><span class="dotted" style="flex:1;padding-left:14px">${esc(r.at)}</span></div>
-    <div class="doc-line-date"><span>วันที่</span><span class="dotted" style="flex:1;padding-left:10px">${esc(r.docDate)}</span></div>
+    <div class="doc-line-date"><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;วันที่</span><span class="dotted" style="flex:1;padding-left:10px">${esc(r.docDate)}</span></div>
     ${head}
     <div class="stmt">ได้รับเงินจากการประปาส่วนภูมิภาค กระทรวงมหาดไทย ดังรายการต่อไปนี้</div>
     <table class="doc-table"><colgroup><col style="width:86.9%"><col style="width:13.1%"></colgroup>
-      <thead><tr><th><b>รายการ</b></th><th>จำนวนเงิน</th></tr></thead>
+      <thead><tr><th><b>รายการ</b></th><th><b>จำนวนเงิน</b></th></tr></thead>
       <tbody>
         <tr class="body"><td class="desc">${descHtml}</td><td class="amt">${amtHtml}</td></tr>
-        <tr><td class="tot-l">รวมเป็นเงินทั้งสิ้น (บาท)</td><td class="tot-a">${money(total)}.-</td></tr>
+        <tr><td class="tot-l"><b>รวมเป็นเงินทั้งสิ้น (บาท)</b></td><td class="tot-a">${money(total)}.-</td></tr>
       </tbody></table>
     <div class="baht-line"><span>จำนวนเงิน (</span><span class="dotted" style="min-width:78mm;text-align:center;padding:0 14px">เงิน${ThaiBaht(total)}</span><span>)</span></div>
     <div class="sig"><div class="sig-line"><span>(ลงชื่อ)</span><span class="sig-dots">&nbsp;</span><span>&nbsp;ผู้รับเงิน</span></div>
@@ -365,8 +370,12 @@ function renderChips(){
 function renderPreview(){
   const wrap=document.getElementById('preview-wrap');
   const fix=h=>toThai(h);
-  wrap.innerHTML = (SEL>=0&&RECEIPTS[SEL]) ? fix(sheetHtml(RECEIPTS[SEL])) : '';
-  document.getElementById('print-all').innerHTML = RECEIPTS.map(r=>fix(sheetHtml(r))).join('');
+  const cur=(SEL>=0&&RECEIPTS[SEL])?RECEIPTS[SEL]:null;
+  wrap.innerHTML = cur ? ((cur.html?cur.html:fix(sheetHtml(cur)))) : '';
+  const sh=wrap.querySelector('.a4-sheet'); if(sh) sh.setAttribute('contenteditable','true');
+  const nb=document.getElementById('editNotice');
+  if(nb){ nb.style.display=(cur&&cur.html)?'flex':'none'; }
+  document.getElementById('print-all').innerHTML = RECEIPTS.map(r=>r.html?r.html:fix(sheetHtml(r))).join('');
   renderChips();
 }
 function fld(label,key,cls,val,extra){
@@ -453,7 +462,7 @@ function addReceipt(type){RECEIPTS.push(type==='food'?newFood():newLecturer());S
 function dupReceipt(){
   if(SEL<0)return;
   const c=JSON.parse(JSON.stringify(RECEIPTS[SEL]));
-  c.id='r'+Date.now().toString(36);c.payeeName='';c.addrStreet='';c.addrAmphoe='';c.addrProvince='';
+  c.id='r'+Date.now().toString(36);delete c.html;c.payeeName='';c.addrStreet='';c.addrAmphoe='';c.addrProvince='';
   RECEIPTS.push(c);SEL=RECEIPTS.length-1;renderEditor();renderPreview();
 }
 function delReceipt(){
@@ -461,6 +470,22 @@ function delReceipt(){
   if(!confirm('ลบใบสำคัญรับเงินใบที่ '+(SEL+1)+' ใช่หรือไม่?'))return;
   RECEIPTS.splice(SEL,1);SEL=RECEIPTS.length?Math.min(SEL,RECEIPTS.length-1):-1;
   renderEditor();renderPreview();
+}
+/* แก้ไขตัวเอกสารโดยตรง: เก็บ HTML ของใบนั้นไว้ใน r.html (บันทึกไปกับ receiptsJson) */
+let _editTimer=null;
+document.addEventListener('input',e=>{
+  const sh=e.target.closest&&e.target.closest('#preview-wrap .a4-sheet'); if(!sh||SEL<0)return;
+  clearTimeout(_editTimer);
+  _editTimer=setTimeout(()=>{
+    const c=sh.cloneNode(true); c.removeAttribute('contenteditable');
+    RECEIPTS[SEL].html=toThai(c.outerHTML);
+    document.getElementById('editNotice').style.display='flex';
+  },300);
+});
+function resetDoc(){
+  if(SEL<0||!RECEIPTS[SEL].html)return;
+  if(!confirm('ล้างการแก้ไขที่ตัวเอกสาร แล้วสร้างใหม่จากข้อมูลในฟอร์มใช่หรือไม่?'))return;
+  delete RECEIPTS[SEL].html; renderPreview();
 }
 function printAll(){
   if(!RECEIPTS.length){alert('ยังไม่มีใบสำคัญรับเงินให้พิมพ์');return;}
