@@ -91,7 +91,8 @@ html,body{margin:0;padding:0;background:#e6e9ee;color:#1e2533;font-family:'Sarab
 .doc-table th{text-align:center}
 .doc-table td.desc p,.doc-table td.amt p{margin:0;min-height:1.22em;overflow-wrap:break-word}
 .doc-table td.amt{text-align:center}
-.doc-table .body td{min-height:47mm;height:47mm}
+.doc-table tr.item td{border-top:none;border-bottom:none;padding-top:0;padding-bottom:0}
+.doc-table tr.item.fill td{height:12mm}
 .doc-table .tot-l{padding:3pt 5pt;text-align:center;font-weight:bold}
 .doc-table .tot-a{text-align:center;font-weight:bold}
 .baht-line{margin-left:38mm;font-weight:bold;margin:6pt 0 30pt 38mm;display:flex;align-items:baseline;flex-wrap:wrap}
@@ -294,8 +295,8 @@ function totalOf(r){ return r.type==='food'?foodTotal(r):lecturerTotal(r); }
 
 function sheetHtml(r){
   const total=totalOf(r);
-  const desc=[], amt=[];
-  const L=(d,a)=>{desc.push(d);amt.push(a==null?'&nbsp;':a);};
+  const items=[];
+  const L=(d,a)=>{items.push([d,a==null?'&nbsp;':a]);};
   if(r.type==='food'){
     const parts=[];
     if(r.lunch)parts.push('อาหารกลางวัน'); if(r.snack)parts.push('อาหารว่างและเครื่องดื่ม'); if(r.dinner)parts.push('อาหารเย็น');
@@ -324,8 +325,8 @@ function sheetHtml(r){
     L(`รวมจำนวนเวลาที่เป็นวิทยากร จำนวน ${num(r.actualHours)} ชั่วโมง ชั่วโมงละ ${money(r.rate)} บาท`);
     L(`แต่เบิกจ่ายจริง จำนวน ${num(r.payableHours)} ชั่วโมง เป็นเงิน ${money(total)} บาท`);
   }
-  const descHtml=desc.map(x=>`<p>${x}</p>`).join('');
-  const amtHtml=amt.map(x=>`<p>${x}</p>`).join('');
+  const rowsHtml=items.map(([d,a])=>`<tr class="item"><td class="desc"><p>${d}</p></td><td class="amt"><p>${a}</p></td></tr>`).join('')
+    +`<tr class="item fill"><td class="desc">&nbsp;</td><td class="amt">&nbsp;</td></tr>`;
 
   let head;
   if(r.type==='food'){
@@ -346,7 +347,7 @@ function sheetHtml(r){
     <table class="doc-table"><colgroup><col style="width:86.9%"><col style="width:13.1%"></colgroup>
       <thead><tr><th><b>รายการ</b></th><th><b>จำนวนเงิน</b></th></tr></thead>
       <tbody>
-        <tr class="body"><td class="desc">${descHtml}</td><td class="amt">${amtHtml}</td></tr>
+        ${rowsHtml}
         <tr><td class="tot-l"><b>รวมเป็นเงินทั้งสิ้น (บาท)</b></td><td class="tot-a">${money(total)}.-</td></tr>
       </tbody></table>
     <div class="baht-line"><span>จำนวนเงิน (</span><span class="dotted" style="min-width:78mm;text-align:center;padding:0 14px">เงิน${ThaiBaht(total)}</span><span>)</span></div>
