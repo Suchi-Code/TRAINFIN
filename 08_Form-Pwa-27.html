@@ -374,7 +374,7 @@ td { font-size:15px; padding:2px 4px; }
         <tbody>
           <tr>
             <td align="center" valign="top" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;">1</td>
-            <td align="left" id="d_item" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;line-height:23px;"></td>
+            <td align="left" id="d_item" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;line-height:23px;height:69px;"></td>
             <td align="center" valign="top" id="d_acct" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;">6212001</td>
             <td align="center" valign="top" id="d_cost" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;">100024</td>
             <td align="center" valign="top" id="d_budget" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;">1F.6212001.100024</td>
@@ -437,7 +437,7 @@ td { font-size:15px; padding:2px 4px; }
                 ( <span id="d_name_sign1" style="display:inline-block;min-width:180px;text-align:center;border-bottom:1px dotted #333;"></span> )
               </div>
               <div style="margin-bottom:4px;font-size:15px;">
-                ตำแหน่ง : <input type="text" id="d_pos1" style="width:235px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" readonly />
+                ตำแหน่ง : <input type="text" id="d_pos1" class="box_data1" style="width:235px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" readonly />
                 วันที่ : <input type="text" style="width:110px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" />
               </div>
             </div>
@@ -451,7 +451,7 @@ td { font-size:15px; padding:2px 4px; }
                 ( <input type="text" id="d_appr_name" class="box_data1" style="width:230px;text-align:center;border-bottom:1px dotted #333;" value="" readonly /> )
               </div>
               <div style="margin-bottom:4px;font-size:15px;">
-                ตำแหน่ง : <input type="text" id="d_appr_pos" style="width:235px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" readonly />
+                ตำแหน่ง : <input type="text" id="d_appr_pos" class="box_data1" style="width:235px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" readonly />
                 วันที่ : <input type="text" style="width:110px;border:none;border-bottom:1px dotted #000;background:transparent;" value="" />
               </div>
             </div>
@@ -665,6 +665,26 @@ function setStatusEl(statusId, diffId, ok, diff) {
     }
 }
 
+/* ดึงชื่อ + ตำแหน่งผู้กรอกจากโปรไฟล์ผู้ล็อกอิน (ตาราง profiles) — เติมเฉพาะช่องที่ยังว่าง */
+async function autofillRequester08() {
+    try {
+        var CFG = window.APP_CONFIG || {};
+        if (!window.supabase || !window.supabase.createClient) return;
+        var client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+        var res = await client.auth.getUser();
+        var user = res && res.data && res.data.user;
+        if (!user) return;
+        var pr = await client.from('profiles').select('full_name, position, emp_id').eq('id', user.id).single();
+        var p = pr && pr.data;
+        if (!p) return;
+        var setIfEmpty = function (id, v) { var e = document.getElementById(id); if (e && !e.value.trim() && v) e.value = v; };
+        setIfEmpty('f_name', p.full_name);
+        setIfEmpty('f_pos', p.position);
+        setIfEmpty('f_empid', p.emp_id);
+        sync();
+    } catch (e) { console.warn('[08] autofillRequester08:', e); }
+}
+
 function sync() {
     /* ── รวมเงินหักล้าง = korTotal จาก 05 (ไม่คำนวณอัตโนมัติ) ── */
     var total  = getVal('f_total');
@@ -824,6 +844,7 @@ async function autofillUserFrom08(){
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+  autofillRequester08();
   sync(); // แสดงค่าเริ่มต้น (เช่น ผู้อนุมัติ) ทันที แม้โหลดข้อมูลจาก Sheet ไม่สำเร็จ
   // ลำดับความสำคัญ: courseData (sessionStorage — หลักสูตรที่เลือกอยู่) > budgetSlotData (sessionStorage)
   // ⚠️ ห้ามอ่าน localStorage.budgetSlotData — ค่านี้ค้างจากหลักสูตรที่เปิดครั้งก่อน (เคยดึงเลขผิดหลักสูตร)
