@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ใบสำคัญรับเงิน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- ── Shared modules (ต้องเรียงลำดับนี้เสมอ) ── -->
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/auth.js"></script>
+<script src="js/date-th.js"></script>
+<script src="js/gas-api.js"></script>
+<script src="js/permissions.js"></script>
+<script>checkAuth(); lockPageIfReadOnly();
+// ชั่วคราว: เฉพาะ admin — ขั้นต่อไปเปิดให้ manager โดยเพิ่ม 'manager' ในลิสต์นี้
+if (!['admin'].includes(getCurrentRole())) location.replace('01_Main-Reports.html');
+</script>
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#e6e9ee;color:#1e2533;font-family:'Sarabun',sans-serif;font-size:14px}
+
+/* ── site header ── */
+.site-header{background:#0f2744;color:#fff;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.header-inner{max-width:1100px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.header-title{display:flex;align-items:center;gap:12px}
+.header-icon{width:38px;height:38px;background:#e8a020;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.header-text h1{font-size:15px;font-weight:600;margin:0}
+.header-text p{font-size:11px;color:rgba(255,255,255,.55);margin:2px 0 0}
+.btn-back{padding:6px 14px;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.8);background:transparent;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;text-decoration:none}
+.btn-back:hover{background:rgba(255,255,255,.1)}
+.btn-print-hdr{padding:6px 16px;background:#e8a020;color:#0f2744;border:none;border-radius:6px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.btn-print-hdr:hover{background:#f5c842}
+.btn-save-pdf{background:#1a7a4a;color:#fff;border:none;border-radius:6px;padding:7px 20px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
+.btn-save-pdf:hover{background:#22a05e}
+.btn-save-pdf:disabled{opacity:.6;cursor:wait}
+
+/* ── panels ── */
+.panel{max-width:1100px;margin:16px auto;background:#f0f4f8;border:2px solid #1d5fa8;border-radius:12px;padding:16px 22px}
+.panel h3{margin:0 0 12px;font-size:15px;color:#0f2744;border-bottom:1px solid #c0d0e0;padding-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 18px}
+.field{display:flex;flex-direction:column;gap:3px}
+.field.w2{grid-column:span 2}.field.w3{grid-column:span 3}
+.field label{font-size:11px;font-weight:700;color:#4a5568}
+.field input,.field textarea,.field select{padding:6px 10px;border:1.5px solid #c0d0e0;border-radius:6px;font:inherit;font-size:14px;background:#fff;color:#1e2533;width:100%}
+.field input:focus,.field textarea:focus{outline:none;border-color:#1d5fa8}
+.field input[readonly]{background:#eef1f5;color:#5a6a7a}
+.sec-title{font-size:12.5px;font-weight:700;color:#0f2744;margin:14px 0 8px;border-left:3px solid #1d5fa8;padding-left:8px}
+.hint{font-size:11.5px;color:#6b7280;margin-top:3px}
+.status{margin-top:8px;font-size:12px;color:#6b7280}
+
+/* ── receipt list ── */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.btn{border:none;border-radius:7px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.btn-green{background:#ecfdf5;color:#047857;border:1.5px dashed #10b981}
+.btn-green:hover{background:#d1fae5}
+.btn-blue{background:#1d5fa8;color:#fff}.btn-blue:hover{background:#154a8a}
+.btn-red{background:#fdf0f0;color:#b03030;border:1px solid #f3c7cf}.btn-red:hover{background:#fbdde3}
+.btn-gray{background:#fff;color:#374151;border:1.5px solid #d1d5db}.btn-gray:hover{background:#f3f4f6}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#fff;border:1.5px solid #c0d0e0;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;line-height:1.35}
+.chip small{display:block;color:#6b7280;font-size:11px}
+.chip.active{border-color:#1d5fa8;background:#eaf1fb;box-shadow:0 0 0 2px rgba(29,95,168,.15)}
+.empty{color:#6b7280;font-size:13px;padding:6px 0}
+
+/* ── day / session cards ── */
+.card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #e2e8f0;font-weight:700;font-size:13px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px}
+.mini .t{grid-column:1/-1;font-size:12px;font-weight:700;color:#334155}
+.checks{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px}
+.checks label{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;cursor:pointer}
+
+/* ── A4 document ── */
+#preview-wrap{overflow-x:auto;padding:0 0 30px}
+#print-all{display:none}
+.a4-sheet{width:210mm;min-height:296mm;background:#fff;color:#000;margin:0 auto 18px;padding:20mm 17.5mm 20mm 25.4mm;box-shadow:0 6px 24px rgba(15,23,42,.14);
+  font-family:"TH SarabunIT๙","TH SarabunPSK","TH Sarabun New",'Sarabun',Tahoma,sans-serif;font-size:16pt;line-height:1.25}
+.doc-title{text-align:center;font-size:22pt;font-weight:bold;margin:0 0 14pt}
+.doc-line-at{margin-left:114mm;display:flex;align-items:baseline;margin-bottom:2pt}
+.doc-line-date{margin-left:107mm;display:flex;align-items:baseline;margin-bottom:10pt}
+.dotted{border-bottom:1px dotted #000;display:inline-block;padding:0 6px;line-height:1.05}
+.row-flex{display:flex;align-items:baseline;width:100%;margin-bottom:3pt}
+.stmt{margin:2pt 0 10pt}
+.doc-table{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #000;margin-bottom:8pt;font-size:16pt}
+.doc-table th,.doc-table td{border:1px solid #000;padding:2pt 5pt;vertical-align:top;font-weight:normal;line-height:1.22}
+.doc-table th{text-align:center}
+.doc-table td.desc p,.doc-table td.amt p{margin:0;min-height:1.22em;overflow-wrap:break-word}
+.doc-table td.amt{text-align:center}
+.doc-table .body td{min-height:47mm;height:47mm}
+.doc-table .tot-l{padding:3pt 5pt}
+.doc-table .tot-a{text-align:center;font-weight:bold}
+.baht-line{margin-left:38mm;font-weight:bold;margin:6pt 0 30pt 38mm;display:flex;align-items:baseline;flex-wrap:wrap}
+.sig{margin-left:76mm;margin-bottom:28pt}
+.sig-line{display:flex;align-items:baseline;margin-bottom:2pt}
+.sig-dots{border-bottom:1px dotted #000;display:inline-block;width:52mm;height:1em}
+.sig-name{margin-left:11mm;display:flex;align-items:baseline}
+
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff}
+  .site-header,.panel,#preview-wrap,.noprint{display:none!important}
+  #print-all{display:block!important}
+  .a4-sheet{box-shadow:none;margin:0;page-break-after:always;break-after:page}
+  .a4-sheet:last-child{page-break-after:auto;break-after:auto}
+}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.field.w3{grid-column:span 2}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-title">
+      <div class="header-icon">🧾</div>
+      <div class="header-text">
+        <h1>ใบสำคัญรับเงิน (ค่าอาหาร / วิทยากรภายใน)</h1>
+        <p>การประปาส่วนภูมิภาค (กปภ.) · กองฝึกอบรมภูมิภาค 1</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <a class="btn-back" href="01_Main-Reports.html">← ย้อนกลับ</a>
+      <button class="btn-print-hdr" onclick="printAll()">🖨 พิมพ์ทุกใบ</button>
+      <button class="btn-save-pdf" data-permission="write" onclick="savePdf14(this)">💾 บันทึก PDF</button>
+    </div>
+  </div>
+</header>
+
+<!-- ข้อมูลหลักสูตร (อ่านอัตโนมัติ) -->
+<div class="panel">
+  <h3>📝 ข้อมูลหลักสูตร</h3>
+  <div class="grid">
+    <div class="field w3"><label>ชื่อหลักสูตร</label><input type="text" id="f_course" readonly></div>
+    <div class="field"><label>รุ่นที่</label><input type="text" id="f_batch" readonly></div>
+    <div class="field"><label>เลขที่รุ่นหลักสูตร</label><input type="text" id="f_no" readonly></div>
+    <div class="field"><label>วันที่จัดอบรม</label><input type="text" id="f_date" readonly></div>
+    <div class="field w3"><label>สถานที่จัดอบรม</label><input type="text" id="f_location" readonly></div>
+  </div>
+  <div class="status" id="loadStatus"></div>
+</div>
+
+<!-- รายการใบสำคัญรับเงิน -->
+<div class="panel">
+  <h3>🧾 รายการใบสำคัญรับเงิน (1 ใบ = 1 ผู้รับเงิน)</h3>
+  <div class="toolbar">
+    <button class="btn btn-green" data-permission="write" onclick="addReceipt('food')">＋ ใบค่าอาหาร/เครื่องดื่ม</button>
+    <button class="btn btn-green" data-permission="write" onclick="addReceipt('lecturer')">＋ ใบวิทยากรภายใน</button>
+    <button class="btn btn-gray" data-permission="write" onclick="dupReceipt()">⧉ ทำสำเนาใบที่เลือก</button>
+    <button class="btn btn-red" data-permission="write" onclick="delReceipt()">🗑 ลบใบที่เลือก</button>
+    <button class="btn btn-blue" data-permission="write" onclick="saveReceipts14()">💾 บันทึกข้อมูล</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<!-- ฟอร์มแก้ไขใบที่เลือก -->
+<div class="panel" id="editor" style="display:none"></div>
+
+<!-- ตัวอย่างใบที่เลือก -->
+<div id="preview-wrap"></div>
+
+<!-- ทุกใบ (ใช้พิมพ์/PDF เท่านั้น) -->
+<div id="print-all"></div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+let COURSE=null, BUDGET=null, SPK={};
+let RECEIPTS=[], SEL=-1, COURSE_NO='';
+const PAYER_SEED = ['นายคมกฤช รัตนธรรม','นายเจนณรงค์ ถานา','นายปิยังกูร วงศ์ไพบูลย์สุข','นายอภิรุต โกสิตานนท์','น.ส.ปวีณา ใจเรือน'];
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const num = v => { const n=parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(n)?0:n; };
+const money = n => Math.round(num(n)).toLocaleString('en-US');
+function toThai(html){
+  // แปลงเฉพาะข้อความระหว่างแท็ก ไม่แตะ attribute
+  const T=['๐','๑','๒','๓','๔','๕','๖','๗','๘','๙'];
+  return html.replace(/>([^<]*)</g,(m,t)=>'>'+t.replace(/\d/g,d=>T[d])+'<');
+}
+function ThaiBaht(n){
+  n=Math.round(n*100)/100;
+  const tn=['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า','สิบ'];
+  const tu=['','สิบ','ร้อย','พัน','หมื่น','แสน','ล้าน'];
+  const s=String(n).split('.');let baht=s[0],sat=s[1]||'00';if(sat.length===1)sat+='0';
+  function cv(str){
+    if(str==='0'||str==='')return '';
+    let r='';
+    for(let i=0;i<str.length;i++){
+      const d=parseInt(str.charAt(i)),pos=str.length-i-1;
+      if(d===0)continue;
+      if(d===1&&pos===0&&str.length>1)r+='เอ็ด';
+      else if(d===2&&pos===1)r+='ยี่';
+      else if(d===1&&pos===1)r+='';
+      else r+=tn[d];
+      r+=tu[pos];
+    }
+    return r;
+  }
+  let b=cv(baht),st=cv(sat);
+  if(b===''&&st==='')return 'ศูนย์บาทถ้วน';
+  if(b!=='')b+='บาท';
+  st = st===''?'ถ้วน':st+'สตางค์';
+  return b+st;
+}
+function currentUserName(){
+  try{const cu=JSON.parse(sessionStorage.getItem('currentUser')||'null');return (cu&&cu.name&&cu.name!==cu.empId)?cu.name:'';}catch(e){return '';}
+}
+function courseLabel(){
+  const c=(COURSE&&COURSE.course)||document.getElementById('f_course').value||'';
+  const b=(COURSE&&COURSE.batch)||document.getElementById('f_batch').value||'';
+  return `หลักสูตร "${c}"`+(b?` รุ่นที่ ${b}`:'');
+}
+function dateRangeText(){
+  if(COURSE&&COURSE.dateStart) return DateTH.formatRange(COURSE.dateStart,COURSE.dateEnd||'');
+  return document.getElementById('f_date').value||'';
+}
+
+/* ============================================================
+   สร้างใบใหม่ + เติมข้อมูลอัตโนมัติ
+   ============================================================ */
+function courseDayList(n){
+  const ds=COURSE&&DateTH.normalize(COURSE.dateStart);
+  const out=[];
+  for(let i=0;i<n;i++){
+    if(ds){
+      const d=new Date(ds+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+i);
+      const iso=d.toISOString().slice(0,10);
+      out.push('วันที่ '+DateTH.format(iso));
+    } else out.push('วันที่ ........');
+  }
+  return out;
+}
+function newFood(){
+  const b=BUDGET||{}, t=(SPK&&SPK.toggles)||{}, din=(SPK&&SPK.foodDinner)||{};
+  const lunch = num(b.p31)>0 && t.food_lunch!==false;
+  const snack = num(b.p32)>0 && t.food_coffee!==false;
+  const dinner= !!din.on;
+  const nDays = Math.max(1, num(b.d31), num(b.d32), dinner?num(din.days):0) || 1;
+  const names = courseDayList(nDays);
+  const days = names.map(dt=>({
+    dateText:dt,
+    lunchRate:num(b.r31), lunchMeals:num(b.m31)||1, lunchPeople:num(b.p31),
+    snackRate:num(b.r32), snackMeals:num(b.m32)||1, snackPeople:num(b.p32),
+    dinnerRate:num(din.rate), dinnerMeals:num(din.times)||1, dinnerPeople:num(din.ppl)
+  }));
+  const ds=COURSE&&DateTH.normalize(COURSE.dateStart);
+  return {
+    id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), type:'food',
+    at:(COURSE&&COURSE.location)||'กองฝึกอบรมภูมิภาค 1',
+    docDate: ds?DateTH.format(ds):'',
+    payeeName:'', addrStreet:'', addrAmphoe:'', addrProvince:'',
+    lunch, snack, dinner,
+    forWhom:'สำหรับวิทยากร, ผู้เข้ารับการฝึกอบรม และเจ้าหน้าที่ดำเนินการจัดฝึกอบรม',
+    days, payer: currentUserName()
+  };
+}
+function newLecturer(){
+  const ds=COURSE&&DateTH.normalize(COURSE.dateStart);
+  return {
+    id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), type:'lecturer',
+    at:(COURSE&&COURSE.location)||'',
+    docDate: ds?DateTH.format(ds):'',
+    orgAddress:'', payeeName:'', addrStreet:'',
+    rate:600, actualHours:0, payableHours:0,
+    sessions:[{dateText: ds?('วันที่ '+DateTH.format(ds)):'วันที่ ........', timeText:'เวลา 09.00 - 12.00 น.', hoursText:'จำนวน 3 ชั่วโมง', topics:''}],
+    payer: currentUserName()
+  };
+}
+
+/* ============================================================
+   คำนวณยอด + สร้าง HTML เอกสาร
+   ============================================================ */
+function foodTotal(r){
+  let t=0;
+  r.days.forEach(d=>{
+    if(r.lunch) t+=num(d.lunchRate)*num(d.lunchMeals)*num(d.lunchPeople);
+    if(r.snack) t+=num(d.snackRate)*num(d.snackMeals)*num(d.snackPeople);
+    if(r.dinner)t+=num(d.dinnerRate)*num(d.dinnerMeals)*num(d.dinnerPeople);
+  });
+  return t;
+}
+function lecturerTotal(r){ return num(r.rate)*num(r.payableHours); }
+function totalOf(r){ return r.type==='food'?foodTotal(r):lecturerTotal(r); }
+
+function sheetHtml(r){
+  const total=totalOf(r);
+  const desc=[], amt=[];
+  const L=(d,a)=>{desc.push(d);amt.push(a==null?'&nbsp;':a);};
+  if(r.type==='food'){
+    const parts=[];
+    if(r.lunch)parts.push('อาหารกลางวัน'); if(r.snack)parts.push('อาหารว่างและเครื่องดื่ม'); if(r.dinner)parts.push('อาหารเย็น');
+    L('&nbsp;');
+    L('ค่า'+(parts.join(' ')||'อาหาร'));
+    if(r.forWhom)L(esc(r.forWhom));
+    L(esc(courseLabel()));
+    L(esc(dateRangeText()?('วันที่ '+dateRangeText().replace(/^วันที่\s*/,'')):'')+' '+esc((COURSE&&COURSE.location)?'ณ '+COURSE.location:''));
+    L('&nbsp;');
+    r.days.forEach(d=>{
+      L(esc(d.dateText));
+      if(r.lunch){const s=num(d.lunchRate)*num(d.lunchMeals)*num(d.lunchPeople);
+        L(`- อาหารกลางวัน มื้อละ ${money(d.lunchRate)} บาท ${num(d.lunchMeals)} มื้อ จำนวน ${num(d.lunchPeople)} คน`, money(s)+'.-');}
+      if(r.snack){const s=num(d.snackRate)*num(d.snackMeals)*num(d.snackPeople);
+        L(`- อาหารว่างและเครื่องดื่ม มื้อละ ${money(d.snackRate)} บาท ${num(d.snackMeals)} มื้อ จำนวน ${num(d.snackPeople)} คน`, money(s)+'.-');}
+      if(r.dinner){const s=num(d.dinnerRate)*num(d.dinnerMeals)*num(d.dinnerPeople);
+        L(`- อาหารเย็น มื้อละ ${money(d.dinnerRate)} บาท ${num(d.dinnerMeals)} มื้อ จำนวน ${num(d.dinnerPeople)} คน`, money(s)+'.-');}
+    });
+  } else {
+    L(`ค่าสมนาคุณวิทยากรภายใน ${esc(courseLabel())}`, money(total)+'.00');
+    r.sessions.forEach(s=>{
+      L(`${esc(s.dateText)} ${esc(s.timeText)} ${esc(s.hoursText)}`);
+      String(s.topics||'').split('\n').forEach(t=>{ if(t.trim()) L('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;หัวข้อ - '+esc(t.replace(/^-\s*/,''))); });
+    });
+    L('&nbsp;');
+    L(`รวมจำนวนเวลาที่เป็นวิทยากร จำนวน ${num(r.actualHours)} ชั่วโมง ชั่วโมงละ ${money(r.rate)} บาท`);
+    L(`แต่เบิกจ่ายจริง จำนวน ${num(r.payableHours)} ชั่วโมง เป็นเงิน ${money(total)} บาท`);
+  }
+  const descHtml=desc.map(x=>`<p>${x}</p>`).join('');
+  const amtHtml=amt.map(x=>`<p>${x}</p>`).join('');
+
+  let head;
+  if(r.type==='food'){
+    head=`
+    <div class="row-flex"><span>ข้าพเจ้า</span><span class="dotted" style="width:66mm;text-align:center">${esc(r.payeeName)}</span><span>ที่อยู่</span><span class="dotted" style="flex:1;padding-left:14px">${esc(r.addrStreet)}</span></div>
+    <div class="row-flex"><span class="dotted" style="width:100%;padding-left:14px">อำเภอ${esc(r.addrAmphoe)}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;จังหวัด${esc(r.addrProvince)}</span></div>`;
+  } else {
+    head=`
+    <div class="row-flex" style="margin-bottom:8pt"><span>ที่อยู่</span><span class="dotted" style="flex:1;padding-left:10px">${esc(r.orgAddress)}</span></div>
+    <div class="row-flex"><span>ข้าพเจ้า</span><span class="dotted" style="width:66mm;text-align:center">${esc(r.payeeName)}</span><span>ที่อยู่</span><span class="dotted" style="flex:1;padding-left:14px">${esc(r.addrStreet)}</span></div>`;
+  }
+  return `<div class="a4-sheet">
+    <div class="doc-title">ใบสำคัญรับเงิน</div>
+    <div class="doc-line-at"><span>ที่</span><span class="dotted" style="flex:1;padding-left:14px">${esc(r.at)}</span></div>
+    <div class="doc-line-date"><span>วันที่</span><span class="dotted" style="flex:1;padding-left:10px">${esc(r.docDate)}</span></div>
+    ${head}
+    <div class="stmt">ได้รับเงินจากการประปาส่วนภูมิภาค กระทรวงมหาดไทย ดังรายการต่อไปนี้</div>
+    <table class="doc-table"><colgroup><col style="width:86.9%"><col style="width:13.1%"></colgroup>
+      <thead><tr><th><b>รายการ</b></th><th>จำนวนเงิน</th></tr></thead>
+      <tbody>
+        <tr class="body"><td class="desc">${descHtml}</td><td class="amt">${amtHtml}</td></tr>
+        <tr><td class="tot-l">รวมเป็นเงินทั้งสิ้น (บาท)</td><td class="tot-a">${money(total)}.-</td></tr>
+      </tbody></table>
+    <div class="baht-line"><span>จำนวนเงิน (</span><span class="dotted" style="min-width:78mm;text-align:center;padding:0 14px">เงิน${ThaiBaht(total)}</span><span>)</span></div>
+    <div class="sig"><div class="sig-line"><span>(ลงชื่อ)</span><span class="sig-dots">&nbsp;</span><span>&nbsp;ผู้รับเงิน</span></div>
+      <div class="sig-name"><span>(</span><span style="min-width:50mm;text-align:center;padding:0 10px">${esc(r.payeeName)}</span><span>)</span></div></div>
+    <div class="sig" style="margin-bottom:0"><div class="sig-line"><span>(ลงชื่อ)</span><span class="sig-dots">&nbsp;</span><span>&nbsp;ผู้จ่ายเงิน</span></div>
+      <div class="sig-name"><span>(</span><span style="min-width:50mm;text-align:center;padding:0 10px">${esc(r.payer)}</span><span>)</span></div></div>
+  </div>`;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function renderChips(){
+  const box=document.getElementById('chips');
+  if(!RECEIPTS.length){box.innerHTML='<div class="empty">ยังไม่มีใบสำคัญรับเงิน — กดปุ่ม ＋ ด้านบนเพื่อเพิ่ม</div>';return;}
+  box.innerHTML=RECEIPTS.map((r,i)=>`<div class="chip ${i===SEL?'active':''}" onclick="selectReceipt(${i})">
+    ${i+1}. ${r.type==='food'?'🍱':'👨‍🏫'} ${esc(r.payeeName||'(ยังไม่ระบุชื่อ)')}
+    <small>${r.type==='food'?'ค่าอาหาร':'วิทยากรภายใน'} · ${money(totalOf(r))} บาท</small></div>`).join('');
+}
+function renderPreview(){
+  const wrap=document.getElementById('preview-wrap');
+  const fix=h=>toThai(h);
+  wrap.innerHTML = (SEL>=0&&RECEIPTS[SEL]) ? fix(sheetHtml(RECEIPTS[SEL])) : '';
+  document.getElementById('print-all').innerHTML = RECEIPTS.map(r=>fix(sheetHtml(r))).join('');
+  renderChips();
+}
+function fld(label,key,cls,val,extra){
+  return `<div class="field ${cls||''}"><label>${label}</label><input type="text" value="${esc(val)}" ${extra||''} oninput="setF('${key}',this.value)"></div>`;
+}
+function fldN(label,key,val){
+  return `<div class="field"><label>${label}</label><input type="number" min="0" step="any" value="${esc(val)}" oninput="setFN('${key}',this.value)"></div>`;
+}
+function renderEditor(){
+  const ed=document.getElementById('editor');
+  const r=RECEIPTS[SEL];
+  if(!r){ed.style.display='none';return;}
+  ed.style.display='block';
+  const payerList=`<datalist id="payers">${PAYER_SEED.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+  let h=`<h3>${r.type==='food'?'🍱 แก้ไขใบสำคัญ — ค่าอาหารและเครื่องดื่ม':'👨‍🏫 แก้ไขใบสำคัญ — ค่าสมนาคุณวิทยากรภายใน'} (ใบที่ ${SEL+1})</h3>`;
+  h+=`<div class="sec-title">ผู้รับเงิน</div><div class="grid">`;
+  h+=fld(r.type==='food'?'ชื่อผู้รับเงิน (ร้านค้า/บุคคล)':'ชื่อวิทยากร','payeeName','w2',r.payeeName);
+  h+=fld('ที่ (หน่วยงาน/สถานที่)','at','',r.at);
+  if(r.type==='food'){
+    h+=fld('ที่อยู่ (เลขที่ / หมู่ / ตำบล)','addrStreet','w3',r.addrStreet);
+    h+=fld('อำเภอ','addrAmphoe','',r.addrAmphoe)+fld('จังหวัด','addrProvince','',r.addrProvince);
+  } else {
+    h+=fld('ที่อยู่หน่วยงานต้นสังกัดของวิทยากร','orgAddress','w3',r.orgAddress);
+    h+=fld('ที่อยู่ส่วนตัวของวิทยากร','addrStreet','w3',r.addrStreet);
+  }
+  h+=fld('วันที่ในใบสำคัญ','docDate','',r.docDate);
+  h+=`</div>`;
+
+  if(r.type==='food'){
+    h+=`<div class="sec-title">ประเภทค่าอาหาร</div><div class="checks">
+      <label><input type="checkbox" ${r.lunch?'checked':''} onchange="setC('lunch',this.checked)"> อาหารกลางวัน</label>
+      <label><input type="checkbox" ${r.snack?'checked':''} onchange="setC('snack',this.checked)"> อาหารว่างและเครื่องดื่ม</label>
+      <label><input type="checkbox" ${r.dinner?'checked':''} onchange="setC('dinner',this.checked)"> อาหารเย็น</label></div>`;
+    h+=`<div class="grid">${fld('สำหรับ','forWhom','w3',r.forWhom)}</div>`;
+    h+=`<div class="sec-title">รายวันและอัตรา <span style="font-weight:400;color:#6b7280">(เติมจากงบประมาณไฟล์ 05 — แก้ไขได้)</span></div>`;
+    r.days.forEach((d,i)=>{
+      h+=`<div class="card"><div class="card-head"><span>วันที่ ${i+1}</span>${r.days.length>1?`<button class="btn btn-red" style="padding:2px 10px" onclick="delDay(${i})">ลบวัน</button>`:''}</div>
+        <div class="field"><label>ข้อความวันที่</label><input type="text" value="${esc(d.dateText)}" oninput="setD(${i},'dateText',this.value)"></div>`;
+      const mini=(t,p)=>`<div class="mini"><div class="t">${t}</div>
+        <div class="field"><label>มื้อละ (บาท)</label><input type="number" min="0" step="any" value="${d[p+'Rate']}" oninput="setD(${i},'${p}Rate',this.value,1)"></div>
+        <div class="field"><label>จำนวนมื้อ</label><input type="number" min="0" value="${d[p+'Meals']}" oninput="setD(${i},'${p}Meals',this.value,1)"></div>
+        <div class="field"><label>จำนวน (คน)</label><input type="number" min="0" value="${d[p+'People']}" oninput="setD(${i},'${p}People',this.value,1)"></div></div>`;
+      if(r.lunch)h+=mini('อาหารกลางวัน','lunch');
+      if(r.snack)h+=mini('อาหารว่างและเครื่องดื่ม','snack');
+      if(r.dinner)h+=mini('อาหารเย็น','dinner');
+      h+=`</div>`;
+    });
+    h+=`<button class="btn btn-green" onclick="addDay()">＋ เพิ่มวัน</button>`;
+  } else {
+    const hint=BUDGET&&num(BUDGET.in_payroll)>0?`งบประมาณไฟล์ 05 (ค่าสมนาคุณวิทยากรภายใน Payroll) = ${money(BUDGET.in_payroll)} บาท`:'';
+    h+=`<div class="sec-title">อัตราและชั่วโมง</div><div class="grid">`;
+    h+=fldN('ชั่วโมงละ (บาท)','rate',r.rate)+fldN('ชั่วโมงรวมที่ปฏิบัติจริง','actualHours',r.actualHours)+fldN('ชั่วโมงที่เบิกจ่ายจริง','payableHours',r.payableHours);
+    h+=`</div>${hint?`<div class="hint">ℹ️ ${hint}</div>`:''}`;
+    h+=`<div class="sec-title">ตารางหัวข้อบรรยาย</div>`;
+    r.sessions.forEach((s,i)=>{
+      h+=`<div class="card"><div class="card-head"><span>หัวข้อที่ ${i+1}</span>${r.sessions.length>1?`<button class="btn btn-red" style="padding:2px 10px" onclick="delSess(${i})">ลบ</button>`:''}</div>
+        <div class="grid">
+          <div class="field"><label>วันที่</label><input type="text" value="${esc(s.dateText)}" oninput="setS(${i},'dateText',this.value)"></div>
+          <div class="field"><label>ช่วงเวลา</label><input type="text" value="${esc(s.timeText)}" oninput="setS(${i},'timeText',this.value)"></div>
+          <div class="field"><label>จำนวนชั่วโมง</label><input type="text" value="${esc(s.hoursText)}" oninput="setS(${i},'hoursText',this.value)"></div>
+          <div class="field w3"><label>หัวข้อ/กิจกรรม (1 บรรทัด = 1 หัวข้อ)</label><textarea rows="2" oninput="setS(${i},'topics',this.value)">${esc(s.topics)}</textarea></div>
+        </div></div>`;
+    });
+    h+=`<button class="btn btn-green" onclick="addSess()">＋ เพิ่มหัวข้อ</button>`;
+  }
+  h+=`<div class="sec-title">ผู้จ่ายเงิน</div><div class="grid"><div class="field w2"><label>ชื่อผู้จ่ายเงิน (ดึงจากผู้ล็อกอิน — แก้ไขได้)</label><input type="text" list="payers" value="${esc(r.payer)}" oninput="setF('payer',this.value)">${payerList}</div></div>`;
+  ed.innerHTML=h;
+}
+
+/* ============================================================
+   EVENT HANDLERS
+   ============================================================ */
+function setF(k,v){RECEIPTS[SEL][k]=v;renderPreview();}
+function setFN(k,v){RECEIPTS[SEL][k]=num(v);renderPreview();}
+function setC(k,v){RECEIPTS[SEL][k]=v;renderEditor();renderPreview();}
+function setD(i,k,v,isNum){RECEIPTS[SEL].days[i][k]=isNum?num(v):v;renderPreview();}
+function setS(i,k,v){RECEIPTS[SEL].sessions[i][k]=v;renderPreview();}
+function addDay(){const r=RECEIPTS[SEL];const last=r.days[r.days.length-1];r.days.push({...last,dateText:'วันที่ ........'});renderEditor();renderPreview();}
+function delDay(i){RECEIPTS[SEL].days.splice(i,1);renderEditor();renderPreview();}
+function addSess(){const r=RECEIPTS[SEL];r.sessions.push({dateText:'วันที่ ........',timeText:'เวลา 09.00 - 12.00 น.',hoursText:'จำนวน 3 ชั่วโมง',topics:''});renderEditor();renderPreview();}
+function delSess(i){RECEIPTS[SEL].sessions.splice(i,1);renderEditor();renderPreview();}
+function selectReceipt(i){SEL=i;renderEditor();renderPreview();}
+function addReceipt(type){RECEIPTS.push(type==='food'?newFood():newLecturer());SEL=RECEIPTS.length-1;renderEditor();renderPreview();document.getElementById('editor').scrollIntoView({behavior:'smooth'});}
+function dupReceipt(){
+  if(SEL<0)return;
+  const c=JSON.parse(JSON.stringify(RECEIPTS[SEL]));
+  c.id='r'+Date.now().toString(36);c.payeeName='';c.addrStreet='';c.addrAmphoe='';c.addrProvince='';
+  RECEIPTS.push(c);SEL=RECEIPTS.length-1;renderEditor();renderPreview();
+}
+function delReceipt(){
+  if(SEL<0)return;
+  if(!confirm('ลบใบสำคัญรับเงินใบที่ '+(SEL+1)+' ใช่หรือไม่?'))return;
+  RECEIPTS.splice(SEL,1);SEL=RECEIPTS.length?Math.min(SEL,RECEIPTS.length-1):-1;
+  renderEditor();renderPreview();
+}
+function printAll(){
+  if(!RECEIPTS.length){alert('ยังไม่มีใบสำคัญรับเงินให้พิมพ์');return;}
+  renderPreview();window.print();
+}
+
+/* ============================================================
+   SAVE / LOAD (ชีต receipt14 ผ่าน Code.gs: saveReceipt14 / getReceipt14)
+   ============================================================ */
+async function saveReceipts14(){
+  if(!COURSE_NO){showGsStatus('⚠️ ไม่พบเลขที่หลักสูตร จึงบันทึกไม่ได้','warn');return;}
+  showGsLoader('💾 กำลังบันทึก...');
+  const res=await gsApi('saveReceipt14',{no:COURSE_NO,receiptsJson:JSON.stringify(RECEIPTS),savedAt:new Date().toISOString()});
+  hideGsLoader();
+  if(res) showGsStatus('✅ บันทึกใบสำคัญรับเงินแล้ว ('+RECEIPTS.length+' ใบ)','ok');
+  else showGsStatus('❌ บันทึกไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่','error');
+}
+
+function _prefillMeta14(cd){
+  const sf=(id,v)=>{const e=document.getElementById(id);if(e&&v)e.value=v;};
+  sf('f_course',cd.course);sf('f_batch',cd.batch);sf('f_no',cd.no||cd.courseNo||'');sf('f_location',cd.location);
+  const ds=cd.dateStart||(cd.date&&!cd.date.includes('_')?cd.date:(cd.date?cd.date.split('_')[0]:''));
+  const de=cd.dateEnd||(cd.date&&cd.date.includes('_')?cd.date.split('_')[1]:ds);
+  const disp=DateTH.formatRange(ds,de);if(disp)document.getElementById('f_date').value=disp;
+}
+
+async function _autoLoadGs14(no){
+  const st=document.getElementById('loadStatus');
+  st.textContent='กำลังโหลดข้อมูล...';
+  showGsLoader('📥 กำลังโหลดข้อมูล');
+  try{
+    const result=await gsApi('getByNo',null,no);
+    if(result===null){hideGsLoader();st.textContent='❌ เชื่อมต่อไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า';return;}
+    if(!result.course){hideGsLoader();st.textContent='⚠️ ไม่พบข้อมูลหลักสูตรของเลขที่ '+no;return;}
+    COURSE=result.course;BUDGET=result.budget||null;
+    try{SPK=BUDGET&&BUDGET.spkJson?(typeof BUDGET.spkJson==='string'?JSON.parse(BUDGET.spkJson):BUDGET.spkJson):{};}catch(e){SPK={};}
+    document.getElementById('f_course').value=COURSE.course||'';
+    document.getElementById('f_batch').value=COURSE.batch||'';
+    document.getElementById('f_no').value=COURSE.no||no;
+    document.getElementById('f_location').value=COURSE.location||'';
+    if(COURSE.dateStart)document.getElementById('f_date').value=DateTH.formatRange(COURSE.dateStart,COURSE.dateEnd||'');
+
+    // โหลดใบที่เคยบันทึกไว้ (ถ้ามี) — gsApi คืน null ถ้ายังไม่มีชีต/ผิดพลาด จึงไม่ถือเป็นข้อผิดพลาดร้ายแรง
+    const saved=await gsApi('getReceipt14',null,no);
+    let list=[];
+    if(saved&&saved.receiptsJson){
+      try{list=typeof saved.receiptsJson==='string'?JSON.parse(saved.receiptsJson):saved.receiptsJson;}catch(e){list=[];}
+    }
+    RECEIPTS=Array.isArray(list)?list:[];
+    SEL=RECEIPTS.length?0:-1;
+    hideGsLoader();
+    st.textContent=BUDGET?('✅ โหลดข้อมูลสำเร็จ · พบใบสำคัญที่บันทึกไว้ '+RECEIPTS.length+' ใบ'):'✅ โหลดข้อมูลหลักสูตรสำเร็จ (⚠️ ยังไม่พบงบประมาณจากไฟล์ 05 — กรอกอัตราเอง)';
+    renderEditor();renderPreview();
+  }catch(e){
+    hideGsLoader();st.textContent='❌ โหลดไม่สำเร็จ: '+e.message;console.error('[14]',e);
+  }
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  let cd=null;try{cd=JSON.parse(sessionStorage.getItem('courseData')||'null');}catch(e){}
+  let no=(cd&&cd.no)?String(cd.no).trim():'';
+  if(!no){const p=new URLSearchParams(location.search);no=p.get('no')||p.get('run')||'';}
+  COURSE_NO=no;
+  renderChips();
+  if(no){if(cd)_prefillMeta14(cd);_autoLoadGs14(no);}
+  else document.getElementById('loadStatus').textContent='ℹ️ ไม่พบเลขที่หลักสูตร — กรุณาเข้าผ่านปุ่มรายงานจากหน้ารายละเอียดหลักสูตร';
+});
+
+/* ============================================================
+   SAVE PDF — Puppeteer (ทุกใบรวมไฟล์เดียว ใบละหน้า)
+   ============================================================ */
+async function savePdf14(btn){
+  if(!RECEIPTS.length){alert('ยังไม่มีใบสำคัญรับเงินให้สร้าง PDF');return;}
+  renderPreview();
+  const el=document.getElementById('print-all');
+  const no=COURSE_NO;
+  const safe=s=>s.replace(/[/\\:*?"<>|]/g,'_').trim();
+  const fname=safe('ใบสำคัญรับเงิน_'+(document.getElementById('f_course').value||'')+'_'+no)||'receipt14';
+  btn.disabled=true;btn.textContent='⏳ กำลังสร้าง...';
+  try{
+    const styles=Array.from(document.querySelectorAll('style')).map(s=>s.innerHTML).join('\n');
+    const fullHtml=`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>${styles}</style>
+<style>html,body{margin:0;padding:0;background:#fff}#print-all{display:block!important}.a4-sheet{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}.a4-sheet:last-child{page-break-after:auto;break-after:auto}</style>
+</head><body><div id="print-all">${el.innerHTML}</div></body></html>`;
+    const res=await fetch(APP_CONFIG.PDF_SERVER_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({html:fullHtml,filename:fname,pdfOptions:{format:'A4',landscape:false,margin:{top:'0',right:'0',bottom:'0',left:'0'},preferCSSPageSize:true,printBackground:true}})});
+    if(!res.ok){const t=await res.text().catch(()=>res.statusText);throw new Error(`เซิร์ฟเวอร์สร้าง PDF ผิดพลาด (${res.status}): ${t}`);}
+    const blob=await res.blob();
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fname+'.pdf';
+    document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+
+    btn.textContent='⏳ กำลังอัปโหลด...';
+    const up=no?await saveReportPdf(no,'pdf14',blob):null;
+    if(up)showGsStatus('✅ บันทึก PDF และอัปโหลดเรียบร้อยแล้ว','ok');
+    else if(!no)showGsStatus('✅ ดาวน์โหลด PDF สำเร็จ (⚠️ ไม่พบเลขที่หลักสูตร จึงไม่ได้อัปโหลด)','warn');
+    else showGsStatus('⚠️ ดาวน์โหลด PDF สำเร็จ แต่อัปโหลดเก็บถาวรไม่สำเร็จ','warn');
+  }catch(err){
+    console.error('savePdf14',err);
+    alert('สร้าง PDF ไม่สำเร็จ: '+err.message+'\n\nตรวจสอบว่าเซิร์ฟเวอร์ Puppeteer เปิดใช้งานอยู่');
+  }finally{btn.disabled=false;btn.textContent='💾 บันทึก PDF';}
+}
+</script>
+</body>
+</html>
