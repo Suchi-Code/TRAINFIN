@@ -7,7 +7,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet" />
   
   <!-- 1. โหลด Supabase JS SDK via CDN (ใช้ v2 ล่าสุด) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -192,8 +193,8 @@
   // ============================================================
   // ⚡ 1. ตั้งค่า Supabase Connection แบบปลอดภัย
   // ============================================================
-  const SUPABASE_URL      = 'https://dcaydbxyjisegqzzildq.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjYXlkYnh5amlzZWdxenppbGRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2OTk5NDgsImV4cCI6MjEwMDI3NTk0OH0.cEk8k90NeTTnkZV0Sny7nuN8UbW15_eW8S_HTQSBwwA';
+  const SUPABASE_URL      = APP_CONFIG.SUPABASE_URL;
+  const SUPABASE_ANON_KEY = APP_CONFIG.SUPABASE_ANON_KEY;
   
   let supabaseClient = null;
 
