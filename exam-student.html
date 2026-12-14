@@ -153,11 +153,12 @@ function viewPickKind(){
   const mem = loadMem();
   show(`${mem ? `<div class="me"><span>👤 คุณคือ <b>${esc(mem.name)}</b> (${esc(mem.emp)})</span><button onclick="notMeHome()">ไม่ใช่ฉัน</button></div>` : ''}<div class="card">
     <h2>เลือกแบบทดสอบ</h2>
-    <p class="muted">จำนวน ${esc(S.question_count)} ข้อ</p>
-    <button class="btn" ${S.pre_open?'':'disabled'} onclick="pickKind('pre')">📝 ${KIND_TH.pre}${S.pre_open?'':' (ยังไม่เปิด)'}</button>
+    ${(S.pre_open || S.post_open) ? `<p class="muted">จำนวน ${esc(S.question_count)} ข้อ</p>` : ''}
+    ${S.pre_open ? `<button class="btn" onclick="pickKind('pre')">📝 ${KIND_TH.pre}</button>` : ''}
     ${S.post_open ? `<button class="btn ghost" onclick="pickKind('post')">✅ ${KIND_TH.post}</button>` : ''}
     ${S.cert_open ? `<button class="btn ghost" onclick="pickKind('cert')">🎓 วุฒิบัตร</button>` : ''}
     ${S.submit_open ? `<div style="border-top:1px dashed var(--line);margin-top:16px"></div><button class="btn amber" onclick="pickKind('submit')">📎 ส่งงาน</button>` : ''}
+    ${(S.pre_open || S.post_open || S.cert_open || S.submit_open) ? '' : '<p class="muted" style="margin-top:12px">ขณะนี้ยังไม่มีรายการที่เปิดให้ใช้งาน โปรดรอผู้ดูแลเปิด</p>'}
     <div id="evalBtnBox"></div>
   </div>`);
   fillEvalButton('evalBtnBox', false);
