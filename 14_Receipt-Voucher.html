@@ -93,6 +93,7 @@ html,body{margin:0;padding:0;background:#e6e9ee;color:#1e2533;font-family:'Sarab
 .doc-table td.amt{text-align:center}
 .doc-table tr.item td{border-top:none;border-bottom:none;padding-top:0;padding-bottom:0}
 .doc-table tr.item.fill td{height:12mm}
+.doc-table .body td{height:47mm}
 .doc-table .tot-l{padding:3pt 5pt;text-align:center;font-weight:bold}
 .doc-table .tot-a{text-align:center;font-weight:bold}
 .baht-line{margin-left:38mm;font-weight:bold;margin:6pt 0 30pt 38mm;display:flex;align-items:baseline;flex-wrap:wrap}
@@ -271,7 +272,7 @@ function newLecturer(){
     id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), type:'lecturer',
     at:(COURSE&&COURSE.location)||'',
     docDate: ds?DateTH.format(ds):'',
-    orgAddress:'', payeeName:'', addrStreet:'',
+    payeeName:'', addrStreet:'', addrLine2:'',
     rate:600, actualHours:0, payableHours:0,
     sessions:[{dateText: ds?('วันที่ '+DateTH.format(ds)):'วันที่ ........', timeText:'เวลา 09.00 - 12.00 น.', hoursText:'จำนวน 3 ชั่วโมง', topics:''}],
     payer: currentUserName()
@@ -290,7 +291,8 @@ function foodTotal(r){
   });
   return t;
 }
-function lecturerTotal(r){ return num(r.rate)*num(r.payableHours); }
+function lecturerHours(r){ return num(r.payableHours)>0?num(r.payableHours):num(r.actualHours); }  // ไม่กรอกชั่วโมงที่เบิกจ่ายจริง → ใช้ชั่วโมงรวมที่ปฏิบัติจริง
+function lecturerTotal(r){ return num(r.rate)*lecturerHours(r); }
 function totalOf(r){ return r.type==='food'?foodTotal(r):lecturerTotal(r); }
 
 function sheetHtml(r){
@@ -316,17 +318,30 @@ function sheetHtml(r){
         L(`- อาหารเย็น มื้อละ ${money(d.dinnerRate)} บาท ${num(d.dinnerMeals)} มื้อ จำนวน ${num(d.dinnerPeople)} คน`, money(s)+'.-');}
     });
   } else {
-    L(`ค่าสมนาคุณวิทยากรภายใน ${esc(courseLabel())}`, money(total)+'.00');
+    L(`ค่าสมนาคุณวิทยากรภายใน ${esc(courseLabel())}`, money(total));
     r.sessions.forEach(s=>{
       L(`${esc(s.dateText)} ${esc(s.timeText)} ${esc(s.hoursText)}`);
-      String(s.topics||'').split('\n').forEach(t=>{ if(t.trim()) L('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;หัวข้อ - '+esc(t.replace(/^-\s*/,''))); });
+      // หัวข้อ/กิจกรรม: แสดงตามที่พิมพ์ทุกบรรทัด (ไม่เติมคำนำหน้า) คงการเยื้องหน้าบรรทัด และเยื้องบรรทัดที่ตัดลงมาของรายการที่ขึ้นต้นด้วย "-"
+      String(s.topics||'').split('\n').forEach(t=>{
+        if(!t.trim()) return;
+        const n=t.match(/^[ \t\u00a0]*/)[0].length, body=t.slice(n), dash=/^-\s/.test(body);
+        const pad=(n*0.3+(dash?0.85:0)).toFixed(2), ind=dash?-0.85:0;
+        L(`<span style="display:block;white-space:pre-wrap;padding-left:${pad}em;text-indent:${ind}em">${esc(body)}</span>`);
+      });
     });
     L('&nbsp;');
-    L(`รวมจำนวนเวลาที่เป็นวิทยากร จำนวน ${num(r.actualHours)} ชั่วโมง ชั่วโมงละ ${money(r.rate)} บาท`);
-    L(`แต่เบิกจ่ายจริง จำนวน ${num(r.payableHours)} ชั่วโมง เป็นเงิน ${money(total)} บาท`);
+    if(num(r.payableHours)>0){
+      L(`รวมจำนวนเวลาที่เป็นวิทยากร จำนวน ${num(r.actualHours)} ชั่วโมง ชั่วโมงละ ${money(r.rate)} บาท`);
+      L(`แต่เบิกจ่ายจริง จำนวน ${num(r.payableHours)} ชั่วโมง เป็นเงิน ${money(total)} บาท`);
+    } else {
+      L(`รวมจำนวนเวลาที่เป็นวิทยากร จำนวน ${num(r.actualHours)} ชั่วโมง ชั่วโมงละ ${money(r.rate)} บาท เป็นเงิน`);
+    }
   }
-  const rowsHtml=items.map(([d,a])=>`<tr class="item"><td class="desc"><p>${d}</p></td><td class="amt"><p>${a}</p></td></tr>`).join('')
-    +`<tr class="item fill"><td class="desc">&nbsp;</td><td class="amt">&nbsp;</td></tr>`;
+  // ใบอาหาร: 1 แถว/รายการ (ยอดเงินตรงบรรทัดแม้ข้อความตัดบรรทัด) | ใบวิทยากร: แถวเดียวสูงขั้นต่ำ 47 มม. แบบเดิม (ยอดมีเฉพาะบรรทัดแรก)
+  const rowsHtml = r.type==='food'
+    ? items.map(([d,a])=>`<tr class="item"><td class="desc"><p>${d}</p></td><td class="amt"><p>${a}</p></td></tr>`).join('')
+      +`<tr class="item fill"><td class="desc">&nbsp;</td><td class="amt">&nbsp;</td></tr>`
+    : `<tr class="body"><td class="desc">${items.map(([d])=>`<p>${d}</p>`).join('')}</td><td class="amt"><p>${items[0][1]}</p></td></tr>`;
 
   let head;
   if(r.type==='food'){
@@ -335,8 +350,8 @@ function sheetHtml(r){
     <div class="row-flex"><span class="dotted" style="width:100%;padding-left:14px">อำเภอ${esc(r.addrAmphoe)}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;จังหวัด${esc(r.addrProvince)}</span></div>`;
   } else {
     head=`
-    <div class="row-flex" style="margin-bottom:8pt"><span>ที่อยู่</span><span class="dotted" style="flex:1;padding-left:10px">${esc(r.orgAddress)}</span></div>
-    <div class="row-flex"><span>ข้าพเจ้า</span><span class="dotted" style="width:66mm;text-align:center">${esc(r.payeeName)}</span><span>ที่อยู่</span><span class="dotted" style="flex:1;padding-left:14px">${esc(r.addrStreet)}</span></div>`;
+    <div class="row-flex"><span>ข้าพเจ้า</span><span class="dotted" style="width:66mm;text-align:center">${esc(r.payeeName)}</span><span>ที่อยู่</span><span class="dotted" style="flex:1;padding-left:14px">${esc(r.addrStreet)}</span></div>
+    <div class="row-flex"><span class="dotted" style="width:100%;padding-left:14px">${esc(r.addrLine2)}</span></div>`;
   }
   return `<div class="a4-sheet">
     <div class="doc-title">ใบสำคัญรับเงิน</div>
@@ -399,8 +414,8 @@ function renderEditor(){
     h+=fld('ที่อยู่ (เลขที่ / หมู่ / ตำบล)','addrStreet','w3',r.addrStreet);
     h+=fld('อำเภอ','addrAmphoe','',r.addrAmphoe)+fld('จังหวัด','addrProvince','',r.addrProvince);
   } else {
-    h+=fld('ที่อยู่หน่วยงานต้นสังกัดของวิทยากร','orgAddress','w3',r.orgAddress);
     h+=fld('ที่อยู่ส่วนตัวของวิทยากร','addrStreet','w3',r.addrStreet);
+    h+=fld('ที่อยู่ (บรรทัดที่ 2)','addrLine2','w3',r.addrLine2);
   }
   h+=fld('วันที่ในใบสำคัญ','docDate','',r.docDate);
   h+=`</div>`;
@@ -428,7 +443,7 @@ function renderEditor(){
   } else {
     const hint=BUDGET&&num(BUDGET.in_payroll)>0?`งบประมาณไฟล์ 05 (ค่าสมนาคุณวิทยากรภายใน Payroll) = ${money(BUDGET.in_payroll)} บาท`:'';
     h+=`<div class="sec-title">อัตราและชั่วโมง</div><div class="grid">`;
-    h+=fldN('ชั่วโมงละ (บาท)','rate',r.rate)+fldN('ชั่วโมงรวมที่ปฏิบัติจริง','actualHours',r.actualHours)+fldN('ชั่วโมงที่เบิกจ่ายจริง','payableHours',r.payableHours);
+    h+=fldN('ชั่วโมงละ (บาท)','rate',r.rate)+fldN('ชั่วโมงรวมที่ปฏิบัติจริง','actualHours',r.actualHours)+fldN('ชั่วโมงที่เบิกจ่ายจริง (เว้นว่างได้ = ใช้ชั่วโมงรวมที่ปฏิบัติจริง)','payableHours',r.payableHours);
     h+=`</div>${hint?`<div class="hint">ℹ️ ${hint}</div>`:''}`;
     h+=`<div class="sec-title">ตารางหัวข้อบรรยาย</div>`;
     r.sessions.forEach((s,i)=>{
@@ -437,7 +452,7 @@ function renderEditor(){
           <div class="field"><label>วันที่</label><input type="text" value="${esc(s.dateText)}" oninput="setS(${i},'dateText',this.value)"></div>
           <div class="field"><label>ช่วงเวลา</label><input type="text" value="${esc(s.timeText)}" oninput="setS(${i},'timeText',this.value)"></div>
           <div class="field"><label>จำนวนชั่วโมง</label><input type="text" value="${esc(s.hoursText)}" oninput="setS(${i},'hoursText',this.value)"></div>
-          <div class="field w3"><label>หัวข้อ/กิจกรรม (1 บรรทัด = 1 หัวข้อ)</label><textarea rows="2" oninput="setS(${i},'topics',this.value)">${esc(s.topics)}</textarea></div>
+          <div class="field w3"><label>หัวข้อ/กิจกรรม (พิมพ์ตามที่ต้องการให้แสดง 1 บรรทัด = 1 บรรทัดในเอกสาร)</label><textarea rows="4" placeholder="      หัวข้อ  การดำเนินธุรกิจของ กปภ. ในปัจจุบัน&#10;            - รายได้ รายจ่าย และกิจกรรมทางธุรกิจที่สำคัญ&#10;            - การพัฒนาธุรกิจเกี่ยวเนื่อง และธุรกิจใหม่" oninput="setS(${i},'topics',this.value)">${esc(s.topics)}</textarea></div>
         </div></div>`;
     });
     h+=`<button class="btn btn-green" onclick="addSess()">＋ เพิ่มหัวข้อ</button>`;
@@ -463,7 +478,7 @@ function addReceipt(type){RECEIPTS.push(type==='food'?newFood():newLecturer());S
 function dupReceipt(){
   if(SEL<0)return;
   const c=JSON.parse(JSON.stringify(RECEIPTS[SEL]));
-  c.id='r'+Date.now().toString(36);delete c.html;c.payeeName='';c.addrStreet='';c.addrAmphoe='';c.addrProvince='';
+  c.id='r'+Date.now().toString(36);delete c.html;c.payeeName='';c.addrStreet='';c.addrAmphoe='';c.addrProvince='';c.addrLine2='';
   RECEIPTS.push(c);SEL=RECEIPTS.length-1;renderEditor();renderPreview();
 }
 function delReceipt(){
