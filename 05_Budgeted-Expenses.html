@@ -431,6 +431,17 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:0.5px solid #555;ver
     </label>
   </div>
   <div id="sec_food_body" class="form-section-body"><div class="sub-items">
+    <div class="sub-item-row" id="row_food_free_toggle">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; color:#374151;">
+        <input type="checkbox" id="chk_food_free" onchange="onCondChange()"> กรอกแบบอิสระ (กรณีพิเศษ เช่น แยกกลุ่ม/แยกวัน) — ใส่เลขและข้อความเอง ใช้แทนแถวกลางวัน/อาหารว่าง
+      </label>
+    </div>
+    <div id="food_free_wrap" style="display:none; margin-bottom:10px;">
+      <div id="food_free_list"></div>
+      <button type="button" class="btn-add-spk" data-permission="write" onclick="addFoodFreeRow()">＋ เพิ่มแถว</button>
+      <div style="font-size:12px;color:#6b7280;margin-top:6px;">เว้นช่องยอดเงินไว้ = แถวหัวข้อ (ไม่แสดงตัวเลข) · ยอดรวมค่าอาหารคือผลบวกของทุกแถวที่มียอดเงิน</div>
+      <div style="font-weight:700;margin-top:6px;">รวมแถวอิสระ: <span id="food_free_total">0.00</span> บาท</div>
+    </div>
     <div class="sub-item-row" id="row_3_1">
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; color:#374151;">
         <input type="checkbox" id="chk_3_1" onchange="['f_3_1_rate','f_3_1_ppl','f_3_1_times','f_3_1_days'].forEach(id=>document.getElementById(id).disabled=!this.checked); onCondChange();"> <span class="num-food">x</span>.<span class="sub-food-lunch">1</span> อาหารกลางวัน
@@ -654,6 +665,40 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:0.5px solid #555;ver
 ============================================================ */
 const spk={EXT:[]};
 const venueData={ meeting:[], vip:[], staff:[] };
+
+/* ============================================================
+   FOOD FREE MODE (ค่าอาหารฯ แบบอิสระ — กรณีพิเศษ เช่น แยกกลุ่ม/แยกวัน)
+   แต่ละแถว: {no: เลข/สัญลักษณ์ที่ผู้ใช้พิมพ์เอง, text: ข้อความ, amt: ยอดเงิน ('' = แถวหัวข้อ)}
+   ยอดรวมของทุกแถวถูกส่งเข้าช่อง s31 เดิม (s32=0) เพื่อให้ Sheet/06/07 ไม่ต้องเปลี่ยนโครงสร้าง
+============================================================ */
+const foodFreeData={ rows:[] };
+function hasFoodFree(){ return !!document.getElementById('chk_food_free')?.checked; }
+function escHtml05(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function foodFreeHasAmt(r){ return !!r && r.amt!=='' && r.amt!=null && !isNaN(parseFloat(r.amt)); }
+function foodFreeTotal(){ return foodFreeData.rows.reduce((sum,r)=>sum+(foodFreeHasAmt(r)?parseFloat(r.amt):0),0); }
+function updateFoodFreeTotal(){ const el=document.getElementById('food_free_total'); if(el) el.textContent=fmt(foodFreeTotal()); }
+function addFoodFreeRow(){ foodFreeData.rows.push({no:'',text:'',amt:''}); renderFoodFree(); }
+function delFoodFreeRow(i){ foodFreeData.rows.splice(i,1); renderFoodFree(); }
+function moveFoodFreeRow(i,d){
+  const j=i+d; if(j<0||j>=foodFreeData.rows.length) return;
+  const t=foodFreeData.rows[i]; foodFreeData.rows[i]=foodFreeData.rows[j]; foodFreeData.rows[j]=t;
+  renderFoodFree();
+}
+function renderFoodFree(){
+  const el=document.getElementById('food_free_list');
+  if(!el) return;
+  el.innerHTML=foodFreeData.rows.map((r,i)=>`
+    <div class="field-group" style="width:100%;margin-bottom:6px;flex-wrap:nowrap;">
+      <input type="text" style="width:70px;text-align:left;" placeholder="เลข" value="${escHtml05(r.no)}" oninput="foodFreeData.rows[${i}].no=this.value">
+      <input type="text" style="flex:1;min-width:120px;width:auto;text-align:left;" placeholder="ข้อความ" value="${escHtml05(r.text)}" oninput="foodFreeData.rows[${i}].text=this.value">
+      <input type="number" step="0.01" style="width:110px;" placeholder="ยอดเงิน" value="${foodFreeHasAmt(r)?r.amt:''}" oninput="foodFreeData.rows[${i}].amt=this.value;updateFoodFreeTotal()">
+      <button type="button" class="btn-add-spk" onclick="moveFoodFreeRow(${i},-1)">▲</button>
+      <button type="button" class="btn-add-spk" onclick="moveFoodFreeRow(${i},1)">▼</button>
+      <button type="button" class="btn-del-spk" style="position:static;" onclick="delFoodFreeRow(${i})">×</button>
+    </div>`).join('');
+  updateFoodFreeTotal();
+  reapplyReadOnly05();
+}
 // ✅ แคชวันที่ล่าสุดที่ดึงมาจาก Google Sheet เทียบกับเลขที่หลักสูตร (no) ที่โหลดจริง
 // ป้องกันบั๊ก: ถ้าไม่มีตัวนี้ ตอนกด "บันทึกงบประมาณ" จะไปดึง dateStart/dateEnd จาก
 // sessionStorage('courseData'/'budgetSlotData') ซึ่งอาจเป็นข้อมูลค้างจากหลักสูตรอื่น
@@ -754,9 +799,9 @@ function updateSectionNumberLabels(){
   // ตำแหน่งคงที่เสมอ ไม่ข้ามรายการที่ปิด — รายงาน PDF (buildTable()) ยังคงกรองเฉพาะรายการที่ติ๊กแล้ว
   // เรียงเลขใหม่ของตัวเองแยกต่างหากอยู่แล้ว ไม่กระทบจากการแก้จุดนี้
   document.querySelectorAll('.sub-food-lunch').forEach(el=>el.textContent=1);
-  document.querySelectorAll('.sub-food-dinner').forEach(el=>el.textContent=2);
+  document.querySelectorAll('.sub-food-dinner').forEach(el=>el.textContent=hasFoodFree()?'':2);
   document.querySelectorAll('.sub-food-coffee').forEach(el=>el.textContent=3);
-  document.querySelectorAll('.sub-food-extdinner').forEach(el=>el.textContent=4);
+  document.querySelectorAll('.sub-food-extdinner').forEach(el=>el.textContent=hasFoodFree()?'':4);
 
   if(nums.intTravel){
     document.getElementById('lbl_Ax').textContent = `${nums.intTravel}.1 ค่าเบี้ยเลี้ยง`;
@@ -800,6 +845,11 @@ function onCondChange(){
   // ค่าอาหารและเครื่องดื่ม
   const foodBody=document.getElementById('sec_food_body');
   if(foodBody) foodBody.style.display = hasFood() ? 'block':'none';
+  // โหมดอิสระ: ซ่อนแถวกลางวัน/อาหารว่างแบบเดิม (ไม่ล้างค่า — ติ๊กกลับมาแล้วค่าเดิมยังอยู่) แสดงรายการอิสระแทน
+  const foodFreeOn = hasFoodFree();
+  const foodFreeWrap = document.getElementById('food_free_wrap');
+  if(foodFreeWrap) foodFreeWrap.style.display = foodFreeOn ? 'block':'none';
+  ['row_3_1','row_3_2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display = foodFreeOn ? 'none':''; });
 
   // ค่าเดินทางเจ้าหน้าที่
   const stafftravelBody=document.getElementById('sec_stafftravel_body');
@@ -866,6 +916,7 @@ function onCondChange(){
   renderVenueMeeting();
   renderVenueLodging('vip');
   renderVenueLodging('staff');
+  renderFoodFree();
   renderSpk('EXT');
   reapplyReadOnly05();
 }
@@ -1121,13 +1172,15 @@ function buildTable(){
   const s21=miscOn?v('f_2_1'):0;
 
   const foodOn=hasFood();
+  const freeOn=hasFoodFree();
+  const sFree=(foodOn&&freeOn) ? foodFreeTotal() : 0;
   const r31=v('f_3_1_rate'), p31=v('f_3_1_ppl'), m31=v('f_3_1_times')||1, d31=v('f_3_1_days');
-  const s31=(foodOn&&has31) ? r31*p31*m31*d31 : 0;
+  const s31=freeOn ? sFree : ((foodOn&&has31) ? r31*p31*m31*d31 : 0);
   const dinnerOn=hasFoodDinner();
   const rD=v('f_food_dinner_rate'), pD=v('f_food_dinner_ppl'), mD=v('f_food_dinner_times')||1, dD=v('f_food_dinner_days');
   const sD=(foodOn&&dinnerOn) ? rD*pD*mD*dD : 0;
   const r32=v('f_3_2_rate'), p32=v('f_3_2_ppl'), m32=v('f_3_2_times')||1, d32=v('f_3_2_days');
-  const s32=(foodOn&&has32) ? r32*p32*m32*d32 : 0;
+  const s32=freeOn ? 0 : ((foodOn&&has32) ? r32*p32*m32*d32 : 0);
   const s33=(foodOn&&has33)?v('f_3_3'):0;
 
   const stafftravelOn=hasStaffTravel();
@@ -1281,25 +1334,32 @@ function buildTable(){
   if(foodOn){
     rows.push(row(td(`${nums.food}. ค่าอาหารและเครื่องดื่ม`,'tl tw i1 nb nt')+td('','nb nt')+td(fmt(secFood),'tr tw nb nt')));
     const foodItems=[];
-    if(has31){
+    if(freeOn){
+      foodFreeData.rows.forEach(r=>{
+        const lab=`${escHtml05(r.no)} ${escHtml05(r.text)}`.trim();
+        if(!lab && !foodFreeHasAmt(r)) return;
+        foodItems.push({label:lab, amt:foodFreeHasAmt(r)?parseFloat(r.amt):null, nonum:true});
+      });
+    }
+    if(has31 && !freeOn){
       const txt31 = (r31||p31||d31) ? `${Number(r31).toLocaleString('th-TH')} บ./คน/มื้อ x ${p31} คน x ${m31} มื้อ x ${d31} วัน` : '';
       foodItems.push({label:`อาหารกลางวัน (${txt31})`, amt:s31});
     }
     if(dinnerOn){
       const txtD = (rD||pD||dD) ? `${Number(rD).toLocaleString('th-TH')} บ./คน/มื้อ x ${pD} คน x ${mD} มื้อ x ${dD} วัน` : '';
-      foodItems.push({label:`อาหารเย็น (${txtD})`, amt:sD});
+      foodItems.push({label:`อาหารเย็น (${txtD})`, amt:sD, nonum:freeOn});
     }
-    if(has32){
+    if(has32 && !freeOn){
       const txt32 = (r32||p32||d32) ? `${Number(r32).toLocaleString('th-TH')} บ./คน/มื้อ x ${p32} คน x ${m32} มื้อ x ${d32} วัน` : '';
       foodItems.push({label:`อาหารว่างและเครื่องดื่ม (${txt32})`, amt:s32});
     }
     if(has33){
-      foodItems.push({label:'ค่าอาหารเย็นวิทยากรภายนอก', amt:s33});
+      foodItems.push({label:'ค่าอาหารเย็นวิทยากรภายนอก', amt:s33, nonum:freeOn});
     }
     foodItems.forEach((it,idx)=>{
       const isLast = idx===foodItems.length-1;
       const cls = isLast ? 'nt bb2' : 'nb nt';
-      rows.push(row(td(`${nums.food}.${idx+1} ${it.label}`,`tl i2 ${cls}`)+td(fmt(it.amt),`tr ${cls}`)+td('',cls)));
+      rows.push(row(td(it.nonum ? it.label : `${nums.food}.${idx+1} ${it.label}`,`tl i2 ${cls}`)+td(it.amt==null ? '' : fmt(it.amt),`tr ${cls}`)+td('',cls)));
     });
     if(foodItems.length===0){
       rows.push(row(td('','tl i2 nt bb2')+td('','tr nt bb2')+td('','nt bb2')));
@@ -1785,8 +1845,9 @@ function restoreBudgetForm(budget, speakers) {
     document.getElementById('f_1_2').disabled = !document.getElementById('chk_1_2').checked;
 
     if (budget.s21 !== undefined) document.getElementById('f_2_1').value = budget.s21;
+    const foodFreeSaved = spkParsedPre.foodFree || {};
     if (budget.s31 !== undefined) {
-      if (budget.r31 && budget.p31 && budget.d31) {
+      if (budget.r31 && budget.p31 && budget.d31 && !foodFreeSaved.on) {
         document.getElementById('f_3_1_rate').value  = budget.r31;
         document.getElementById('f_3_1_ppl').value   = budget.p31;
         document.getElementById('f_3_1_days').value  = budget.d31;
@@ -1797,7 +1858,7 @@ function restoreBudgetForm(budget, speakers) {
       togglesPre.food_lunch !== undefined ? !!togglesPre.food_lunch : true;
 
     if (budget.s32 !== undefined) {
-      if (budget.r32 && budget.p32 && budget.d32) {
+      if (budget.r32 && budget.p32 && budget.d32 && !foodFreeSaved.on) {
         document.getElementById('f_3_2_rate').value  = budget.r32;
         document.getElementById('f_3_2_ppl').value   = budget.p32;
         document.getElementById('f_3_2_days').value  = budget.d32;
@@ -1863,6 +1924,11 @@ function restoreBudgetForm(budget, speakers) {
     document.getElementById('f_food_dinner_ppl').value = dinner.ppl || 0;
     document.getElementById('f_food_dinner_times').value = dinner.times || 1;
     document.getElementById('f_food_dinner_days').value = dinner.days || 0;
+    // โหมดอิสระ: ข้อมูลเก่าที่ไม่มี foodFree = ปิดโหมด เหมือนพฤติกรรมเดิม
+    foodFreeData.rows = Array.isArray(foodFreeSaved.rows)
+      ? foodFreeSaved.rows.map(r=>({ no:(r&&r.no)||'', text:(r&&r.text)||'', amt:(r&&r.amt!=null)?r.amt:'' }))
+      : [];
+    document.getElementById('chk_food_free').checked = !!foodFreeSaved.on;
     if (budget.bb1 !== undefined) document.getElementById('f_b1').value = budget.bb1;
     if (budget.bb2 !== undefined) document.getElementById('f_b2').value = budget.bb2;
     if (budget.bb3 !== undefined) document.getElementById('f_b3').value = budget.bb3;
@@ -1957,7 +2023,9 @@ function computeBudget() {
     const foodOn=hasFood();
     const r31=v("f_3_1_rate"),p31=v("f_3_1_ppl"),m31=v("f_3_1_times")||1,d31=v("f_3_1_days");
     const r32=v("f_3_2_rate"),p32=v("f_3_2_ppl"),m32=v("f_3_2_times")||1,d32=v("f_3_2_days");
-    const s31=(foodOn&&has31)?r31*p31*m31*d31:0, s32=(foodOn&&has32)?r32*p32*m32*d32:0, s33=(foodOn&&has33)?v('f_3_3'):0;
+    const freeOn=hasFoodFree();
+    const sFree=(foodOn&&freeOn) ? foodFreeTotal() : 0;
+    const s31=freeOn ? sFree : ((foodOn&&has31)?r31*p31*m31*d31:0), s32=freeOn ? 0 : ((foodOn&&has32)?r32*p32*m32*d32:0), s33=(foodOn&&has33)?v('f_3_3'):0;
     const dinnerOn=hasFoodDinner();
     const rD=v('f_food_dinner_rate'),pD=v('f_food_dinner_ppl'),mD=v('f_food_dinner_times')||1,dD=v('f_food_dinner_days');
     const sD = (foodOn&&dinnerOn) ? rD*pD*mD*dD : 0;
@@ -2032,6 +2100,7 @@ function computeBudget() {
                vip: JSON.parse(JSON.stringify(venueData.vip)),
                staff: JSON.parse(JSON.stringify(venueData.staff)) },
       foodDinner: { on: dinnerOn, rate: rD, ppl: pD, times: mD, days: dD },
+      foodFree: { on: freeOn, rows: JSON.parse(JSON.stringify(foodFreeData.rows)) },
       in1, in2, in3, inPayroll, hasInternal: useInternal,
       pres: { on: presOn, pres1, pres2, pres3 }
     };
@@ -2041,7 +2110,9 @@ function computeBudget() {
              secLump, lRate, lVeh, lDays,
              secVenue, secVenueMeeting, secVenueVip, secVenueStaff,
              sec3: s31+sD+s32+s33, s31,s32,s33, sD, dinnerOn, rD,pD,mD,dD,
-             r31,p31,m31,d31, r32,p32,m32,d32,
+             // โหมดอิสระ: เก็บยอดรวมเป็น 1×1×1 เพื่อให้ไฟล์ที่อ่าน r31..d31 (เช่น 07 เวอร์ชันเดิม) ได้ยอดเท่ากันเสมอ
+             r31:freeOn?sFree:r31, p31:freeOn?1:p31, m31:freeOn?1:m31, d31:freeOn?1:d31,
+             r32:freeOn?0:r32, p32:freeOn?0:p32, m32:freeOn?1:m32, d32:freeOn?0:d32,
              sec4:s41+s42+s43,s41,s42,s43,
              secPres, pres1, pres2, pres3, presOn,
              sec5:secExt1, sec6:secExt2, secExt1, secExt2,
