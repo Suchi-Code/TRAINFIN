@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คู่มือสร้างเลขหลักสูตร (PSV2) — กฝภ.1</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0f2744; --navy-mid:#1a3a5c; --blue:#1d5fa8; --blue-light:#3178c6;
+  --accent:#e8a020; --accent-light:#f5c842;
+  --gray-50:#f7f8fa; --gray-100:#eef0f4; --gray-200:#dde1e9; --gray-400:#8f97a8;
+  --text:#1e2533; --text-soft:#4f5a6e; --border:#dde1e9;
+  --green:#1a7a4a; --green-bg:#eaf5ef; --amber:#b87000; --amber-bg:#fef7ea;
+  --info:#1d5fa8; --info-bg:#eaf1fb; --red:#c0392b; --red-bg:#fdf0f0;
+  --sap-bg:#e9edf2; --sap-bar:#2b5d8f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun',sans-serif;background:var(--gray-50);color:var(--text);font-size:14px;line-height:1.6}
+.site-header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.header-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.header-title{display:flex;align-items:center;gap:12px}
+.header-icon{width:38px;height:38px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.header-text h1{font-size:15px;font-weight:600}
+.header-text p{font-size:11px;color:rgba(255,255,255,.55)}
+.btn-back{padding:6px 14px;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.85);background:transparent;border-radius:6px;font-family:inherit;font-size:12px;cursor:pointer}
+.btn-back:hover{background:rgba(255,255,255,.1)}
+.page{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+.box{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.box h3{font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:10px;letter-spacing:.03em}
+.grid{display:grid;gap:10px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.f{display:flex;flex-direction:column;gap:3px}
+.f label{font-size:11px;font-weight:600;color:var(--text-soft)}
+.f input,.f select{padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;color:var(--text);background:#fff}
+.f input:focus,.f select:focus{outline:none;border-color:var(--blue)}
+.btn{padding:7px 16px;border:none;border-radius:6px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
+.btn:hover{background:var(--blue-light)}
+.btn.sec{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.btn.sec:hover{background:var(--info-bg)}
+.btn.ok{background:var(--green)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.notice{border-radius:8px;padding:9px 14px;font-size:12.5px;margin-bottom:10px;border:1px solid}
+.notice.warn{background:var(--amber-bg);border-color:var(--accent);color:#7a4a00}
+.notice.err{background:var(--red-bg);border-color:var(--red);color:#8c1f14}
+.notice.info{background:var(--info-bg);border-color:var(--blue);color:var(--navy)}
+.notice.ok{background:var(--green-bg);border-color:var(--green);color:#0f5a34}
+.layout{display:grid;grid-template-columns:270px 1fr;gap:16px;align-items:start}
+.rlist{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow-y:auto}
+.rlist-h{background:var(--navy);color:#fff;font-size:12px;font-weight:600;padding:9px 14px}
+.ritem{padding:9px 14px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12.5px}
+.ritem:hover{background:var(--gray-50)}
+.ritem.cur{background:var(--info-bg);border-left:4px solid var(--blue);padding-left:10px}
+.ritem .n{font-weight:600;color:var(--navy)}
+.ritem .s{color:var(--text-soft);font-size:11.5px}
+.chip{display:inline-block;font-size:10.5px;font-weight:700;border-radius:10px;padding:0 8px;margin-left:4px}
+.chip.done{background:var(--green-bg);color:var(--green)}
+.chip.todo{background:var(--gray-100);color:var(--gray-400)}
+.chip.park{background:var(--amber-bg);color:var(--amber)}
+.stage{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px 20px}
+.stage-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.stage-h h2{font-size:16px;color:var(--navy)}
+.stage-h .sub{font-size:12px;color:var(--text-soft)}
+.dots{display:flex;gap:6px;margin:6px 0 14px}
+.dot{width:26px;height:6px;border-radius:3px;background:var(--gray-200);cursor:pointer}
+.dot.on{background:var(--blue)} .dot.past{background:#9db9dd}
+.slide{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
+/* ── SAP mock ── */
+.sap{background:var(--sap-bg);border:1px solid #b9c2cf;border-radius:4px;font-family:Tahoma,'Sarabun',sans-serif;font-size:12.5px;overflow:hidden}
+.sap-bar{background:var(--sap-bar);color:#fff;padding:4px 10px;font-size:12px;display:flex;justify-content:space-between}
+.sap-menu{background:#d5dbe4;padding:3px 10px;font-size:11.5px;color:#333;border-bottom:1px solid #b9c2cf}
+.sap-menu b{background:#fff3b0;border:1px solid #d9b900;padding:0 4px}
+.sap-body{padding:10px 12px}
+.sap-sec{font-weight:700;color:#244;margin:8px 0 4px;border-bottom:1px solid #b9c2cf;font-size:12px}
+.sap-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sap-row .l{width:150px;color:#333;flex-shrink:0;font-size:12px}
+.sap-row .v{flex:1;min-width:0;background:#fff;border:1px solid #8c97a6;padding:2px 6px;min-height:22px;word-break:break-all}
+.sap-row .v.red{border:2px solid var(--red);background:#fffdfb;font-weight:600}
+.sap-row .v.fixed{background:#f1f3f6;color:#666;border-style:dashed}
+.sap-row .v.empty{color:#bbb;font-style:italic}
+.sap-row .tag{font-size:10.5px;color:#777;flex-shrink:0;width:52px}
+.cmd{background:#fff;border:2px solid var(--red);width:180px;padding:3px 8px;font-weight:700}
+.chk{display:inline-block;width:14px;height:14px;border:1px solid #555;background:#fff;text-align:center;line-height:12px;font-size:12px;vertical-align:middle}
+.chk.on{background:#fff;border:2px solid var(--red)}
+table.ov{width:100%;border-collapse:collapse;background:#fff;font-size:12px}
+table.ov th{background:#d5dbe4;border:1px solid #9aa5b4;padding:3px 6px;font-weight:600}
+table.ov td{border:1px solid #c6cdd8;padding:3px 6px}
+table.ov td.r{text-align:right;font-variant-numeric:tabular-nums}
+table.ov tr.sum td{background:#fff3b0;font-weight:700}
+.legend{font-size:11.5px;color:var(--text-soft);margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:4px}
+.legend .r{border:2px solid var(--red)} .legend .d{border:1px dashed #888;background:#f1f3f6}
+/* ── instruction list ── */
+.todo{display:flex;flex-direction:column;gap:7px}
+.todo h4{font-size:13px;color:var(--navy);margin-bottom:2px}
+.t{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:7px 10px;background:#fff}
+.t .tl{font-size:11.5px;color:var(--text-soft);width:112px;flex-shrink:0}
+.t .tv{flex:1;min-width:0;font-weight:600;word-break:break-all;color:var(--navy)}
+.t .cp{padding:2px 10px;font-size:11.5px;border:1px solid var(--blue);background:var(--info-bg);color:var(--blue);border-radius:5px;cursor:pointer;font-family:inherit;flex-shrink:0}
+.t .cp:hover{background:var(--blue);color:#fff}
+.t .cp.copied{background:var(--green);border-color:var(--green);color:#fff}
+.t.skip{background:var(--gray-50)}
+.t.skip .tv{color:var(--gray-400);font-weight:400}
+.t .cnt{font-size:11px;color:var(--gray-400);flex-shrink:0}
+.t .cnt.over{color:var(--red);font-weight:700}
+.note{font-size:12px;color:var(--text-soft);background:var(--gray-50);border-radius:6px;padding:6px 10px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px;flex-wrap:wrap}
+.nav .mid{font-size:12px;color:var(--text-soft)}
+.park-box{text-align:center;padding:40px 16px;color:var(--text-soft)}
+.park-box .ic{font-size:40px;margin-bottom:8px}
+#denied{display:none;max-width:480px;margin:90px auto;text-align:center;background:#fff;border:1px solid var(--border);border-radius:12px;padding:30px}
+
+.slide{display:block}
+.stbar{background:#dfe6ef;border-top:1px solid #b5c3d6;font-size:12.5px;line-height:22px;padding-left:6px;box-sizing:border-box}
+.stbar .dn{font-family:Consolas,'Courier New',monospace;font-weight:700;padding:0 4px;margin-right:8px}
+.stbar .cb2{display:inline-block;width:14px;height:14px;line-height:13px;text-align:center;background:#2e9e4f;color:#fff;font-size:11px;border-radius:2px;margin-right:4px}
+.keyin{width:100%;border:3px solid #1a56db !important;background:#fffbe0;border-radius:6px;padding:8px 10px !important;font-size:18px;font-weight:700;letter-spacing:2px;font-family:Consolas,'Courier New',monospace !important;box-shadow:0 0 0 4px rgba(26,86,219,.18)}
+.keyin:focus{outline:none;box-shadow:0 0 0 5px rgba(26,86,219,.35)}
+.cell{width:100%;border:2px solid #1a56db;background:#fffbe0;border-radius:6px;padding:6px 8px;font-family:Consolas,'Sarabun',monospace;font-size:14px}
+.rowsel{background:transparent}.rowsel.on{background:#e8b86a}
+.txa{background:#fff;border:1px solid #7f9db9}.ico{font-size:12px;color:#555}
+.keylab{grid-column:1/-1;font-weight:700;color:#1a56db;font-size:13.5px;margin-top:4px}
+.slide .todo{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+.slide .todo>h4,.slide .todo>.note,.slide .todo>.notice{grid-column:1/-1}
+.sapwrap{overflow:hidden;border:1px solid #98a8bb;border-radius:3px;background:#e6ecf3}
+.sapcv{position:relative;background:#e6ecf3;font-family:Tahoma,'Sarabun',sans-serif;font-size:12.5px;color:#111;transform-origin:0 0}
+.ab{position:absolute;white-space:nowrap}
+.menubar{background:#f3f5f8;border-bottom:1px solid #c5cedb}
+.menus{display:flex;gap:26px;font-size:13px}.menus .rm{}
+.winbtn{background:#2e6fb7;border:1px solid #1d4f88;border-radius:3px;display:flex;gap:6px;justify-content:center;align-items:center}.winbtn i{width:12px;height:11px;background:#dfe9f5;border-radius:1px}
+.tbar{background:#eef1f5;border-bottom:1px solid #c5cedb}
+.okc{color:#19a244;font-weight:700;font-size:15px;line-height:16px}.bk{color:#555}
+.ics{display:flex;gap:9px}.ics i{display:block;width:14px;height:14px;background:#a9b4c3;border-radius:2px}.ics .dskv{display:block}
+.ttlfr{background:linear-gradient(#cfdbea,#e1e9f2 52%,#dfe7f0);border:1px solid #a9bdd6;border-radius:3px}
+.ttl{font-weight:700;font-style:italic;font-size:17px;color:#1d2f45;line-height:24px}
+.apt{font-size:11.5px;color:#1d2f45;line-height:20px}
+.lbl{font-size:12.5px;color:#111;line-height:16px}
+.fd{background:#fff;border:1px solid #7f9db9;padding:0 3px;font-family:Consolas,'Courier New',monospace;font-size:12px;overflow:hidden;box-sizing:border-box;white-space:nowrap;text-overflow:clip}
+.fd.g{background:#e3e3e3;border-color:#a8a8a8}.fd.y{background:#fff1a6}.fd.r{}.fd.rb{}
+.fd.cmd{padding-right:14px}.fd .dd{position:absolute;right:3px;font-size:11px;color:#555}
+.ovr{border:3px solid #e60000;box-sizing:border-box;pointer-events:none;z-index:6}
+.cbx{width:13px;height:13px;background:#fff;border:1px solid #6d7f94;text-align:center;font-size:11px;line-height:11px;box-sizing:border-box}.cbx.r{}
+.pnl{border:1px solid #9fb0c4;box-sizing:border-box;background:#e9eef5}
+.pnh{background:#d3deec;font-weight:700;font-size:12px;color:#1d2f45;line-height:17px}
+.sbtn{background:linear-gradient(#fff,#dfe5ec);border:1px solid #8a9bb0;border-radius:3px;text-align:center;font-size:12px;box-sizing:border-box}
+.saplogo{background:#1b75bb;color:#fff;font-weight:700;font-style:italic;text-align:center;font-size:12px;line-height:18px;border-radius:2px}
+.mono{font-family:Consolas,'Courier New',monospace;font-size:12.5px;line-height:16px}.mono.b{font-weight:700;color:#144}.mono.bl{color:#1b4fa0}
+.ddm{background:#fff;border:1px solid #6d7f94;box-shadow:2px 2px 4px rgba(0,0,0,.25);z-index:5}.dd0{color:#999;height:12px;line-height:12px;text-align:center;font-size:10px}.dd1{height:18px;line-height:18px;padding-left:10px;font-size:12.5px;font-weight:600}
+@media(max-width:900px){.slide .todo{grid-template-columns:1fr}}
+
+.modetabs{display:flex;gap:8px;margin:0 0 12px}
+.mt{padding:9px 18px;border:2px solid var(--border);background:#fff;border-radius:8px;font-family:inherit;font-size:14px;font-weight:600;color:var(--navy);cursor:pointer}
+.mt.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.layout.solo{grid-template-columns:1fr}.layout.solo .rlist{display:none}
+.rad{width:13px;height:13px;border:1px solid #6d7f94;border-radius:50%;background:#fff;box-sizing:border-box}
+.rad.on{background:radial-gradient(circle,#1d3557 0 3px,#fff 3.5px)}
+.popw{background:#e9eef5;border:1px solid #556a86;box-shadow:3px 3px 8px rgba(0,0,0,.35);z-index:5}.popt{background:linear-gradient(#5b86b8,#3f6a9f);color:#fff;font-size:12.5px;line-height:24px;padding-left:8px;box-sizing:border-box;z-index:6}
+.ab.popw~.fd,.ab.popw~.cbx,.ab.popw~.lbl,.ab.popw~.sbtn{z-index:7}
+.sbtn.y{background:linear-gradient(#fff6c8,#f4dd7a)}
+.ovr2{border:3px solid #7a0f1e;box-sizing:border-box;pointer-events:none;z-index:6}
+.ck{grid-column:1/-1;border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:#fff}
+.ckh{font-weight:700;color:var(--navy);font-size:14px}
+.ckt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.ckt th{background:var(--gray-100);text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}.ckt td{padding:3px 6px;border-bottom:1px solid #eef1f5}.ckt td.r{text-align:right;font-variant-numeric:tabular-nums}.mn{font-family:Consolas,monospace}
+.ckr{margin-top:8px;font-size:12.5px;line-height:1.6}
+.ckin{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.ckin input{width:110px;padding:5px 8px;border:2px solid #1a56db;border-radius:6px;font-family:Consolas,monospace;font-size:14px;background:#fffbe0}.ckin label{font-weight:700}
+.okm{color:#0f7a3d;font-weight:700}.ngm{color:#c0262d;font-weight:700}
+.ckl{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:13px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px 10px}.ckl label{cursor:pointer}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.rlist{position:static;max-height:240px}.slide{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.header-inner,.page{padding-left:16px;padding-right:16px}}
+
+.layout>.stage{min-width:0}.sapwrap{max-width:100%;overflow:hidden}
+</style>
+<!-- shared modules: ลำดับตายตัว -->
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/auth.js"></script>
+<script src="js/date-th.js"></script>
+<script src="js/gas-api.js"></script>
+<script src="js/schema.js"></script>
+<script src="js/permissions.js"></script>
+<script>checkAuth();</script>
+<style>
+.al-in{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.al-in input{padding:6px 8px;border:2px solid #2d5fa8;background:#fff8d6;border-radius:6px;font-family:inherit;font-size:14px}
+.xc{grid-column:1/-1;border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:#fff;margin-top:8px}
+.xc table{border-collapse:collapse;font-size:13px;width:100%}.xc td{padding:4px 8px;border-bottom:1px solid var(--border)}.xc td.r{text-align:right;font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="header-inner"><div class="header-title"><div class="header-icon">🆕</div><div class="header-text"><h1>คู่มือสร้างเลขหลักสูตร (PSV2)</h1><p>เครื่องมือผู้ดูแลระบบ · กฝภ.1 กปภ.</p></div></div>
+<button class="btn-back" onclick="location.href='01_Main-Reports.html'">← ย้อนกลับ</button></div></header>
+<div id="denied"><div style="font-size:40px">🔒</div><h2 style="margin:8px 0">หน้านี้สำหรับผู้ดูแลระบบ (Admin) เท่านั้น</h2><p style="color:var(--text-soft)">กำลังพากลับหน้าหลัก...</p></div>
+<div class="page" id="app" style="display:none">
+  <div class="box"><h3>📌 โหลดจากรุ่นที่มีในระบบ (ไม่บังคับ)</h3>
+    <div class="grid" style="grid-template-columns:200px 1fr auto;align-items:end">
+      <div class="f"><label>เลขที่รุ่นหลักสูตร</label><input type="text" id="inNo" placeholder="เลขรุ่นเดิม (ถ้ามี)"></div>
+      <div class="f"><label>ชื่อหลักสูตร</label><input type="text" id="inCourse" readonly style="background:var(--gray-100)"></div>
+      <button class="btn" onclick="loadCourse()">โหลดข้อมูล</button></div></div>
+  <div id="notices"></div>
+  <div class="box" id="courseSettings"><div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+    <div><b id="alStatus" style="color:var(--navy)"></b> <span id="dirtyNote" class="note" style="display:none;margin-left:8px">มีข้อมูลที่ยังไม่ได้บันทึก</span></div>
+    <button class="btn ok" id="btnSave" onclick="saveAl()">💾 บันทึก</button></div></div>
+  <div class="layout solo" id="main"><div class="rlist" style="display:none"></div><div class="stage" id="stage"></div></div>
+</div>
+<script>
+/* ============================================================
+   92_SAP-Allocation — คู่มือสร้างเลขหลักสูตร (PSV2) (เฉพาะ admin, ซ่อนจากเมนูทั่วไป)
+   - อ่านอย่างเดียว: actual06.grandTotal (รวมเงินยืมทั้งสิ้น = "รวม ก."), actual06.sapJson.posting (วันที่ ผอ. ลงนามจากไฟล์ 90)
+   - เขียนเฉพาะคอลัมน์ actual06.allocJson (แยกจาก sapJson ของ 90 และ ppJson ของ 91)
+   - allocJson = {v:1, date, n, amt, rk, ref1, ref2, alloc, confirm, green}
+   - สูตร cross-check: ยอดที่ SAP ปันส่วนรวม = รวม ก. → รวม ก. ÷ จำนวนผู้เข้าอบรม = ยอดต่อคน
+   ============================================================ */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function notice(kind, html){ document.getElementById('notices').insertAdjacentHTML('beforeend', `<div class="notice ${kind}">${html}</div>`); }
+function parseSap(s){
+  try { const o = typeof s === 'string' ? JSON.parse(s) : s; if (o && typeof o === 'object') return o; } catch(e){}
+  return null;
+}
+function firstNameOf(full){ return String(full || '').trim(); }
+function loginUser(){
+  try { const u = JSON.parse(sessionStorage.getItem('currentUser') || 'null') || {}; return { empId: String(u.empId || '').trim(), name: String(u.name || '').trim() }; }
+  catch(e){ return { empId:'', name:'' }; }
+}
+function T(label, value, opt){            // รายการ "ต้องกรอก" + ปุ่มคัดลอก
+  opt = opt || {};
+  const v = String(value ?? '');
+  const cnt = opt.limit ? `<span class="cnt ${v.length > opt.limit ? 'over' : ''}">${v.length}/${opt.limit}</span>` : '';
+  const cp = v ? `<button class="cp" data-c="${encodeURIComponent(v)}" onclick="doCopy(this)">คัดลอก</button>` : '';
+  return `<div class="t"><div class="tl">${esc(label)}</div><div class="tv">${v ? esc(v) : '<span style="color:var(--red);font-weight:400">— ยังไม่มีข้อมูล —</span>'}</div>${cnt}${cp}</div>`;
+}
+async function doCopy(btn){
+  const v = decodeURIComponent(btn.getAttribute('data-c') || '');
+  try { await navigator.clipboard.writeText(v); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(_){} ta.remove(); }
+  const old = btn.textContent; btn.textContent = '✓ แล้ว'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = old; btn.classList.remove('copied'); }, 1200);
+}
+
+
+const AB = (x, y, w, h, cls, inner, st) => `<div class="ab ${cls || ''}" style="left:${x}px;top:${y}px;${w ? 'width:' + w + 'px;' : ''}${h ? 'height:' + h + 'px;line-height:' + h + 'px;' : ''}${st || ''}">${inner ?? ''}</div>`;
+const lb  = (x, yc, t, st) => AB(x, yc - 8, 0, 16, 'lbl', esc(t), st);
+const fd  = (x, y, w, h, val, cls) => AB(x, y, w, h, 'fd ' + (cls || ''), esc(val), '') + ((cls || '').split(' ').includes('r') ? AB(x - 3, y - 3, w + 6, h + 6, 'ovr', '') : '');
+const cbx = (x, y, on, red) => AB(x, y, 13, 13, 'cbx', on ? '✓' : '') + (red ? AB(x - 3, y - 3, 19, 19, 'ovr', '') : '');
+const ov  = (x, y, w, h) => AB(x, y, w, h, 'ovr', '');
+const btn = (x, y, w, h, t) => AB(x, y, w, h, 'sbtn', esc(t));
+const pn  = (x, y, w, h, t) => AB(x, y, w, h, 'pnl', '') + AB(x + 1, y + 1, w - 2, 17, 'pnh', esc(t), 'padding-left:9px;box-sizing:border-box;');
+
+function chrome(W, H, menus, title, apps, o){
+  o = o || {};
+  let s = AB(0, 0, W, 36, 'menubar', '');
+  if (menus.length) s += AB(22, 8, W - 160, 22, 'menus', menus.map((m, i) => `<span class="${o.redMenu && i === 0 ? 'rm' : ''}">${esc(m)}</span>`).join(''));
+  s += AB(W - 118, 2, 92, 24, 'winbtn', '<i></i><i></i><i></i>');
+  s += AB(0, 38, W, 28, 'tbar', '');
+  s += AB(26, 45, 16, 16, 'okc', '✔');
+  s += AB(62, 44, 142, 22, 'fd cmd ' + (o.cmdRed ? 'r' : ''), esc(o.cmd || '') + '<b class="dd">▾</b>');
+  s += AB(214, 46, 12, 18, 'bk', '◁');
+  s += AB(233, 47, 0, 0, 'ics', '<svg class="dskv" width="16" height="16" viewBox="0 0 16 16"><path d="M1 1h11l3 3v11H1z" fill="#2d5fa8" stroke="#173a70"/><rect x="4" y="1.5" width="7" height="4" fill="#dfe9f5"/><rect x="3.5" y="9" width="9" height="6" fill="#eef3fa" stroke="#173a70" stroke-width=".6"/></svg>' + '<i></i>'.repeat(18));
+  if (o.saveRed) s += ov(229, 42, 24, 26);
+  if (title) {
+    s += AB(18, 78, W - 36, 66, 'ttlfr', '');
+    s += AB(30, 84, 0, 24, 'ttl', esc(title));
+    (apps || []).forEach(a => { s += AB(a[0], 118, 0, 20, 'apt', esc(a[1])); });
+  }
+  s += AB(W / 2 - 22, H - 34, 44, 18, 'saplogo', 'SAP');
+  return s;
+}
+function canvas(W, H, inner){ return `<div class="sapwrap" data-w="${W}" data-h="${H}"><div class="sapcv" style="width:${W}px;height:${H}px">${inner}</div></div>
+  <div class="legend"><span><i class="r"></i>กรอบแดง = ช่องที่ต้องพิมพ์เอง</span><span><i class="d"></i>ช่องสีเทา / ไม่มีกรอบแดง = ไม่ต้องแตะ</span></div>`; }
+const rad = (x, y, on, red) => AB(x, y, 13, 13, 'rad' + (on ? ' on' : ''), '') + (red ? AB(x - 4, y - 4, 21, 21, 'ovr', '') : '');
+
+const dotD = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
+function todayDot(){ const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); }
+const ddmy = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + m[2] + m[1] : ''; };
+const p2 = n => String(n).padStart(2, '0');
+const f2 = x => (Math.round(x * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const arrow = (x, y) => btn(x, y, 26, 20, '⇨').replace('sbtn', 'sbtn y');
+function ppTree(cmd){
+  let s = chrome(972, 740, ['เมนู(M)', 'แก้ไข(E)', 'รายการโปรด(F)', 'พิเศษ(A)', 'ระบบ(Y)', 'วิธีใช้(H)'], 'SAP Easy Access', [[30, '⧉'], [54, '▤'], [88, '🔭'], [124, '▣'], [148, '▥'], [172, '✎'], [208, '▾'], [230, '▴']], { cmd: cmd || 'PP01', cmdRed: true });
+  s += ov(55, 38, 150, 28);
+  s += AB(22, 146, 710, 548, 'pnl', '', 'background:#f3f6fa;');
+  const fav = ['706200', 'ZFAPRP20 - ทะเบียนเงินกู้ที่แสดงค่า Actual', 'ZCLAIM_NEW - การเบิกค่ารักษาพยาบาล', 'ZHTVRP01 - รายงานค่าใช้จ่ายการเดินทาง', 'HR-TE', 'ZHTRRP06 - รายงานประวัติการอบรม', 'FBL3N - บรรทัดรายการบัญชีG/L', 'ZHTRRP12', 'ZCLAIM_NEW - การเบิกค่ารักษาพยาบาล', 'แบบประเมินผล', 'HR-TM', 'HR-TV'];
+  const std = ['สำนักงาน', 'ส่วนประกอบระหว่างแอพพลิเคชัน', 'ลอจิสติก', 'การบัญชี', 'ทรัพยากรบุคคล', 'ระบบข้อมูล', 'เครื่องมือ', 'WebClient UI Framework'];
+  s += AB(30, 150, 0, 16, 'lbl', '▾ 🗀 <b>รายการโปรด</b>');
+  fav.forEach((t, i) => { s += AB(52, 168 + i * 18, 0, 16, 'lbl', (/ - /.test(t) ? '• ' : '▸ 🗀 ') + esc(t), 'font-size:12px;'); });
+  s += AB(30, 384, 0, 16, 'lbl', '▾ 🗀 <b>เมนูมาตรฐาน SAP</b>', 'border-top:1px solid #9fb0c4;width:700px;padding-top:2px;');
+  std.forEach((t, i) => { s += AB(52, 404 + i * 18, 0, 16, 'lbl', '▸ 🗀 ' + esc(t), 'font-size:12px;'); });
+  return canvas(972, 740, s);
+}
+function fitSap(){
+  document.querySelectorAll('.sapwrap').forEach(w => {
+    const W = +w.dataset.w, H = +w.dataset.h, cw = w.parentElement.clientWidth;
+    const k = Math.min(1, cw / W), cv = w.firstElementChild;
+    cv.style.transform = 'scale(' + k + ')'; w.style.width = Math.round(W * k) + 'px'; w.style.height = Math.round(H * k) + 'px';
+  });
+}
+window.addEventListener('resize', fitSap);
+
+const SL = ['เตรียมข้อมูล','พิมพ์ PSV2','ค้นหาประเภทหลักสูตร','เลือกประเภท → เมนูสร้าง','กรอกข้อมูลหลักสูตร','สร้างกำหนดการ','ตรวจวันสิ้นสุด + บันทึก','จดเลขหลักสูตร & สรุป'];
+const FIX = { ctrl:'1000', cc:'100024', org:'00000079' };
+const ST = { no:'', course:'', loadedOk:true, dirty:new Set(), sl:0, a:{ kw:'', date:'', days:'', name:'', venue:'', newNo:'', created:false, saved:false } };
+const A = () => ST.a;
+function markDirty(k){ ST.dirty.add(k); document.getElementById('dirtyNote').style.display = ''; }
+const daysNum = () => { const n = parseInt(A().days, 10); return n > 0 ? n : null; };
+function endIso(){ const a = A(), n = daysNum(); if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date) || !n) return ''; const d = new Date(a.date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n - 1); return d.toISOString().slice(0, 10); }
+const wkend = iso => { if (!iso) return false; const d = new Date(iso + 'T00:00:00Z').getUTCDay(); return d === 0 || d === 6; };
+const kwFull = () => '*' + String(A().kw || '').replace(/^\*+/, '');
+const startDot = () => dotD(A().date);
+function updateStatus(){ const a = A(), el = document.getElementById('alStatus'); if (el) el.textContent = 'สถานะ: สร้างแล้ว ' + (a.created ? '✓' : '—') + ' · บันทึกใน SAP ' + (a.saved ? '✓' : '—') + (a.newNo ? ' · เลขหลักสูตร ' + a.newNo : ''); }
+function setF(f, v){ A()[f] = String(v).trim(); markDirty(f); renderAl(); }
+function quietF(f, v){ A()[f] = String(v).trim(); markDirty(f); updateStatus(); }
+function flagF(f, v){ A()[f] = !!v; markDirty(f); updateStatus(); }
+
+async function loadCourse(){
+  const no = document.getElementById('inNo').value.trim();
+  if (!no) return;
+  document.getElementById('notices').innerHTML = '';
+  showGsLoader('📥 กำลังโหลดข้อมูล');
+  const r = await gsApi('getByNo', null, no);
+  hideGsLoader();
+  if (r === null) { notice('err', '❌ โหลดไม่สำเร็จ'); return; }
+  const c = r && r.course ? r.course : {};
+  if (!c.course) { notice('warn', '⚠️ ไม่พบรุ่นเลขที่ ' + esc(no)); return; }
+  ST.no = no; ST.course = c.course || '';
+  document.getElementById('inCourse').value = ST.course;
+  const sv = r.actual06 ? parseSap(r.actual06.courseJson) : null;
+  if (sv) Object.keys(ST.a).forEach(k => { if (sv[k] !== undefined) ST.a[k] = (typeof ST.a[k] === 'boolean') ? !!sv[k] : String(sv[k]); });
+  else {
+    const s0 = String(c.dateStart || '').slice(0, 10), e0 = String(c.dateEnd || c.dateStart || '').slice(0, 10);
+    ST.a.date = s0;
+    if (s0 && e0) ST.a.days = String(Math.round((new Date(e0 + 'T00:00:00Z') - new Date(s0 + 'T00:00:00Z')) / 86400000) + 1);
+    ST.a.newNo = no;
+  }
+  ST.dirty = new Set(); document.getElementById('dirtyNote').style.display = 'none';
+  notice('ok', '✅ โหลดข้อมูลรุ่น ' + esc(no) + ' แล้ว — ตรวจ/แก้ในขั้น 0 ได้');
+  renderAl();
+}
+async function saveAl(){
+  if (!ST.dirty.size) { showGsStatus('ไม่มีการเปลี่ยนแปลงที่ต้องบันทึก', 'ok'); return; }
+  const key = ST.no || A().newNo;
+  if (!key) { notice('warn', '⚠️ ยังไม่มีเลขหลักสูตร — กรอกเลขที่ SAP ออกให้ (ขั้น 4 หรือ 7) หรือโหลดรุ่นเดิมก่อน แล้วกดบันทึก'); return; }
+  const btn = document.getElementById('btnSave'); btn.disabled = true; showGsLoader('💾 กำลังบันทึก');
+  try {
+    const chk = await gsApi('getByNo', null, key);
+    if (!chk || !chk.course || !chk.course.course) { hideGsLoader(); notice('err', '❌ ยังไม่พบหลักสูตรเลขที่ <b>' + esc(key) + '</b> ในระบบ — เพิ่มรุ่นนี้ในระบบ (ไฟล์ 05) ให้มีเลขนี้ก่อน แล้วกดบันทึกอีกครั้ง (ข้อมูลที่กรอกยังอยู่ในหน้านี้)'); return; }
+    const a = A();
+    const res = await gsApi('saveActual06', { no: key, courseJson: JSON.stringify({ v:1, kw:a.kw, date:a.date, days:a.days, name:a.name, venue:a.venue, newNo:a.newNo, created:!!a.created, saved:!!a.saved, at:new Date().toISOString() }) });
+    if (!res) { hideGsLoader(); showGsStatus('❌ บันทึกไม่สำเร็จ', 'error'); return; }
+    const back = await gsApi('getByNo', null, key);
+    const got = back && back.actual06 ? parseSap(back.actual06.courseJson) : null;
+    hideGsLoader();
+    if (!got) { notice('err', '❌ ยังไม่ได้บันทึกจริง: ไม่พบคอลัมน์ <b>courseJson</b> — เพิ่มหัวคอลัมน์ <b>courseJson</b> ในแท็บ actual06 และเพิ่ม \'courseJson\' ใน COL_ACTUAL06 ของ Code.gs ก่อน'); return; }
+    ST.no = key; ST.dirty = new Set(); document.getElementById('dirtyNote').style.display = 'none'; showGsStatus('✅ บันทึกเรียบร้อย', 'ok');
+  } catch(e) { hideGsLoader(); showGsStatus('❌ ' + e.message, 'error'); }
+  finally { btn.disabled = false; }
+}
+
+/* ── จอจำลอง ── */
+const MN_DYN = ['หลักสูตรอบรม(V)', 'แก้ไข(E)', 'ไปที่(G)', 'พิเศษ(A)', 'การกำหนดค่า(S)', 'ระบบ(Y)', 'วิธีใช้(H)'];
+const DYN_T = 'เมนูหลักสูตรอบรม/สัมมนาแบบไดนามิก';
+function treeBg(s, W, rows){
+  s += AB(10, 148, W - 20, 18, '', '', 'background:#dbe3ee;');
+  s += AB(14, 168, 0, 16, 'lbl', '▾ แผนปัจจุบัน 01.12.1900 - 31.12.9999 ภาษาทั้งหมด', 'font-size:12px;');
+  rows.forEach((r, i) => { s += AB(40, 190 + i * 20, 0, 16, 'lbl', '▸ 📁 ' + esc(r[0]), 'font-size:12px;') + AB(W - 240, 190 + i * 20, 0, 16, 'mono', esc(r[1]), 'font-size:12px;'); });
+  return s;
+}
+function scrFind(){
+  const W = 826, H = 520;
+  let s = chrome(W, H, MN_DYN, DYN_T, [], { cmd: '' });
+  [[12, '🔎'], [40, '🔍'], [66, '▤'], [92, '▥'], [126, '▦'], [152, '👤'], [178, '▧']].forEach(b => { s += AB(b[0], 110, 24, 24, 'sbtn', b[1]); });
+  s += ov(8, 106, 32, 32);
+  s = treeBg(s, W, [['การฝึกอบรม สัมมนา งานประชุมภายใน ปท.', 'L 01000001'], ['การฝึกอบรมสัมมนา ดูงาน ประชุม ต่างประเทศ', 'L 01000003'], ['การลาศึกษาต่อ ในประเทศ', 'L 01000004']]);
+  s += AB(60, 270, 620, 220, 'pnl', '', 'background:#e6ecf3;box-shadow:3px 3px 8px rgba(0,0,0,.35);z-index:4;');
+  s += AB(61, 271, 618, 22, '', '▣ ค้นหา', 'background:linear-gradient(#cfdbea,#b9cadf);font-weight:700;font-size:12px;line-height:22px;padding-left:8px;box-sizing:border-box;z-index:5;');
+  s += AB(70, 300, 130, 24, 'sbtn', 'กลุ่มหลักสูตรอบรม', 'z-index:5;font-size:11px;') + AB(206, 296, 190, 28, 'sbtn y', 'ประเภทเหตุการณ์ทางธุรกิจ', 'z-index:5;font-weight:700;font-size:12px;') + AB(402, 300, 70, 24, 'sbtn', 'หลักสูตร', 'z-index:5;font-size:11px;');
+  s += AB(202, 292, 198, 36, 'ovr', '', 'z-index:7;');
+  s += AB(70, 328, 560, 120, 'pnl', '', 'background:#eef2f7;z-index:5;');
+  s += AB(76, 334, 50, 20, 'sbtn y', 'ค่าย่อ', 'z-index:6;font-size:11px;') + AB(130, 334, 62, 20, 'sbtn', 'คำอธิบาย', 'z-index:6;font-size:11px;') + AB(196, 334, 62, 20, 'sbtn', 'คุณสมบัติ', 'z-index:6;font-size:11px;');
+  s += AB(80, 372, 0, 16, 'lbl', 'ค่าที่ใช้ค้นหา', 'z-index:6;font-size:12px;');
+  s += AB(206, 366, 120, 24, 'fd y', esc(kwFull()), 'z-index:6;') + AB(202, 362, 128, 32, 'ovr', '', 'z-index:7;');
+  s += AB(560, 456, 28, 24, 'sbtn y', '✔', 'z-index:6;color:#2e8b3a') + AB(588, 456, 28, 24, 'sbtn y', '✖', 'z-index:6;color:#c00;');
+  return canvas(W, H, s);
+}
+function scrPick(){
+  const W = 975, H = 560;
+  let s = chrome(W, H, MN_DYN, DYN_T, [], { cmd: '' });
+  s += ov(8, 2, 86, 30);
+  s = treeBg(s, W, [['(…รายการอื่น…)', 'D 0102xxxx'], ['(ประเภทหลักสูตรที่ค้นเจอ)', 'D 0102xxxx']]);
+  s += AB(80, 392, 330, 22, '', '▸ 📄 <span style="background:#f4d17a">ชื่อประเภทหลักสูตรที่ค้นเจอ</span>', 'font-size:12px;line-height:22px;');
+  s += AB(76, 388, 340, 30, 'ovr', '', 'z-index:6;');
+  s += AB(8, 30, 262, 190, 'pnl', '', 'background:#f4f6f9;box-shadow:3px 3px 8px rgba(0,0,0,.3);z-index:4;');
+  s += AB(10, 36, 258, 22, '', 'วันที่(D) <span style="float:right">▸</span>', 'z-index:5;font-size:12px;line-height:22px;padding:0 8px;box-sizing:border-box;background:#f4d17a;');
+  ['ยืนยันจอง / ยกเลิก(F)', 'ล็อค/ปลดล็อค(B)', 'ติดตามผล(W)', 'การประเมินผลงานบุคคล(R)', 'เสนอราคาแล้ว(P)'].forEach((t, i) => { s += AB(10, 60 + i * 21, 258, 20, '', t, 'z-index:5;font-size:12px;line-height:20px;padding:0 8px;box-sizing:border-box;'); });
+  s += AB(6, 34, 266, 26, 'ovr', '', 'z-index:8;');
+  s += AB(270, 36, 190, 66, 'pnl', '', 'background:#f4f6f9;box-shadow:3px 3px 8px rgba(0,0,0,.3);z-index:5;');
+  s += AB(272, 38, 186, 20, '', 'สร้าง(A) <span style="float:right">▸</span>', 'z-index:6;font-size:12px;line-height:20px;padding:0 8px;box-sizing:border-box;background:#f4d17a;') + AB(272, 59, 186, 20, '', 'เปลี่ยนแปลง(C)', 'z-index:6;font-size:12px;line-height:20px;padding:0 8px;box-sizing:border-box;') + AB(272, 80, 186, 20, '', 'แสดง(D)', 'z-index:6;font-size:12px;line-height:20px;padding:0 8px;box-sizing:border-box;');
+  s += AB(268, 34, 194, 26, 'ovr', '', 'z-index:8;');
+  s += AB(460, 36, 210, 44, 'pnl', '', 'background:#f4f6f9;box-shadow:3px 3px 8px rgba(0,0,0,.3);z-index:6;');
+  s += AB(462, 38, 206, 20, '', 'ที่มีอุปกรณ์(W) &nbsp; F5', 'z-index:7;font-size:12px;line-height:20px;padding:0 8px;box-sizing:border-box;') + AB(462, 59, 206, 20, '', 'ไม่มีอุปกรณ์(O) &nbsp; F6', 'z-index:7;font-size:12px;line-height:20px;padding:0 8px;box-sizing:border-box;background:#f4d17a;');
+  s += AB(458, 56, 214, 26, 'ovr', '', 'z-index:9;');
+  return canvas(W, H, s);
+}
+function scrForm(stage){          // 0 กรอก, 1 หลังกด สร้าง (ไม่ใช้), 2 ตรวจวันสิ้นสุด+บันทึก
+  const W = 960, H = 800, a = A(), e = endIso();
+  let s = chrome(W, H, ['หลักสูตรอบรม/สัมมนา(V)', 'แก้ไข(E)', 'ไปที่(G)', 'พิเศษ(A)', 'ระบบ(Y)', 'วิธีใช้(H)'], 'สร้างหลักสูตรอบรม/สัมมนาที่ไม่มีสิ่งจำเป็นในการอบรม', [], { cmd: '', saveRed: stage === 2 });
+  s += lb(20, 160, 'ประเภทหลักสูตรอบรม') + AB(186, 156, 0, 16, 'lbl', '(ประเภทที่เลือกไว้)', 'font-size:12px;');
+  s += lb(20, 186, 'หลักสูตรอบรม/สัมมนา') + fd(186, 178, 80, 20, esc(a.newNo || '0132xxxx'), 'g') + rad(306, 180, true) + lb(324, 186, 'ภายใน') + rad(398, 180, false) + lb(416, 186, 'ภายนอก');
+  s += lb(20, 210, 'วันเริ่มต้น') + fd(186, 202, 86, 20, startDot(), stage === 0 ? 'r' : '') + rad(306, 204, true) + lb(324, 210, 'ตามแผน') + rad(398, 204, false) + lb(416, 210, 'ยืนยันจอง') + cbx(490, 203, false) + lb(508, 210, 'ล็อคแล้ว');
+  s += pn(8, 236, 620, 154, 'ข้อมูลหลักสูตรอบรมสัมมนา');
+  s += lb(20, 268, 'ชื่อ') + fd(186, 260, 96, 20, esc(a.name), stage === 0 ? 'r' : '') + fd(292, 260, 284, 20, '(ชื่อประเภทหลักสูตร)', 'g');
+  s += lb(20, 294, 'วันสิ้นสุด') + fd(186, 286, 86, 20, stage === 2 ? dotD(e) : startDot(), stage === 2 ? 'g r' : 'g');
+  s += lb(20, 318, 'สถานที่จัด') + fd(186, 310, 84, 20, esc(a.venue), stage === 0 ? 'y r' : 'y') + btn(272, 310, 14, 20, '❐') + AB(292, 312, 0, 16, 'lbl', '(ชื่อสถานที่ SAP แสดง)', 'font-size:12px;');
+  s += lb(20, 342, 'ภาษา') + fd(186, 334, 140, 20, 'Thai', 'g');
+  s += pn(8, 396, 620, 50, 'กำหนดการ') + AB(20, 414, 120, 26, 'sbtn y', 'คัดลอก');
+  if (stage === 0) { s += AB(186, 414, 130, 26, 'sbtn y', '▯ สร้าง') + AB(182, 410, 138, 34, 'ovr', '', 'z-index:7;'); }
+  else s += AB(150, 414, 100, 26, 'sbtn y', '▯ สร้าง') + AB(262, 414, 110, 26, 'sbtn y', '✎ เปลี่ยนแปลง') + AB(384, 414, 90, 26, 'sbtn y', '👓 แสดง');
+  s += pn(8, 452, 620, 50, 'จำนวนผู้เข้าอบรม') + lb(20, 482, 'ความจุต่ำสุด') + fd(120, 474, 44, 20, '100', 'g') + lb(230, 482, 'ความจุที่ดี') + fd(320, 474, 44, 20, '100', 'g') + lb(430, 482, 'ความจุสูงสุด') + fd(520, 474, 44, 20, '100', 'g');
+  s += pn(8, 508, 620, 130, 'การกำหนดราคาและต้นทุน') + lb(20, 538, 'ราคาภายใน') + fd(186, 530, 150, 20, '1,000.00', 'g') + fd(344, 530, 140, 20, 'Thailand Baht', 'g');
+  s += lb(20, 584, 'เขตการควบคุม') + fd(150, 576, 44, 20, FIX.ctrl, stage === 0 ? 'r' : '') + lb(200, 584, 'ศูนย์ต้นทุน') + fd(300, 576, 80, 20, FIX.cc, stage === 0 ? 'r' : '') + AB(390, 580, 0, 16, 'lbl', 'กองฝึกอบรมภูมิภาค 1', 'font-size:12px;');
+  s += pn(8, 644, 620, 60, 'ข้อมูลของผู้จัด') + fd(20, 668, 110, 20, 'หน่วยขององค์กร', 'y') + fd(140, 668, 110, 20, FIX.org, stage === 0 ? 'r' : '') + AB(262, 672, 0, 16, 'lbl', 'กองฝึกอบรมภูมิภาค 1', 'font-size:12px;');
+  return canvas(W, H, s);
+}
+function scrPop(){
+  const W = 605, H = 353;
+  let s = AB(0, 0, W, 22, '', '▣ สร้างตารางเวลาโดยผู้ใช้', 'background:linear-gradient(#cfdbea,#b9cadf);font-weight:700;font-size:12px;line-height:22px;padding-left:8px;');
+  s += AB(0, 22, W, H - 22, '', '', 'background:#e6ecf3;');
+  s += AB(10, 36, 120, 22, 'sbtn y', 'พร้อมรูปแบบ') + AB(134, 36, 90, 22, 'sbtn', 'ไม่มีรูปแบบ') + AB(228, 36, 110, 22, 'sbtn', 'กำหนดโดยผู้ใช้');
+  s += lb(14, 90, 'กำหนดการ') + lb(110, 90, 'ระยะเวลา/วัน') + lb(230, 90, 'ระยะเวลาเป็นชม.') + fd(14, 108, 62, 22, (daysNum() ? daysNum() + 'วัน' : '___วัน'), 'r y') + btn(78, 108, 14, 22, '❐') + AB(10, 104, 90, 30, 'ovr', '', 'z-index:6;');
+  s += rad(100, 170, true) + lb(118, 176, 'ไม่กำหนด') + lb(210, 176, 'Mon  อ.  พ.  พฤ.  Fri  Sat  อา.') + cbx(14, 226, false) + lb(34, 232, 'หลายวัน');
+  s += AB(W - 72, H - 34, 28, 24, 'sbtn y', '✔', 'color:#2e8b3a') + AB(W - 40, H - 34, 28, 24, 'sbtn y', '✖', 'color:#c00;') + AB(W - 76, H - 38, 36, 32, 'ovr', '', 'z-index:6;');
+  return canvas(W, H, s);
+}
+
+function slideAl(){
+  const k = ST.sl, a = A(), e = endIso();
+  switch (k) {
+    case 0: {
+      const warn = [];
+      if (wkend(a.date)) warn.push('วันเริ่มต้นตรงกับเสาร์/อาทิตย์');
+      if (e && wkend(e)) warn.push('วันสิ้นสุดตรงกับเสาร์/อาทิตย์');
+      return { mock: `<div class="ck"><div class="ckh">📝 เตรียมข้อมูล — กรอกก่อนเริ่มคีย์ SAP</div>
+        <div class="al-in" style="margin:8px 0"><label>คำค้นประเภทหลักสูตร (พิมพ์ต่อจาก *) * <input value="${esc(a.kw.replace(/^\*+/, ''))}" placeholder="เช่น นบต" onchange="setF('kw',this.value)"></label></div>
+        <div class="al-in" style="margin:8px 0"><label>วันเริ่มต้น <input type="date" value="${esc(a.date)}" onchange="setF('date',this.value)"></label>
+          <label>จำนวนวัน (1–5) <input style="width:70px" value="${esc(a.days)}" inputmode="numeric" onchange="setF('days',this.value)"></label>
+          <span class="note" style="margin:0">${e ? 'วันสิ้นสุดที่ SAP ต้องขึ้นให้: <b>' + esc(dotD(e)) + '</b>' : 'กรอกวันเริ่มและจำนวนวัน'}</span></div>
+        ${warn.length ? '<div class="notice warn" style="margin:6px 0">⚠️ ' + warn.join(' / ') + ' — ปกติไม่ข้ามเสาร์อาทิตย์ ตรวจวันที่อีกครั้ง</div>' : ''}
+        <div class="al-in" style="margin:8px 0"><label>ชื่อ (พิมพ์เองให้เข้าใจง่าย ช่องจำกัดตัวอักษร) <input value="${esc(a.name)}" maxlength="30" placeholder="เช่น รุ่น3/70" onchange="setF('name',this.value)"></label><span class="note" style="margin:0">${a.name.length} ตัวอักษร</span></div>
+        <div class="al-in" style="margin:8px 0"><label>รหัสสถานที่จัด (8 หลัก) <input value="${esc(a.venue)}" placeholder="เช่น 04028780" onchange="setF('venue',this.value)"></label><span class="note" style="margin:0">ไม่ทราบรหัส: กดไอคอนค้นหาที่ช่องสถานที่ใน SAP (ขั้น 4)</span></div></div>`,
+        todo: `<h4>สรุปที่จะคีย์</h4>${T('ค้นหา (ค่าย่อ)', kwFull())}${T('วันเริ่มต้น', startDot())}${T('ชื่อ', a.name)}${T('สถานที่จัด', a.venue)}${T('กำหนดการ', daysNum() ? daysNum() + 'วัน' : '')}<div class="note">ทำก่อน 90/91/92 — เลขหลักสูตรที่ SAP ออกให้ใช้ต่อในไฟล์เหล่านั้น</div>` };
+    }
+    case 1: return { mock: ppTree('PSV2'), todo: `<h4>เปิดหน้าจอ</h4>${T('คำสั่ง', 'PSV2')}<div class="note">พิมพ์ในช่องคำสั่งแล้วกด Enter</div>` };
+    case 2: return { mock: scrFind(), todo: `<h4>ค้นหาประเภทหลักสูตร</h4><div class="note">1) กดไอคอนค้นหา (กรอบแดง) · 2) แท็บ <b>ประเภทเหตุการณ์ทางธุรกิจ</b> (กรอบแดง) · 3) แท็บย่อย <b>ค่าย่อ</b> · 4) พิมพ์ * ตามด้วยคำค้น · 5) กด ✔ เขียว</div>${T('ค่าที่ใช้ค้นหา', kwFull())}` };
+    case 3: return { mock: scrPick(), todo: `<h4>เลือกประเภท แล้วสร้าง</h4><div class="note">คลิกชื่อประเภทหลักสูตรที่ค้นเจอ (กรอบแดงล่าง) แล้วไปเมนู: <b>หลักสูตรอบรม(V) → วันที่(D) → สร้าง(A) → ไม่มีอุปกรณ์(O) F6</b></div>` };
+    case 4: return { mock: scrForm(0), todo: `<h4>กรอกข้อมูลหลักสูตร</h4><div class="note">เลขหลักสูตร (ช่องเทา) SAP ออกให้เอง — <b>จดไว้ใช้ต่อ</b></div>
+        <div class="al-in" style="grid-column:1/-1"><label>เลขหลักสูตรที่ SAP ออกให้ <input value="${esc(a.newNo)}" inputmode="numeric" placeholder="เช่น 01321468" onchange="setF('newNo',this.value)"></label></div>
+        ${T('วันเริ่มต้น', startDot())}${T('ชื่อ', a.name)}${T('สถานที่จัด', a.venue)}${T('เขตการควบคุม', FIX.ctrl)}${T('ศูนย์ต้นทุน', FIX.cc)}${T('หน่วยขององค์กร', FIX.org)}
+        <div class="note">พิมพ์ค่าตามกรอบแดงให้ตรงทุกช่อง · รหัสสถานที่กดไอคอนค้นหาในช่องได้ · ช่องอื่นใช้ค่าเดิม · เสร็จแล้วกดปุ่ม <b>"สร้าง"</b> ใต้หัวข้อกำหนดการ (กรอบแดง)</div>` };
+    case 5: return { mock: scrPop(), todo: `<h4>สร้างตารางเวลา</h4>${T('กำหนดการ', daysNum() ? daysNum() + 'วัน' : '')}<div class="note">พิมพ์จำนวนวันตามด้วยคำว่า "วัน" (กรอบแดง) แล้วกด ✔ เขียว (กรอบแดงมุมล่างขวา)</div>` };
+    case 6: return { mock: scrForm(2), todo: `<h4>ตรวจวันสิ้นสุด แล้วบันทึก</h4><div class="note">ช่อง <b>วันสิ้นสุด</b> (กรอบแดง) SAP เติมให้เอง ต้องเป็น</div>${T('วันสิ้นสุดที่ถูกต้อง', e ? dotD(e) : '')}<div class="note">ถ้าตรงจึงกดบันทึกรูปแผ่นดิสก์ (กรอบแดงบน) · ถ้าไม่ตรง ตรวจจำนวนวันที่พิมพ์ในขั้นก่อน</div>
+        <label class="ckl" style="grid-column:1/-1"><span><input type="checkbox" ${a.created ? 'checked' : ''} onchange="flagF('created',this.checked)"> สร้างกำหนดการแล้ว วันสิ้นสุดถูกต้อง</span></label>` };
+    default: return { mock: `<div class="ck"><div class="ckh">✅ สรุปหลักสูตรที่สร้าง</div><table class="ckt"><tr><td>เลขหลักสูตร</td><td><b>${esc(a.newNo || '—')}</b></td></tr><tr><td>ชื่อ</td><td>${esc(a.name || '—')}</td></tr><tr><td>วันที่</td><td>${esc(startDot())} – ${esc(e ? dotD(e) : '—')} (${daysNum() || '—'} วัน)</td></tr><tr><td>สถานที่จัด</td><td>${esc(a.venue || '—')}</td></tr></table></div>`,
+      todo: `<h4>บันทึกผล</h4><div class="al-in" style="grid-column:1/-1"><label>เลขหลักสูตรที่ SAP ออกให้ <input value="${esc(a.newNo)}" onchange="setF('newNo',this.value)"></label></div>
+        <label class="ckl" style="grid-column:1/-1"><span><input type="checkbox" ${a.saved ? 'checked' : ''} onchange="flagF('saved',this.checked)"> กดบันทึกใน SAP แล้ว</span></label>
+        <div class="note">กด <b>💾 บันทึก</b> ด้านบน — จะบันทึกเมื่อเลขนี้มีอยู่ในระบบแล้ว ถ้ายังไม่มี ข้อมูลยังอยู่ในหน้านี้ · ต่อด้วยไฟล์ 90/91/92 ใช้เลขนี้</div>` };
+  }
+}
+function goAl(i){ ST.sl = Math.max(0, Math.min(SL.length - 1, i)); renderAl(); }
+function renderAl(){
+  const st = document.getElementById('stage'), s = slideAl(), k = ST.sl;
+  const dots = SL.map((n, i) => `<div class="dot ${i === k ? 'on' : (i < k ? 'past' : '')}" title="${esc(n)}" onclick="goAl(${i})"></div>`).join('');
+  st.innerHTML = `<div class="stage-h"><div><h2>สร้างเลขหลักสูตร (PSV2)</h2><div class="sub">${esc(ST.course || '')}</div></div></div>
+    <div class="dots">${dots}</div><div class="sub" style="margin:-8px 0 10px;font-weight:600;color:var(--navy)">ขั้นที่ ${k} / ${SL.length - 1} — ${esc(SL[k])}</div>
+    <div class="slide"><div>${s.mock}</div><div class="todo">${s.todo}</div></div>
+    <div class="nav"><button class="btn sec" onclick="goAl(ST.sl-1)" ${k === 0 ? 'disabled' : ''}>◀ ก่อนหน้า</button><span class="mid">ใช้แป้นลูกศร ← → ได้</span>
+    <button class="btn" onclick="goAl(ST.sl+1)" ${k === SL.length - 1 ? 'disabled' : ''}>ถัดไป ▶</button></div>`;
+  fitSap(); updateStatus();
+}
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ''))) return;
+  if (e.key === 'ArrowRight') goAl(ST.sl + 1); else if (e.key === 'ArrowLeft') goAl(ST.sl - 1);
+});
+window.addEventListener('beforeunload', e => { if (ST.dirty.size) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('DOMContentLoaded', () => {
+  if (getCurrentRole() !== 'admin') {
+    document.getElementById('denied').style.display = 'block';
+    setTimeout(() => { location.href = '01_Main-Reports.html'; }, 1800);
+    return;
+  }
+  document.getElementById('app').style.display = '';
+  renderAl();
+});
+</script>
+</body>
+</html>
