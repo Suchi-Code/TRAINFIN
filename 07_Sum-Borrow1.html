@@ -603,6 +603,45 @@ let TOGGLES07 = {
    งบ: ใช้ยอดรวมแถวอิสระ | ใช้จริง: ยังมาจาก 06 (แยกกลุ่มไม่ได้) และแก้เองได้ในช่อง "ใช้จริง" ด้านล่าง
 ============================================================ */
 let FOODFREE07 = null;
+let FOODFREE_ACT07 = [];        // ยอด "ใช้จริง" รายแถว — index ตรงกับ FOODFREE07.rows (ผูก 1:1 กับแถวงบของ 05)
+let FOODFREE_MISMATCH07 = false; // true = แถวใน 05 เปลี่ยนไปจากตอนบันทึก → ยอดรายแถวบางแถวโหลดคืนไม่ได้
+let _foodFreeByRowPrev07 = false;
+function foodFreeActVal07(i){ const x=FOODFREE_ACT07[i]; return (x===''||x==null||isNaN(parseFloat(x))) ? null : parseFloat(x); }
+function foodFreeActHas07(){ return !!FOODFREE07 && FOODFREE07.rows.some((r,i)=>foodFreeHasAmt07(r) && foodFreeActVal07(i)!==null); }
+function foodFreeActSum07(){ return !!FOODFREE07 ? FOODFREE07.rows.reduce((sum,r,i)=>sum+((foodFreeHasAmt07(r) && foodFreeActVal07(i)!==null) ? foodFreeActVal07(i) : 0),0) : 0; }
+// ถ้ากรอกรายแถวอย่างน้อย 1 ช่อง → ยอดรวมหมวดมาจากรายแถว (a_3_1 = ผลรวม, a_3_2 = 0 กันนับซ้ำกับบิลอาหารว่างจาก 06) และล็อกสองช่องนั้น
+function syncFoodFreeActual07(){
+  const a1=document.getElementById('a_3_1'), a2=document.getElementById('a_3_2');
+  const byRow = hasFoodFree07() && foodFreeActHas07();
+  if(byRow){ sfV('a_3_1', foodFreeActSum07()); sfV('a_3_2', 0); }
+  else if(_foodFreeByRowPrev07 && hasFoodFree07()){ sfV('a_3_1', 0); }
+  _foodFreeByRowPrev07 = byRow;
+  if(a1) a1.readOnly = byRow;
+  if(a2) a2.readOnly = byRow;
+  const sumEl=document.getElementById('food_free_act_sum07'); if(sumEl) sumEl.textContent=fmt(foodFreeActSum07());
+  const note=document.getElementById('food_free_act_note07'); if(note) note.style.display = byRow ? 'block' : 'none';
+}
+function onFoodFreeActual07(i,val){ FOODFREE_ACT07[i]=val; syncFoodFreeActual07(); }
+function renderFoodFreeInfo07(box){
+  const rows=FOODFREE07.rows;
+  const noMax=Math.max(0, ...rows.map(r=>String(r.no||'').trim().length));
+  const noW=(noMax*0.5+0.35).toFixed(2);
+  const body=rows.map((r,i)=>{
+    const noTxt=String(r.no||'').trim(), txt=String(r.text||'').trim(), has=foodFreeHasAmt07(r);
+    if(!noTxt && !txt && !has) return '';
+    const lab=`<div style="display:flex;flex:1;min-width:0;"><span style="flex:0 0 ${noW}em;min-width:${noW}em;">${escHtml07(noTxt)}</span><span>${escHtml07(txt)}</span></div>`;
+    if(!has) return `<div style="display:flex;gap:8px;padding:3px 0;font-weight:600;">${lab}</div>`;
+    const cur=foodFreeActVal07(i);
+    return `<div style="display:flex;align-items:center;gap:8px;padding:3px 0;">${lab}<span style="width:110px;text-align:right;">${fmt(parseFloat(r.amt))}</span><input type="number" step="0.01" class="actual-input" style="width:110px;" placeholder="ใช้จริง" value="${cur===null?'':cur}" oninput="onFoodFreeActual07(${i},this.value)"></div>`;
+  }).join('');
+  box.innerHTML=`<div style="font-weight:700;margin-bottom:6px;">ค่าอาหารและเครื่องดื่ม (กรอกแบบอิสระจากไฟล์ 05) — กรอก "ใช้จริง" รายแถวได้</div>
+    <div style="display:flex;gap:8px;font-size:12px;color:#6b7280;"><span style="flex:1;">รายการ</span><span style="width:110px;text-align:right;">งบ (บาท)</span><span style="width:110px;text-align:center;">ใช้จริง (บาท)</span></div>
+    ${body}
+    <div style="display:flex;gap:8px;font-weight:700;margin-top:6px;border-top:1px solid #bae6fd;padding-top:6px;"><span style="flex:1;">รวม</span><span style="width:110px;text-align:right;">${fmt(foodFreeTotal07())}</span><span style="width:110px;text-align:right;" id="food_free_act_sum07">${fmt(foodFreeActSum07())}</span></div>
+    <div style="margin-top:6px;color:#6b7280;font-size:12px;">แถวหัวข้อ (ไม่มียอดงบใน 05) ไม่มีช่องกรอก — ถ้าต้องกรอกใช้จริงของแถวที่ไม่มีงบ ให้ใส่ 0 ในช่องยอดเงินของแถวนั้นใน 05 · ถ้าไม่กรอกรายแถว ระบบใช้ยอดรวมจาก 06 (หรือช่อง "ใช้จริงรวม" ด้านล่าง) ตามเดิม</div>
+    <div id="food_free_act_note07" style="display:none;margin-top:6px;color:#065f46;font-size:12px;">กรอกรายแถวแล้ว: ยอดรวมหมวดนี้คำนวณจากรายแถวข้างบน (แทนยอดจาก 06) — ล้างช่องรายแถวทั้งหมดแล้วเปิดหน้านี้ใหม่เพื่อดึงยอดจาก 06 อีกครั้ง</div>
+    <div style="display:${FOODFREE_MISMATCH07?'block':'none'};margin-top:6px;color:#b45309;font-size:12px;">⚠️ แถวในไฟล์ 05 เปลี่ยนไปจากตอนที่บันทึกยอดใช้จริงรายแถวไว้ ยอดบางแถวจึงโหลดคืนไม่ได้ — กรุณาตรวจและกรอกใหม่</div>`;
+}
 function hasFoodFree07(){ return !!FOODFREE07; }
 function escHtml07(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function foodFreeHasAmt07(r){ return !!r && r.amt!=='' && r.amt!=null && !isNaN(parseFloat(r.amt)); }
@@ -612,13 +651,7 @@ function applyFoodFreeForm07(){
   const box = document.getElementById('food_free_info07');
   if(box){
     box.style.display = free ? 'block' : 'none';
-    if(free){
-      const lines = FOODFREE07.rows.filter(r=>String(r.no||'').trim()||String(r.text||'').trim()||foodFreeHasAmt07(r))
-        .map(r=>`<div>${escHtml07(String(r.no||'').trim())} ${escHtml07(r.text)}${foodFreeHasAmt07(r)?` — <b>${fmt(parseFloat(r.amt))}</b>`:''}</div>`).join('');
-      box.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">งบประมาณหมวดอาหาร (กรอกแบบอิสระจากไฟล์ 05)</div>${lines}
-        <div style="margin-top:4px;font-weight:700;">รวมงบ: ${fmt(foodFreeTotal07())} บาท</div>
-        <div style="margin-top:4px;color:#6b7280;">ยอดใช้จริงของหมวดนี้ดึงจาก 06 โดยอัตโนมัติ ถ้าไม่ตรง ให้กรอก "ใช้จริงรวม" ในช่องด้านล่างเองได้ (ถ้าเคยบันทึกยอดไว้แล้ว ระบบจะใช้ยอดที่บันทึกไว้)</div>`;
-    }
+    if(free) renderFoodFreeInfo07(box);
   }
   ['row_3_1','row_3_2'].forEach(id=>{
     const r=document.getElementById(id);
@@ -626,6 +659,9 @@ function applyFoodFreeForm07(){
   });
   const lb = document.getElementById('lbl_food_lunch07');
   if(lb) lb.textContent = free ? 'ค่าอาหารและเครื่องดื่ม (ใช้จริงรวมทุกกลุ่ม)' : 'อาหารกลางวัน';
+  if(free){ syncFoodFreeActual07(); }
+  else { ['a_3_1','a_3_2'].forEach(id=>{ const e=document.getElementById(id); if(e) e.readOnly=false; }); _foodFreeByRowPrev07=false; }
+  reapplyReadOnly07();
 }
 
 /* ── GLOBAL HELPERS ── */
@@ -962,6 +998,7 @@ function applySlot07(slot){
   FOODFREE07 = ffSaved
     ? { rows: (Array.isArray(ffSaved.rows) ? ffSaved.rows : []).map(r=>({ no:String((r&&r.no)||'').trim(), text:String((r&&r.text)||''), amt:(r&&r.amt!=null)?r.amt:'' })) }
     : null;
+  FOODFREE_ACT07 = []; FOODFREE_MISMATCH07 = false; _foodFreeByRowPrev07 = false;
   TOGGLES07 = {
     fuel: !!(sp.fuel && sp.fuel.on) || hasActualSec(SchemaTH.SEC.FUEL),
     office: t.office !== false,
@@ -1105,6 +1142,23 @@ function applyActuals07(slot){
     sfV('a_3_1', a07.a_3_1);
     sfV('a_3_2', a07.a_3_2);
   }
+  // โหมดอิสระ: โหลดยอดใช้จริงรายแถวที่เคยบันทึกไว้ (spkActual.foodFree) — จับคู่แถวด้วย ลำดับ + เลข + ข้อความ ให้ตรงกับ 05
+  // (a07 มาได้ 2 รูปแบบ: สำเนาในเครื่องมี spkActual เป็นออบเจ็กต์ / แถวจาก Sheet มี spkActualJson เป็นสตริง)
+  if(hasFoodFree07()){
+    FOODFREE_ACT07 = []; FOODFREE_MISMATCH07 = false; _foodFreeByRowPrev07 = false;
+    let sa = a07.spkActual;
+    if(!sa && a07.spkActualJson){
+      try{ sa = (typeof a07.spkActualJson === 'string') ? JSON.parse(a07.spkActualJson || '{}') : a07.spkActualJson; }catch(e){ sa = null; }
+    }
+    const savedFF = (sa && Array.isArray(sa.foodFree)) ? sa.foodFree : [];
+    savedFF.forEach((sv,i)=>{
+      if(!sv || sv.act==null) return;
+      const r = FOODFREE07.rows[i];
+      if(r && foodFreeHasAmt07(r) && String(sv.text||'')===String(r.text||'') && String(sv.no||'')===String(r.no||'').trim()) FOODFREE_ACT07[i] = sv.act;
+      else FOODFREE_MISMATCH07 = true;
+    });
+    applyFoodFreeForm07();
+  }
 
   // ── หมวด 4: 4.1/4.2 = งบประมาณ, 4.3 = actual06 ──
   sfV('a_4_1', b.s41||0);
@@ -1246,6 +1300,7 @@ function computeActual07Grand(){
 }
 
 async function saveActual07(){
+  if(hasFoodFree07()) syncFoodFreeActual07();
   if(!canEdit07()){ showToast07('🔒 บัญชีนี้ไม่มีสิทธิ์บันทึกค่าใช้จ่ายจริง'); return; }
   const course = document.getElementById('f_courseName')?.value||'';
   const batch  = document.getElementById('f_batch')?.value||'';
@@ -1268,6 +1323,8 @@ async function saveActual07(){
     trainees_actual:   parseInt(document.getElementById('f_trainees_actual')?.value)||0,
     spkActual:{
       EXT: (spk.EXT||[]).map(s=>({name:s.name, aHotel:s.aHotel||0, aTravel:s.aTravel||0, aAmt:s.aAmt||0})),
+      // โหมดอิสระ: ยอดใช้จริงรายแถว (ผูก 1:1 กับแถวงบของ 05) — ผู้อ่านอื่นของก้อนนี้ (01/20/cumulative/projects) อ่านแค่ .EXT
+      foodFree: hasFoodFree07() ? FOODFREE07.rows.map((r,i)=>({ no:String(r.no||'').trim(), text:String(r.text||''), act:(foodFreeHasAmt07(r) ? foodFreeActVal07(i) : null) })) : undefined,
     },
     grandTotal: computeActual07Grand(),
     savedAt: new Date().toISOString()
@@ -1493,6 +1550,7 @@ function buildTable(){
   if(hasFood()){
     const lunchOn = hasFoodLunch();
     const freeOn = hasFoodFree07();
+    if(freeOn) syncFoodFreeActual07();
     const r31=v('f_3_1_rate'), p31=v('f_3_1_ppl'), m31=v('f_3_1_times')||1, d31=v('f_3_1_days');
     const s31=freeOn ? foodFreeTotal07() : (lunchOn ? r31*p31*m31*d31 : 0), a31=lunchOn ? v('a_3_1') : 0;
     const dinnerOn = hasFoodDinner();
@@ -1506,12 +1564,13 @@ function buildTable(){
 
     rows.push(r5(`${nums.food}. ค่าอาหารและเครื่องดื่ม`,'tl tw i1 nb nt', '','nb nt', fmt(sec3),'tr tw nb nt', '','nb nt', fmt(asec3),'tr tw nb nt', fmt(sec3-asec3),'tr tw nb nt'));
     if(freeOn){
-      // โหมดอิสระ: แสดงแถวตามที่ผู้ใช้พิมพ์ใน 05 (งบเท่านั้น) ยอดใช้จริงรวมอยู่ที่บรรทัดหัวข้อ
+      // โหมดอิสระ: แสดงแถวตามที่ผู้ใช้พิมพ์ใน 05 — ถ้ากรอกใช้จริงรายแถว จะแสดงตรงแถวนั้น ไม่เช่นนั้นยอดใช้จริงรวมอยู่ที่บรรทัดหัวข้อ
       const fItems=[];
-      FOODFREE07.rows.forEach(r=>{
+      const byRowAct = foodFreeActHas07();
+      FOODFREE07.rows.forEach((r,ri)=>{
         const noTxt=String(r.no||'').trim(), txt=String(r.text||'').trim(), has=foodFreeHasAmt07(r);
         if(!noTxt && !txt && !has) return;
-        fItems.push({no:noTxt, text:txt, bud:has?parseFloat(r.amt):null, act:null});
+        fItems.push({no:noTxt, text:txt, bud:has?parseFloat(r.amt):null, act:(has && byRowAct) ? (foodFreeActVal07(ri)||0) : null});
       });
       if(dinnerOn) fItems.push({no:'', text:'อาหารเย็น', bud:sD, act:aD});
       if(has33)    fItems.push({no:'', text:'ค่าอาหารเย็นวิทยากรภายนอก', bud:s33, act:a33});
