@@ -549,9 +549,10 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:0.5px solid #555;ver
   </div>
   <div id="sec_internal" class="form-section-body" style="display:none;">
     <div class="sub-items">
-      <div class="sub-item-row"><label id="lbl_Ax">x.1 ค่าเบี้ยเลี้ยง</label><div class="field-group"><label>งบประมาณ (บาท)</label><input type="number" id="f_in_1" value="0" step="0.01"></div></div>
-      <div class="sub-item-row"><label id="lbl_Ay">x.2 ค่าที่พัก</label><div class="field-group"><label>งบประมาณ (บาท)</label><input type="number" id="f_in_2" value="0" step="0.01"></div></div>
-      <div class="sub-item-row"><label id="lbl_Az">x.3 ค่าพาหนะ</label><div class="field-group"><label>งbประมาณ (บาท)</label><input type="number" id="f_in_3" value="0" step="0.01"></div></div>
+      <div class="sub-item-row"><label id="lbl_Ax">x.1 ค่าเบี้ยเลี้ยง</label><div class="field-group"><label>งบประมาณ (บาท)</label><input type="number" id="f_in_1" value="0" step="0.01" oninput="updateSectionNumberLabels()"></div></div>
+      <div class="sub-item-row"><label id="lbl_Ay">x.2 ค่าที่พัก</label><div class="field-group"><label>งบประมาณ (บาท)</label><input type="number" id="f_in_2" value="0" step="0.01" oninput="updateSectionNumberLabels()"></div></div>
+      <div class="sub-item-row"><label id="lbl_Az">x.3 ค่าพาหนะ</label><div class="field-group"><label>งbประมาณ (บาท)</label><input type="number" id="f_in_3" value="0" step="0.01" oninput="updateSectionNumberLabels()"></div></div>
+      <div style="font-size:12px;color:#6b7280;margin-top:4px;">หากค่าเบี้ยเลี้ยง/ที่พัก/ค่าพาหนะเป็น 0 ทั้งหมด รายงานจะซ่อนหัวข้อ "โอนให้หน่วยงานต้นสังกัด" และ Payroll จะขึ้นเป็นข้อถัดมาแทน</div>
     </div>
     <hr class="sec-divider">
     <div class="sub-items" style="margin-top:0;">
@@ -763,7 +764,11 @@ function calcSectionNumbers(){
     const L=hasSpkLodging(), T=hasSpkTravel();
     if(L||T){ n++; nums.ext2=n; }
   }
-  if(hasInternal()){ n++; nums.intTravel=n; n++; nums.intPayroll=n; }
+  if(hasInternal()){
+    // เบี้ยเลี้ยง/ที่พัก/พาหนะเป็น 0 ทั้งหมด → ซ่อนหัวข้อ "โอนให้หน่วยงานต้นสังกัด" และให้ Payroll ได้เลขถัดมาแทน
+    if(v('f_in_1')||v('f_in_2')||v('f_in_3')){ n++; nums.intTravel=n; }
+    n++; nums.intPayroll=n;
+  }
   if(hasPres()){ n++; nums.pres=n; }
   nums.last=n;
   return nums;
@@ -803,10 +808,11 @@ function updateSectionNumberLabels(){
   document.querySelectorAll('.sub-food-coffee').forEach(el=>el.textContent=3);
   document.querySelectorAll('.sub-food-extdinner').forEach(el=>el.textContent=hasFoodFree()?'':4);
 
-  if(nums.intTravel){
-    document.getElementById('lbl_Ax').textContent = `${nums.intTravel}.1 ค่าเบี้ยเลี้ยง`;
-    document.getElementById('lbl_Ay').textContent = `${nums.intTravel}.2 ค่าที่พัก`;
-    document.getElementById('lbl_Az').textContent = `${nums.intTravel}.3 ค่าพาหนะ`;
+  if(nums.intPayroll){
+    const tn = nums.intTravel || nums.intPayroll;
+    document.getElementById('lbl_Ax').textContent = `${tn}.1 ค่าเบี้ยเลี้ยง`;
+    document.getElementById('lbl_Ay').textContent = `${tn}.2 ค่าที่พัก`;
+    document.getElementById('lbl_Az').textContent = `${tn}.3 ค่าพาหนะ`;
     document.getElementById('lbl_B_payroll').textContent = `${nums.intPayroll}. ค่าสมนาคุณวิทยากรภายใน (จ่ายผ่าน Payroll)`;
   }
 
@@ -1338,7 +1344,8 @@ function buildTable(){
       foodFreeData.rows.forEach(r=>{
         const lab=`${escHtml05(r.no)} ${escHtml05(r.text)}`.trim();
         if(!lab && !foodFreeHasAmt(r)) return;
-        foodItems.push({label:lab, amt:foodFreeHasAmt(r)?parseFloat(r.amt):null, nonum:true});
+        const noTxt=String(r.no==null?'':r.no).trim();
+        foodItems.push({label:lab, no:escHtml05(noTxt), noLen:noTxt.length, text:escHtml05(r.text), amt:foodFreeHasAmt(r)?parseFloat(r.amt):null, nonum:true, free:true});
       });
     }
     if(has31 && !freeOn){
@@ -1347,19 +1354,32 @@ function buildTable(){
     }
     if(dinnerOn){
       const txtD = (rD||pD||dD) ? `${Number(rD).toLocaleString('th-TH')} บ./คน/มื้อ x ${pD} คน x ${mD} มื้อ x ${dD} วัน` : '';
-      foodItems.push({label:`อาหารเย็น (${txtD})`, amt:sD, nonum:freeOn});
+      foodItems.push({label:`อาหารเย็น (${txtD})`, amt:sD, nonum:freeOn, free:freeOn});
     }
     if(has32 && !freeOn){
       const txt32 = (r32||p32||d32) ? `${Number(r32).toLocaleString('th-TH')} บ./คน/มื้อ x ${p32} คน x ${m32} มื้อ x ${d32} วัน` : '';
       foodItems.push({label:`อาหารว่างและเครื่องดื่ม (${txt32})`, amt:s32});
     }
     if(has33){
-      foodItems.push({label:'ค่าอาหารเย็นวิทยากรภายนอก', amt:s33, nonum:freeOn});
+      foodItems.push({label:'ค่าอาหารเย็นวิทยากรภายนอก', amt:s33, nonum:freeOn, free:freeOn});
     }
+    // โหมดอิสระ: แบ่งคอลัมน์ "เลข/สัญลักษณ์" กับ "ข้อความ" ให้ข้อความทุกบรรทัดเริ่มตรงกัน
+    // (เช่น "-" ของหัวกลุ่มห้อยอยู่ซ้ายของข้อความ ส่วนบรรทัดรายการเริ่มตรงกับคำว่า "วิทยากร")
+    const foodNoMax = freeOn ? Math.max(0, ...foodItems.map(it=>it.noLen||0)) : 0;
+    const foodNoW = (foodNoMax*0.5+0.35).toFixed(2);
     foodItems.forEach((it,idx)=>{
       const isLast = idx===foodItems.length-1;
       const cls = isLast ? 'nt bb2' : 'nb nt';
-      rows.push(row(td(it.nonum ? it.label : `${nums.food}.${idx+1} ${it.label}`,`tl i2 ${cls}`)+td(it.amt==null ? '' : fmt(it.amt),`tr ${cls}`)+td('',cls)));
+      let lab;
+      if(it.free){
+        const txt = it.text!=null ? it.text : it.label;
+        lab = foodNoMax>0
+          ? `<div style="display:flex;"><span style="flex:0 0 ${foodNoW}em;min-width:${foodNoW}em;">${it.no||''}</span><span>${txt}</span></div>`
+          : txt;
+      } else {
+        lab = `${nums.food}.${idx+1} ${it.label}`;
+      }
+      rows.push(row(td(lab,`tl i2 ${cls}`)+td(it.amt==null ? '' : fmt(it.amt),`tr ${cls}`)+td('',cls)));
     });
     if(foodItems.length===0){
       rows.push(row(td('','tl i2 nt bb2')+td('','tr nt bb2')+td('','nt bb2')));
@@ -1535,6 +1555,8 @@ function buildTable(){
 if(useInternal){
     secInternal=inTravel+inPayroll;
     
+    const showIntTravel = !!(in1||in2||in3);
+    if(showIntTravel){
     const intLabel = `<input class="rpt-edit" type="text" value="ค่าสมนาคุณวิทยากรภายใน (โอนให้หน่วยงานต้นสังกัด)" style="width:100%;font-weight:700;">`;
     rows.push(row(td(`
       <div style="display: flex; align-items: center; white-space: nowrap; gap: 0;">
@@ -1548,6 +1570,7 @@ if(useInternal){
       {label:'ค่าที่พัก', amt:in2},
       {label:'ค่าพาหนะ', amt:in3},
     ]));
+    }
     rows.push(row(td(`
       <div style="display: flex; align-items: center; white-space: nowrap; gap: 8px;">
         <span>${nums.intPayroll}. ค่าสมนาคุณวิทยากรภายใน (จ่ายผ่าน Payroll)</span>
@@ -2092,7 +2115,7 @@ function computeBudget() {
       hasLodging: L, hasTravel: T,
       fuel: { on: fuelOn, amt: secFuel },
       toggles: { office: officeOn, misc: miscOn, food: foodOn, stafftravel: stafftravelOn,
-                 office_1_1: has11, office_1_2: has12, food_lunch: has31, food_coffee: has32, kor: korOn,
+                 office_1_1: has11, office_1_2: has12, food_lunch: (freeOn ? true : has31), food_coffee: has32, kor: korOn,
                  online: isOnline(), extLayout: getExtLayout() },
       lump: { on: lumpOn, rate: lRate, vehicles: lVeh, days: lDays },
       venue: { on: venueOn, meetingOn: mOn, lodgingOn: hasVenueLodging(), vipOn, staffOn,
