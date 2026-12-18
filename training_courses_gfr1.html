@@ -142,6 +142,23 @@ body{font-family:'Prompt',sans-serif;background:var(--gray-50);color:var(--text)
 .attach-btn.has-files{background:var(--green-bg);color:var(--green);border-color:var(--green)}
 .attach-btn.has-files:hover{background:var(--green);color:white}
 
+/* CHECKLIST BUTTON + POPUP */
+.chk-btn{
+  padding:3px 10px;background:var(--info-bg);color:var(--blue);
+  border:1px solid var(--blue);border-radius:12px;
+  font-family:'Prompt',sans-serif;font-size:11px;cursor:pointer;
+  white-space:nowrap;transition:all .15s;display:inline-flex;align-items:center;gap:4px;
+}
+.chk-btn:hover{background:var(--blue);color:white}
+.chk-btn.has-prog{background:var(--amber-bg);color:var(--amber);border-color:var(--accent)}
+.chk-btn.has-prog:hover{background:var(--accent);color:var(--navy)}
+.chk-btn.all-done{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.chk-btn.all-done:hover{background:var(--green);color:white}
+.chk-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:600;align-items:center;justify-content:center;padding:16px}
+.chk-overlay.open{display:flex}
+.chk-frame-box{background:#fff;border-radius:14px;width:100%;max-width:1100px;height:92vh;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.chk-frame-box iframe{width:100%;height:100%;border:0;display:block}
+
 /* FILE PANEL (slides down under table) */
 .file-panel{
   max-height:0;overflow:hidden;
@@ -485,6 +502,11 @@ footer{display:none}
   </div>
 </div>
 
+<!-- ===== POPUP CHECKLIST (iframe → 15_Checklist.html) ===== -->
+<div class="chk-overlay" id="chkOverlay">
+  <div class="chk-frame-box"><iframe id="chkFrame" title="Checklist"></iframe></div>
+</div>
+
 <!-- FLOATING ADD COURSE BUTTON -->
 <button class="btn-add-course-float" id="fabAddCourse" data-permission="write" onclick="openAddCourse(currentActiveYear())">
   <span class="fab-icon">＋</span> เพิ่มหลักสูตร
@@ -569,6 +591,54 @@ async function uploadCourseDoc(no, input){
   await refreshDocs(no);
   setTimeout(()=>{ const el = document.querySelector(`#docpanel-${no} .doc-status`); if(el && el.textContent.startsWith('✅')) el.textContent=''; }, 3000);
 }
+
+/* ============================================================
+   CHECKLIST (ระบบเสริม) — ปุ่มต่อรุ่น + popup 15_Checklist.html
+   โหลดจำนวนข้อที่ติ๊กของทุกรุ่นครั้งเดียวตอนเปิดหน้า (getChecklistSummary)
+   ส่วนตัว popup โหลดข้อมูลของรุ่นนั้นสดใหม่เองทุกครั้งที่เปิด
+   ============================================================ */
+const CHK_TOTAL = 54;
+let _chkDone = {};   // { runid: จำนวนข้อที่ติ๊กแล้ว }
+
+function applyChecklistBadge(no){
+  const btn = document.getElementById('cbtn-' + no);
+  if(!btn) return;
+  const d = parseInt(_chkDone[no], 10) || 0;
+  btn.textContent = d > 0 ? `☑ ${d}/${CHK_TOTAL}` : '☑ Checklist';
+  btn.classList.toggle('has-prog', d > 0 && d < CHK_TOTAL);
+  btn.classList.toggle('all-done', d >= CHK_TOTAL);
+}
+function applyChecklistBadges(){ Object.keys(_chkDone).forEach(applyChecklistBadge); }
+
+async function loadChecklistSummary(){
+  const res = await gsApi('getChecklistSummary', null, null);   // คืน null ถ้าเชื่อมต่อไม่สำเร็จ
+  if(!res || !Array.isArray(res.rows)) return;                  // ไม่ได้ก็แค่ไม่โชว์ตัวเลข ไม่กระทบหน้าหลัก
+  _chkDone = {};
+  res.rows.forEach(r => { if(r && r.no) _chkDone[String(r.no)] = parseInt(r.done, 10) || 0; });
+  applyChecklistBadges();
+}
+
+function openChecklist(no, btn){
+  const name = btn ? (btn.dataset.name || '') : '';
+  document.getElementById('chkFrame').src = '15_Checklist.html?no=' + encodeURIComponent(no) + '&name=' + encodeURIComponent(name);
+  document.getElementById('chkOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeChecklist(){
+  document.getElementById('chkOverlay').classList.remove('open');
+  document.getElementById('chkFrame').src = 'about:blank';
+  document.body.style.overflow = '';
+}
+window.addEventListener('message', e => {
+  if(e.origin !== location.origin) return;
+  const d = e.data || {};
+  if(!d.type || String(d.type).indexOf('checklist-') !== 0) return;
+  if(d.no && (d.type === 'checklist-loaded' || d.type === 'checklist-saved' || d.type === 'checklist-close')){
+    _chkDone[String(d.no)] = d.done;
+    applyChecklistBadge(String(d.no));
+  }
+  if(d.type === 'checklist-close') closeChecklist();
+});
 
 /* ============================================================
    ADD COURSE MODAL
@@ -917,9 +987,12 @@ function buildGsCourseCard(group) {
             <td class="center">
               <button class="detail-btn" onclick="goDetail('${runid}')">📊 รายละเอียด</button>
             </td>
+            <td class="center">
+              <button class="chk-btn" id="cbtn-${runid}" data-name="${docEsc((head.course||'') + (cr.batch ? ' รุ่น ' + cr.batch : ''))}" onclick="openChecklist('${runid}', this)">☑ Checklist</button>
+            </td>
           </tr>
           <tr class="doc-row">
-            <td colspan="6">
+            <td colspan="7">
               <div class="file-panel" id="docpanel-${runid}">
                 <div class="fp-inner">
                   <div class="fp-cat">
@@ -961,6 +1034,7 @@ function buildGsCourseCard(group) {
             <th class="left">สถานที่</th>
             <th style="width:100px">เอกสาร</th>
             <th style="width:100px">รายงาน</th>
+            <th style="width:110px">Checklist</th>
           </tr>
         </thead>
         <tbody>${rows}
@@ -1050,6 +1124,7 @@ async function loadGsCourses() {
 
       container.innerHTML = groups.map(buildGsCourseCard).join('');
     });
+    applyChecklistBadges();   // วาด card ใหม่แล้ว (เช่นหลังเพิ่มรุ่น) → ใส่ตัวเลข checklist กลับ
 
   } catch(e) {
     hideGsLoader();
@@ -1059,7 +1134,7 @@ async function loadGsCourses() {
 
 /* โหลด GS courses ตอนเปิดหน้า */
 document.addEventListener('DOMContentLoaded', () => {
-  loadGsCourses();
+  loadGsCourses().then(loadChecklistSummary);
   loadAnnualPlanList(); // preload ไว้ล่วงหน้า ให้ดรอปดาวน์เลือกแผนเปิดใช้ได้ทันทีตอนกดปุ่มเพิ่มหลักสูตร/เพิ่มรุ่น
 });
 loadCurrentUser();
