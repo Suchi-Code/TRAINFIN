@@ -506,19 +506,25 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:0.5px solid #555;ver
   <div class="form-section-header">
     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;font-weight:700;">
       <input type="checkbox" id="chk_external" onchange="onCondChange()" style="width:16px;height:16px;">
-      ก. <span class="num-ext">x</span>. ค่าสมนาคุณวิทยากรภายนอก
+      ก. <span class="num-ext">x</span>. <span id="lbl_ext_title">ค่าสมนาคุณวิทยากรภายนอก</span>
     </label>
   </div>
   <div id="sec_ext_body" class="form-section-body">
-    <div class="hint-row">⚙️ เลือกรูปแบบการจ่ายเงินวิทยากร เพื่อสร้างโครงสร้างรายงานที่ถูกต้อง</div>
     <div style="margin-bottom:10px;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;color:#374151;">
+        <input type="checkbox" id="chk_ext_regfee" onchange="onExtRegFeeChange()" style="width:16px;height:16px;"> ค่าลงทะเบียนรายคน (ใช้แทนค่าสมนาคุณวิทยากร)
+      </label>
+      <div id="ext_regfee_hint" class="hint-row" style="display:none;margin-top:6px;">⚠️ โหมดค่าลงทะเบียน: คำนวณ อัตรา/คน × จำนวนคน และบันทึกยอดในช่องเดียวกับค่าสมนาคุณวิทยากรภายนอก · ช่องอัตราและจำนวนใช้ฟิลด์เดียวกับอัตรา/ชั่วโมง ถ้าเคยกรอกแบบรายชั่วโมงไว้ให้กรอกใหม่ · ตัวเลือกเหมาจ่าย/ที่พัก/พาหนะ/รูปแบบบรรทัดไม่ใช้ในโหมดนี้</div>
+    </div>
+    <div class="hint-row" id="ext_hint_row">⚙️ เลือกรูปแบบการจ่ายเงินวิทยากร เพื่อสร้างโครงสร้างรายงานที่ถูกต้อง</div>
+    <div style="margin-bottom:10px;" id="ext_paytype_wrap">
       <div class="form-group" style="margin-bottom:4px;"><label style="font-size:13px;font-weight:700;">รูปแบบการจ่าย</label></div>
       <div class="opt-group">
         <label><input type="radio" name="payType" value="lump" onchange="onCondChange()"> เหมาจ่าย</label>
         <label><input type="radio" name="payType" value="hourly" onchange="onCondChange()" checked> อัตราต่อชั่วโมง</label>
       </div>
     </div>
-    <div style="margin-bottom:10px;">
+    <div style="margin-bottom:10px;" id="ext_layout_wrap">
       <div class="form-group" style="margin-bottom:4px;"><label style="font-size:13px;font-weight:700;">การแสดงผลในรายงาน</label></div>
       <div class="opt-group">
         <label><input type="radio" name="extLayout" value="inline" onchange="onCondChange()" checked> ชื่อวิทยากรอยู่บรรทัดเดียวกับหัวข้อ (ถ้ามีรายเดียว)</label>
@@ -535,7 +541,7 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:0.5px solid #555;ver
     <div id="sec_EXT" class="cond-sec show">
       <hr class="sec-divider">
       <div class="sub-items" id="spk_EXT_container"></div>
-      <button class="btn-add-spk" data-permission="write" onclick="addSpk('EXT')">＋ เพิ่มวิทยากร</button>
+      <button class="btn-add-spk" id="btn_add_ext" data-permission="write" onclick="addSpk('EXT')">＋ เพิ่มวิทยากร</button>
     </div>
   </div><!-- /sec_ext_body -->
 </div><!-- /sec_ext_wrap -->
@@ -729,12 +735,30 @@ function hasVenueLodging(){ return hasVenue() && document.getElementById('chk_ve
 function hasVenueVip(){ return hasVenueLodging() && document.getElementById('chk_venue_vip')?.checked; }
 function hasVenueStaff(){ return hasVenueLodging() && document.getElementById('chk_venue_staff')?.checked; }
 function hasFoodDinner(){ return document.getElementById('chk_food_dinner')?.checked; }
-function hasSpkLodging(){ return document.getElementById('chk_spk_lodging')?.checked; }
-function hasSpkTravel(){ return document.getElementById('chk_spk_travel')?.checked; }
+// โหมด "ค่าลงทะเบียนรายคน" (แทนค่าสมนาคุณวิทยากร): ใช้สูตร อัตรา × จำนวนคน (ฟิลด์ rate × hours เดิม)
+// ที่พัก/พาหนะ/เหมาจ่ายไม่ใช้ในโหมดนี้ — ทุกโค้ดเดิมที่เรียกฟังก์ชันเหล่านี้จึงคำนวณ/แสดงผลถูกต้องโดยไม่ต้องแก้ทีละจุด
+function isExtRegFee(){ return !!document.getElementById('chk_ext_regfee')?.checked; }
+function hasSpkLodging(){ return !isExtRegFee() && document.getElementById('chk_spk_lodging')?.checked; }
+function hasSpkTravel(){ return !isExtRegFee() && document.getElementById('chk_spk_travel')?.checked; }
+const EXT_REGFEE_DEFAULT_NAME = 'อัตราค่าลงทะเบียนฝึกอบรม';
+function onExtRegFeeChange(){
+  if(isExtRegFee()){ spk.EXT.forEach(s=>{ if(!String(s.name||'').trim()) s.name = EXT_REGFEE_DEFAULT_NAME; }); }
+  onCondChange();
+}
+function applyExtRegFeeUI(){
+  const reg = isExtRegFee();
+  const setDisp=(id,d)=>{ const e=document.getElementById(id); if(e) e.style.display=d; };
+  setDisp('ext_hint_row', reg?'none':'');
+  setDisp('ext_paytype_wrap', reg?'none':'');
+  setDisp('ext_layout_wrap', reg?'none':'');
+  setDisp('ext_regfee_hint', reg?'block':'none');
+  const t=document.getElementById('lbl_ext_title'); if(t) t.textContent = reg ? 'ค่าลงทะเบียนฝึกอบรม' : 'ค่าสมนาคุณวิทยากรภายนอก';
+  const b=document.getElementById('btn_add_ext'); if(b) b.textContent = reg ? '＋ เพิ่มรายการ' : '＋ เพิ่มวิทยากร';
+}
 function isOnline(){ return !!document.getElementById('chk_online')?.checked; }
 // 'inline' (ค่าเริ่มต้น) = วิทยากรรายเดียวอยู่บรรทัดเดียวกับหัวข้อ / 'separate' = ขึ้นบรรทัดใหม่ x.1
 function getExtLayout(){ return document.querySelector('input[name=extLayout]:checked')?.value === 'separate' ? 'separate' : 'inline'; }
-function isLumpPay(){ return document.querySelector('input[name=payType]:checked')?.value==='lump'; }
+function isLumpPay(){ return !isExtRegFee() && document.querySelector('input[name=payType]:checked')?.value==='lump'; }
 function hotelAmtOf(s){ return (s.hotelRate||0)*(s.hotelRooms||1)*(s.hotelNights||0); }
 function travelAmtOf(s){ return (s.travel||0)*(s.travelDays||1); }
 function travelDetailTxt(s){ return ieVal(`อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน`, '100%'); }
@@ -904,8 +928,9 @@ function onCondChange(){
     f33.disabled = !chk33.checked;
   }
 
-  document.getElementById('cond_expense_wrap').style.display = ext?'block':'none';
+  document.getElementById('cond_expense_wrap').style.display = (ext && !isExtRegFee()) ? 'block':'none';
   document.getElementById('sec_EXT').classList.toggle('show', ext);
+  applyExtRegFeeUI();
 
   const intSec = document.getElementById('sec_internal');
   intSec.style.display = hasInternal()?'block':'none';
@@ -1005,6 +1030,7 @@ function renderSpk(cas){
   if(!el) return;
   el.innerHTML='';
   const L=hasSpkLodging(), T=hasSpkTravel(), lump=isLumpPay();
+  const REG = (cas==='EXT') && isExtRegFee();
   spk[cas].forEach((s,i)=>{
     const d=document.createElement('div');
     d.className='spk-card';
@@ -1021,20 +1047,20 @@ function renderSpk(cas){
     if(lump){
       fields+=`<div class="spk-field-row"><label>ค่าสมนาคุณ (เหมาจ่าย)</label><input type="number" step="0.01" value="${s.amt||0}" oninput="spk.EXT[${i}].amt=parseFloat(this.value)||0"><span class="unit">บาท</span></div>`;
     } else {
-      fields+=`<div class="spk-field-row"><label>ค่าสมนาคุณ อัตรา</label><input type="number" step="0.01" value="${s.rate||0}" oninput="spk.EXT[${i}].rate=parseFloat(this.value)||0"><span class="unit">บาท / ชม.</span></div>
-        <div class="spk-field-row"><label>จำนวนชั่วโมง</label><input type="number" step="0.5" value="${s.hours||0}" oninput="spk.EXT[${i}].hours=parseFloat(this.value)||0"><span class="unit">ชั่วโมง</span></div>`;
+      fields+=`<div class="spk-field-row"><label>${REG?'อัตราค่าลงทะเบียน':'ค่าสมนาคุณ อัตรา'}</label><input type="number" step="0.01" value="${s.rate||0}" oninput="spk.EXT[${i}].rate=parseFloat(this.value)||0"><span class="unit">${REG?'บาท / คน':'บาท / ชม.'}</span></div>
+        <div class="spk-field-row"><label>${REG?'จำนวนคน':'จำนวนชั่วโมง'}</label><input type="number" step="${REG?'1':'0.5'}" value="${s.hours||0}" oninput="spk.EXT[${i}].hours=parseFloat(this.value)||0"><span class="unit">${REG?'คน':'ชั่วโมง'}</span></div>`;
     }
     d.innerHTML=`<button class="btn-del-spk" onclick="delSpk('${cas}',${i})">×</button>
       <div class="spk-card-header">
-        <span class="spk-num-badge">วิทยากรที่ ${i+1}</span>
-        <input class="spk-name-input" type="text" placeholder="ชื่อวิทยากร / บริษัท" value="${s.name||''}" oninput="spk['${cas}'][${i}].name=this.value">
+        <span class="spk-num-badge">${REG?'รายการที่':'วิทยากรที่'} ${i+1}</span>
+        <input class="spk-name-input" type="text" placeholder="${REG?'ชื่อรายการ (เช่น อัตราค่าลงทะเบียนฝึกอบรม)':'ชื่อวิทยากร / บริษัท'}" value="${s.name||''}" oninput="spk['${cas}'][${i}].name=this.value">
       </div><div class="spk-fields">${fields}</div>`;
     el.appendChild(d);
   });
   reapplyReadOnly05();
 }
 function addSpk(cas){
-  spk[cas].push({name:'',amt:0,rate:0,hours:0,hotelRate:0,hotelRooms:1,hotelNights:0,travel:0,travelDays:1});
+  spk[cas].push({name:(cas==='EXT'&&isExtRegFee())?EXT_REGFEE_DEFAULT_NAME:'',amt:0,rate:0,hours:0,hotelRate:0,hotelRooms:1,hotelNights:0,travel:0,travelDays:1});
   renderSpk(cas);
 }
 function delSpk(cas,i){ spk[cas].splice(i,1); renderSpk(cas); }
@@ -1404,25 +1430,29 @@ function buildTable(){
   const hasExt = hasExternal();
   const L=hasSpkLodging(), T=hasSpkTravel(), lump=isLumpPay();
   const list = spk.EXT;
+  const regfee = isExtRegFee();
+  const extTitle = regfee ? 'ค่าลงทะเบียนฝึกอบรม' : 'ค่าสมนาคุณวิทยากรภายนอก';
   const honorSuffix = lump ? '' : ' (บาท/ชม.)';
   const honorAmt = s => lump ? (s.amt||0) : (s.rate||0)*(s.hours||0);
-  const honorDetail = s => lump ? '' : (s.rate||s.hours ? ` (อัตรา ${fmt(s.rate||0)} บาท/ชั่วโมง × ${s.hours||0} ชั่วโมง)` : '');
+  const honorDetail = s => lump ? '' : (s.rate||s.hours
+    ? (regfee ? ` (อัตรา ${fmt(s.rate||0)} บาท/คน × ${s.hours||0} คน)` : ` (อัตรา ${fmt(s.rate||0)} บาท/ชั่วโมง × ${s.hours||0} ชั่วโมง)`)
+    : '');
   // ✅ extLayout: 'inline' = วิทยากรรายเดียวรวมอยู่บรรทัดหัวข้อ (เดิม) / 'separate' = แตกเป็น x.1 ชื่อวิทยากร เหมือนกรณีหลายคน
   // inl เป็น true เฉพาะเมื่อมีวิทยากรรายเดียว และเลือกแสดงแบบบรรทัดเดียว (ใช้กับส่วนค่าสมนาคุณเท่านั้น ที่พัก/พาหนะไม่เกี่ยว)
-  const inl = list.length===1 && getExtLayout()==='inline';
+  const inl = list.length===1 && getExtLayout()==='inline' && !regfee;
   const pushHonorMulti = (num, total, flex) => {
     const head = flex
       ? `
         <div style="display: flex; align-items: center; white-space: nowrap; gap: 8px;">
-          <span>${num}. ค่าสมนาคุณวิทยากรภายนอก</span>
+          <span>${num}. ${extTitle}</span>
           <div style="flex-grow: 1;">${ie('ระบุรายละเอียด', undefined, '100%', true)}</div>
         </div>
       `
-      : `${num}. ค่าสมนาคุณวิทยากรภายนอก`;
+      : `${num}. ${extTitle}`;
     rows.push(row(td(head, 'tl tw i1 nb nt')+td('','nb nt')+td(total?fmt(total):'','tr tw nb nt')));
     list.forEach((s,i)=>{
       const isLast=i===list.length-1; const amt=honorAmt(s);
-      rows.push(row(td(`${num}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}${honorDetail(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`)+td(amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`)+td('',`nt ${isLast?'bb2':'nb'}`)));
+      rows.push(row(td(`${num}.${i+1} ${s.name||(regfee?EXT_REGFEE_DEFAULT_NAME:'(ไม่ระบุชื่อ)')}${honorDetail(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`)+td(amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`)+td('',`nt ${isLast?'bb2':'nb'}`)));
     });
   };
 
@@ -1433,7 +1463,7 @@ function buildTable(){
       const s=list[0]; const amt=honorAmt(s);
       rows.push(row(td(`
         <div style="display: flex; align-items: center; white-space: nowrap; gap: 8px;">
-          <span>${nums.ext1}. ค่าสมนาคุณวิทยากรภายนอก (${s.name||'(ไม่ระบุชื่อ)'}${honorDetail(s)})</span>
+          <span>${nums.ext1}. ${extTitle} (${s.name||'(ไม่ระบุชื่อ)'}${honorDetail(s)})</span>
           <div style="flex-grow: 1;">${ie('ระบุรายละเอียด', undefined, '100%', true)}</div>
         </div>
       `, 'tl tw i1 nt bb2')+td('','nt bb2')+td(amt?fmt(amt):'','tr tw nt bb2')));
@@ -1919,6 +1949,9 @@ function restoreBudgetForm(budget, speakers) {
     if (chkOnline) chkOnline.checked = !!toggles.online;
     const layoutRadio = document.querySelector(`input[name=extLayout][value="${toggles.extLayout === 'separate' ? 'separate' : 'inline'}"]`);
     if (layoutRadio) layoutRadio.checked = true;
+    // ค่าลงทะเบียนรายคน (แทนค่าสมนาคุณวิทยากร): ข้อมูลเก่าที่ไม่มีค่านี้ = ปิด
+    const chkRegFee = document.getElementById('chk_ext_regfee');
+    if (chkRegFee) chkRegFee.checked = !!toggles.extRegFee;
 
     const lump = spkParsedPre.lump || {};
     document.getElementById('chk_lump').checked = !!lump.on;
@@ -2073,6 +2106,7 @@ function computeBudget() {
 
     const L=hasSpkLodging(), T=hasSpkTravel(), lump=isLumpPay();
     const list = spk.EXT;
+    if(isExtRegFee()){ list.forEach(s=>{ if(!String(s.name||'').trim()) s.name = EXT_REGFEE_DEFAULT_NAME; }); }
     const honorAmt = s => lump ? (s.amt||0) : (s.rate||0)*(s.hours||0);
     let secExt1=0, secExt2=0;
     const hasExt05 = hasExternal();
@@ -2116,7 +2150,7 @@ function computeBudget() {
       fuel: { on: fuelOn, amt: secFuel },
       toggles: { office: officeOn, misc: miscOn, food: foodOn, stafftravel: stafftravelOn,
                  office_1_1: has11, office_1_2: has12, food_lunch: (freeOn ? true : has31), food_coffee: has32, kor: korOn,
-                 online: isOnline(), extLayout: getExtLayout() },
+                 online: isOnline(), extLayout: getExtLayout(), extRegFee: isExtRegFee() },
       lump: { on: lumpOn, rate: lRate, vehicles: lVeh, days: lDays },
       venue: { on: venueOn, meetingOn: mOn, lodgingOn: hasVenueLodging(), vipOn, staffOn,
                meeting: JSON.parse(JSON.stringify(venueData.meeting)),
