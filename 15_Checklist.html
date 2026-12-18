@@ -340,7 +340,8 @@ async function init(){
   }
   const name = params.get('name') || '';
   document.getElementById('subTitle').textContent =
-    (name ? name + ' · ' : '') + (courseNo ? 'เลขที่หลักสูตร ' + courseNo : 'ไม่พบเลขที่หลักสูตร');
+    (name ? name + ' · ' : '') + (courseNo ? 'เลขที่หลักสูตร ' + courseNo : 'ไม่พบเลขที่หลักสูตร') +
+    ' · สิทธิ์: ' + getCurrentRole() + (canEdit ? '' : ' (ดูอย่างเดียว)');
 
   renderTabs();
   if (!courseNo) {
