@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checklist ความพร้อมหลักสูตร</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- ── Shared modules (ต้องเรียงลำดับนี้เสมอ) ── -->
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/auth.js"></script>
+<script src="js/date-th.js"></script>
+<script src="js/gas-api.js"></script>
+<script src="js/permissions.js"></script>
+<script>checkAuth(); lockPageIfReadOnly();</script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0f2744;--blue:#1d5fa8;--green:#1a7a4a;--green-bg:#eaf5ef;--gray-50:#f7f8fa;--gray-100:#eef0f4;--border:#dde1e9;--text:#1e2533;--soft:#6b7685}
+body{font-family:'Sarabun',sans-serif;background:var(--gray-50);color:var(--text);font-size:14px;line-height:1.5}
+
+.top{background:#fff;border-bottom:1px solid var(--border);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{font-size:16px;font-weight:700;color:var(--navy)}
+.top .sub{font-size:12px;color:var(--soft);margin-top:2px}
+.top .right{display:flex;align-items:center;gap:12px}
+.total-chip{background:#eaf4fb;color:#0a5c8c;border:1px solid #cfe4f0;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;white-space:nowrap}
+.btn-save{background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 22px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.btn-save:hover{background:#15693e}
+.btn-save:disabled{background:#a9c3d6;cursor:not-allowed}
+.dirty-flag{font-size:12px;color:#b87000;font-weight:600;display:none}
+.dirty-flag.show{display:inline}
+
+/* tabs */
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto}
+.tab{flex:1 1 0;min-width:150px;display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;border:none;background:transparent;font-family:inherit;text-align:left;border-bottom:3px solid transparent;color:var(--soft)}
+.tab:hover{background:var(--gray-50)}
+.tab.active{border-bottom-color:var(--blue);color:var(--navy)}
+.tab .num{width:28px;height:28px;border-radius:50%;background:var(--gray-100);color:var(--soft);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:0 0 28px}
+.tab.active .num{background:var(--blue);color:#fff}
+.tab.done .num{background:var(--green);color:#fff}
+.tab .t-name{font-size:13.5px;font-weight:600;display:block;white-space:nowrap}
+.tab .t-cnt{font-size:11.5px;display:block}
+
+/* list */
+.body{padding:18px 22px 40px}
+.group{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.group-head{padding:12px 16px;font-weight:700;font-size:14px;color:var(--navy);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.group-head .gc{font-size:11.5px;font-weight:400;color:var(--soft)}
+.cols,.row{display:grid;grid-template-columns:30px minmax(200px,1fr) 190px minmax(160px,260px);gap:12px;align-items:center;padding:0 16px}
+.cols{background:var(--gray-50);height:34px;font-size:11.5px;font-weight:600;color:var(--soft)}
+.row{min-height:52px;border-bottom:1px solid var(--gray-100)}
+.row:last-child{border-bottom:none}
+.row .label{font-size:14px;padding:8px 0}
+.row.checked .label{color:#8f97a8}
+.row input[type=checkbox]{width:19px;height:19px;cursor:pointer;accent-color:var(--green)}
+.row select,.row input[type=text]{width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:13px;background:#fff;color:var(--text)}
+.row select:focus,.row input[type=text]:focus{outline:none;border-color:var(--blue)}
+.row select:disabled,.row input:disabled{background:var(--gray-50);color:#8f97a8;cursor:not-allowed}
+.msg{padding:40px;text-align:center;color:var(--soft)}
+
+@media(max-width:760px){
+  .cols{display:none}
+  .row{grid-template-columns:30px 1fr;row-gap:6px;padding:10px 14px}
+  .row select,.row input[type=text]{grid-column:2}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <h1>✅ Checklist ความพร้อมหลักสูตร</h1>
+    <div class="sub" id="subTitle">กำลังโหลด...</div>
+  </div>
+  <div class="right">
+    <span class="dirty-flag" id="dirtyFlag">● ยังไม่บันทึก</span>
+    <span class="total-chip" id="totalChip">0/54 งาน</span>
+    <button class="btn-save" id="btnSave" data-permission="write" onclick="saveChecklist()" disabled>💾 บันทึก</button>
+  </div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div class="body" id="panel"><div class="msg">กำลังโหลดข้อมูล...</div></div>
+
+<script>
+/* ============================================================
+   รายการ checklist 54 ข้อ — ตายตัวตามที่ตกลงกัน (ไม่มีเพิ่ม/ลบในหน้าเว็บ)
+   ⚠️ id ของแต่ละข้อสร้างจากลำดับ (เช่น p3_12) และถูกบันทึกลง Sheet
+   ห้ามสลับลำดับหรือแทรกกลางรายการ — ถ้าต้องเพิ่มข้อใหม่ให้เติมท้ายสุดของ phase เท่านั้น
+   ============================================================ */
+const PHASES = [
+  { id:'p1', title:'ก่อนขออนุมัติ', groups:[
+    { title:'ก่อนขออนุมัติ', items:[
+      'กรอบหลักสูตร',
+      'รายชื่อวิทยากรภายใน (ประสานงานทางวาจา)',
+      'รายชื่อวิทยากรภายนอก (ประสานงาน/ขอใบเสนอราคา)',
+      'ประสานสถานที่ ขอใบเสนอราคา',
+      'ยืนยันรายชื่อกลุ่มเป้าหมาย',
+      'ดำเนินการขออนุมัติหลักสูตร',
+    ]},
+  ]},
+  { id:'p2', title:'อนุมัติแล้ว', groups:[
+    { title:'อนุมัติแล้ว', items:[
+      'ยืมเงินทดรองจ่าย',
+      'แจ้งเวียนชุดอนุมัติผ่าน LINE กลุ่ม กปภ.ข.9 และ 10',
+      'แจ้งเวียนชุดอนุมัติผ่าน Infoma',
+      'ประชาสัมพันธ์หลักสูตรผ่าน Facebook กฝภ.1',
+      'แจ้งวิทยากรภายใน (ทางวาจา/หนังสือเชิญ)',
+      'แจ้งวิทยากรภายนอก (ทางวาจา/หนังสือเชิญถ้าต้องการ)',
+      'แจ้งยืนยันสถานที่ (การันตีจำนวนหัวอาหาร)',
+      'ประสานงานแผนและประสานงานหลักสูตร',
+      'เลือกเมนูอาหารและอาหารว่าง',
+    ]},
+  ]},
+  { id:'p3', title:'ก่อนเริ่มจัดอบรม', groups:[
+    { title:'ประสานงานและสื่อ', items:[
+      'นัดหมายการเดินทางและที่พัก วิทยากรภายใน',
+      'นัดหมายการเดินทางและที่พัก วิทยากรภายนอก',
+      'นัดหมายการจัดส่งเอกสารประกอบการอบรม',
+      'เตรียม Pre-Test / Post-Test',
+      'เตรียมแบบประเมินผลหลังการฝึกอบรม',
+      'เตรียม Poster ตารางฝึกอบรม ส่งใน LINE กลุ่มหลักสูตร (Add to Note)',
+      'เตรียมลิงก์เลือกเมนูชา/กาแฟ',
+      'เตรียมสไลด์ PM นำเสนอ/แนะนำหลักสูตร',
+    ]},
+    { title:'เอกสารที่ต้องพิมพ์', items:[
+      'พิมพ์ใบลงทะเบียนผู้เข้าอบรม/วิทยากร/เจ้าหน้าที่',
+      'พิมพ์แบบฟอร์มเข้าพัก ณ กฝภ.1',
+      'พิมพ์แบบฟอร์มเข้าพักต่อในคืนสุดท้าย ณ กฝภ.1',
+      'พิมพ์รายชื่อผู้เข้าอบรม 2 ชุด (วิทยากร/เจ้าหน้าที่)',
+      'พิมพ์ใบสำคัญรับเงินค่าสมนาคุณวิทยากร',
+    ]},
+    { title:'สั่งทำและจัดซื้อ', items:[
+      'ป้ายชื่อผู้เข้าอบรม/วิทยากร/ประธาน และเอกสารอบรม (ร้านกุ้งก๊อปปี้ — 1 บิล)',
+      'กระเป๋า (ร้านกระเป๋า)',
+      'สมุด/ปากกา (สมุดลานนา — 1 บิล)',
+      'ถ่าน AA / AAA (สมุดลานนา — 1 บิล)',
+    ]},
+    { title:'อุปกรณ์ที่ต้องจัดเตรียม', items:[
+      'แฟ้มคำกล่าว',
+      'พาน',
+      'กล่องยา',
+      'กล่องถ่ายรูป',
+      'ป้ายสามเหลี่ยม',
+      'ป้าย PDPA',
+      'ป้าย QR Code กลุ่ม LINE',
+      'กล่องเครื่องเขียน',
+      'ป้ายยินดีต้อนรับ',
+      'กระดาษ A4',
+      'Flip Chart และกระดาษ',
+    ]},
+  ]},
+  { id:'p4', title:'ระหว่างอบรม', groups:[
+    { title:'ระหว่างอบรม', items:[
+      'มอบหมาย MC',
+      'มอบหมายหน้าที่รับ–ส่งวิทยากร',
+      'ลงข่าวประชาสัมพันธ์หลักสูตร',
+      'ใบเสร็จค่าอาหารและอาหารว่าง',
+      'ลงนามใบสำคัญรับเงินค่าสมนาคุณวิทยากร',
+      'ตรวจสอบการทำ Pre-Test / Post-Test',
+      'ส่งลิงก์ประเมินผลหลังการฝึกอบรม',
+    ]},
+  ]},
+  { id:'p5', title:'หลังอบรม', groups:[
+    { title:'หลังอบรม', items:[
+      'ทำ HRD News',
+      'สรุปค่าใช้จ่าย/คืนเงินทดรองจ่าย',
+      'สรุปเล่มรายงานการประเมินผลหลังการฝึกอบรม',
+      'ขอบคุณวิทยากร',
+    ]},
+  ]},
+];
+
+// ใส่ id ให้ทุกข้อ (id นับต่อเนื่องภายใน phase เดียวกัน)
+PHASES.forEach(p => {
+  let n = 0;
+  p.total = 0;
+  p.groups.forEach(g => {
+    g.rows = g.items.map(text => { n++; p.total++; return { id: p.id + '_' + n, text }; });
+  });
+});
+const TOTAL_ITEMS = PHASES.reduce((s, p) => s + p.total, 0);
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let courseNo = '';
+let state = {};          // { itemId: { c:bool, o:'empId', n:'หมายเหตุ' } }
+let profiles = [];       // [{emp_id, full_name}]
+let activePhase = 0;
+let dirty = false;
+let loaded = false;      // true เมื่อโหลดข้อมูลสำเร็จเท่านั้น (กันบันทึกทับตอนโหลดพลาด)
+const canEdit = (typeof getCurrentRole === 'function') && canEditThisPage(getCurrentRole());
+
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const getS = id => state[id] || (state[id] = { c:false, o:'', n:'' });
+
+function phaseDone(p){
+  let n = 0;
+  p.groups.forEach(g => g.rows.forEach(r => { if (state[r.id] && state[r.id].c) n++; }));
+  return n;
+}
+function totalDone(){ return PHASES.reduce((s, p) => s + phaseDone(p), 0); }
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = PHASES.map((p, i) => {
+    const d = phaseDone(p);
+    const cls = (i === activePhase ? ' active' : '') + (d === p.total ? ' done' : '');
+    return `<button class="tab${cls}" data-phase="${i}">
+      <span class="num">${d === p.total ? '✓' : i + 1}</span>
+      <span><span class="t-name">${esc(p.title)}</span><span class="t-cnt">${d}/${p.total} งาน</span></span>
+    </button>`;
+  }).join('');
+  document.getElementById('totalChip').textContent = totalDone() + '/' + TOTAL_ITEMS + ' งาน';
+}
+
+function ownerOptions(selected){
+  let opts = '<option value="">— เลือกผู้รับผิดชอบ —</option>';
+  let found = false;
+  profiles.forEach(u => {
+    const isSel = u.emp_id === selected;
+    if (isSel) found = true;
+    opts += `<option value="${esc(u.emp_id)}"${isSel ? ' selected' : ''}>${esc(u.full_name || u.emp_id)}</option>`;
+  });
+  // ถ้าผู้รับผิดชอบที่บันทึกไว้ไม่อยู่ในรายชื่อแล้ว ให้ยังแสดงค่าเดิมไว้ (ไม่ทำข้อมูลหาย)
+  if (selected && !found) opts += `<option value="${esc(selected)}" selected>${esc(selected)}</option>`;
+  return opts;
+}
+
+function renderPanel(){
+  const p = PHASES[activePhase];
+  const dis = canEdit ? '' : ' disabled';
+  document.getElementById('panel').innerHTML = p.groups.map(g => {
+    const gd = g.rows.filter(r => state[r.id] && state[r.id].c).length;
+    const rowsHtml = g.rows.map(r => {
+      const s = getS(r.id);
+      return `<div class="row${s.c ? ' checked' : ''}" data-id="${r.id}">
+        <input type="checkbox" class="f-c"${s.c ? ' checked' : ''}${dis}>
+        <div class="label">${esc(r.text)}</div>
+        <select class="f-o"${dis}>${ownerOptions(s.o)}</select>
+        <input type="text" class="f-n" placeholder="หมายเหตุ" value="${esc(s.n)}"${dis}>
+      </div>`;
+    }).join('');
+    return `<div class="group">
+      <div class="group-head">${esc(g.title)} <span class="gc" data-group-count>${gd}/${g.rows.length} รายการ</span></div>
+      <div class="cols"><span></span><span>รายการงาน</span><span>ผู้รับผิดชอบ</span><span>หมายเหตุ</span></div>
+      ${rowsHtml}
+    </div>`;
+  }).join('');
+}
+
+function refreshCounts(){
+  renderTabs();
+  // อัปเดตตัวเลขรายกลุ่มโดยไม่ render ใหม่ (กันช่องหมายเหตุเสียโฟกัสตอนพิมพ์)
+  const p = PHASES[activePhase];
+  document.querySelectorAll('#panel .group').forEach((el, gi) => {
+    const g = p.groups[gi];
+    const gd = g.rows.filter(r => state[r.id] && state[r.id].c).length;
+    const c = el.querySelector('[data-group-count]');
+    if (c) c.textContent = gd + '/' + g.rows.length + ' รายการ';
+  });
+}
+
+function setDirty(v){
+  dirty = v;
+  document.getElementById('dirtyFlag').classList.toggle('show', v);
+  notifyParent(v ? 'checklist-dirty' : 'checklist-clean');
+}
+
+function notifyParent(type){
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type, no: courseNo, done: totalDone(), total: TOTAL_ITEMS }, location.origin);
+    }
+  } catch(e){}
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+document.getElementById('tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab');
+  if (!b) return;
+  activePhase = parseInt(b.dataset.phase, 10) || 0;
+  renderTabs();
+  renderPanel();
+});
+
+document.getElementById('panel').addEventListener('input', onFieldChange);
+document.getElementById('panel').addEventListener('change', onFieldChange);
+
+function onFieldChange(e){
+  if (!canEdit) return;
+  const row = e.target.closest('.row');
+  if (!row) return;
+  const s = getS(row.dataset.id);
+  if (e.target.classList.contains('f-c')) {
+    s.c = e.target.checked;
+    row.classList.toggle('checked', s.c);
+  } else if (e.target.classList.contains('f-o')) {
+    s.o = e.target.value;
+  } else if (e.target.classList.contains('f-n')) {
+    s.n = e.target.value;
+  } else return;
+  setDirty(true);
+  refreshCounts();
+}
+
+/* ============================================================
+   LOAD
+   ============================================================ */
+async function loadProfiles(){
+  try {
+    const CFG = window.APP_CONFIG || {};
+    if (!window.supabase || !window.supabase.createClient) return;
+    const client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    const { data, error } = await client.from('profiles').select('emp_id, full_name').order('full_name', { ascending: true });
+    if (!error && Array.isArray(data)) profiles = data.filter(u => u.emp_id);
+  } catch(e){ console.warn('[15] loadProfiles error:', e); }
+}
+
+async function init(){
+  const params = new URLSearchParams(location.search);
+  courseNo = (params.get('no') || '').trim();
+  if (!courseNo) {
+    try { const cd = JSON.parse(sessionStorage.getItem('courseData') || 'null'); courseNo = cd && cd.no ? String(cd.no).trim() : ''; } catch(e){}
+  }
+  const name = params.get('name') || '';
+  document.getElementById('subTitle').textContent =
+    (name ? name + ' · ' : '') + (courseNo ? 'เลขที่หลักสูตร ' + courseNo : 'ไม่พบเลขที่หลักสูตร');
+
+  renderTabs();
+  if (!courseNo) {
+    document.getElementById('panel').innerHTML = '<div class="msg">⚠️ ไม่พบเลขที่หลักสูตร — เปิดหน้านี้จากปุ่ม Checklist ในหน้าหลักสูตรการฝึกอบรม</div>';
+    return;
+  }
+
+  showGsLoader('📥 กำลังโหลด Checklist');
+  const [result] = await Promise.all([ gsApi('getChecklist', null, courseNo), loadProfiles() ]);
+  hideGsLoader();
+
+  // gsApi คืน null เมื่อเชื่อมต่อไม่สำเร็จ — ห้ามเปิดให้บันทึก ไม่งั้นอาจเขียนทับข้อมูลเดิมด้วยค่าว่าง
+  if (result === null) {
+    document.getElementById('panel').innerHTML = '<div class="msg">❌ โหลดข้อมูลไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ตแล้วปิด/เปิดหน้านี้ใหม่</div>';
+    return;
+  }
+
+  const row = result && result.row ? result.row : null;
+  if (row && row.itemsJson) {
+    try {
+      const parsed = typeof row.itemsJson === 'string' ? JSON.parse(row.itemsJson) : row.itemsJson;
+      Object.keys(parsed || {}).forEach(id => {
+        const v = parsed[id] || {};
+        state[id] = { c: v.c === true || v.c === 'true', o: v.o || '', n: v.n || '' };
+      });
+    } catch(e){ console.warn('[15] parse itemsJson error:', e); }
+  }
+
+  loaded = true;
+  document.getElementById('btnSave').disabled = !canEdit;
+  renderTabs();
+  renderPanel();
+  notifyParent('checklist-loaded');
+}
+
+/* ============================================================
+   SAVE — เก็บเฉพาะข้อที่มีการติ๊ก/ระบุผู้รับผิดชอบ/มีหมายเหตุ
+   ============================================================ */
+async function saveChecklist(){
+  if (!loaded || !canEdit) return;
+  const out = {};
+  PHASES.forEach(p => p.groups.forEach(g => g.rows.forEach(r => {
+    const s = state[r.id];
+    if (s && (s.c || s.o || (s.n && s.n.trim()))) out[r.id] = { c: !!s.c, o: s.o || '', n: (s.n || '').trim() };
+  })));
+
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...';
+  showGsLoader('💾 กำลังบันทึก Checklist');
+  const result = await gsApi('saveChecklist', {
+    no: courseNo,
+    itemsJson: JSON.stringify(out),
+    savedAt: new Date().toISOString(),
+  });
+  hideGsLoader();
+  btn.disabled = false; btn.textContent = '💾 บันทึก';
+
+  if (!result) {
+    showGsStatus('❌ บันทึกไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่', 'error');
+    return;
+  }
+  setDirty(false);
+  showGsStatus('✅ บันทึก Checklist เรียบร้อยแล้ว', 'ok');
+  notifyParent('checklist-saved');
+}
+
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+init();
+</script>
+</body>
+</html>
