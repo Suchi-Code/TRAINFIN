@@ -982,13 +982,13 @@ function buildGsCourseCard(group) {
             <td class="center">${dateDisplay || '—'}</td>
             <td>${cr.location || '—'}</td>
             <td class="center">
+              <button class="chk-btn" id="cbtn-${runid}" data-name="${docEsc((head.course||'') + (cr.batch ? ' รุ่น ' + cr.batch : ''))}" onclick="openChecklist('${runid}', this)">☑ Checklist</button>
+            </td>
+            <td class="center">
               <button class="attach-btn" id="abtn-${runid}" onclick="toggleDocPanel('${runid}')">📎 เอกสาร</button>
             </td>
             <td class="center">
               <button class="detail-btn" onclick="goDetail('${runid}')">📊 รายละเอียด</button>
-            </td>
-            <td class="center">
-              <button class="chk-btn" id="cbtn-${runid}" data-name="${docEsc((head.course||'') + (cr.batch ? ' รุ่น ' + cr.batch : ''))}" onclick="openChecklist('${runid}', this)">☑ Checklist</button>
             </td>
           </tr>
           <tr class="doc-row">
@@ -1032,9 +1032,9 @@ function buildGsCourseCard(group) {
             <th style="width:130px">เลขที่หลักสูตร</th>
             <th style="width:180px">วันที่อบรม</th>
             <th class="left">สถานที่</th>
+            <th style="width:110px">Checklist</th>
             <th style="width:100px">เอกสาร</th>
             <th style="width:100px">รายงาน</th>
-            <th style="width:110px">Checklist</th>
           </tr>
         </thead>
         <tbody>${rows}
