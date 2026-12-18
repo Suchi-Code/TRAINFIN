@@ -314,6 +314,12 @@ function onFieldChange(e){
    ============================================================ */
 async function loadMe(){
   try {
+    // 1) ใช้ชื่อที่ auth.js เก็บไว้ใน sessionStorage('currentUser') ก่อน (เร็วสุด ไม่ต้องยิง Supabase)
+    try {
+      const cu = JSON.parse(sessionStorage.getItem('currentUser') || 'null');
+      if (cu && cu.name) { me = cu.name; return; }
+    } catch(e){}
+    // 2) ไม่มี → ถาม Supabase session แล้วดึง full_name จาก profiles
     const CFG = window.APP_CONFIG || {};
     if (!window.supabase || !window.supabase.createClient) return;
     const client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
