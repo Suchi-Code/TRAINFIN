@@ -38,6 +38,7 @@
       '09_V199.html',
       '11_Memo-Borrow-Reconcile.html',
       '13_Advance-Loan-Form.html',
+      '15_Checklist.html',
       '20_Training-Evaluation-Report.html',
       'exam-admin.html',
       'eval-admin.html',
