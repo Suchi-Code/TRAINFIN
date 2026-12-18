@@ -57,6 +57,15 @@ body{font-family:'Sarabun',sans-serif;background:var(--gray-50);color:var(--text
 .row select,.row input[type=text]{width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:13px;background:#fff;color:var(--text)}
 .row select:focus,.row input[type=text]:focus{outline:none;border-color:var(--blue)}
 .row select:disabled,.row input:disabled{background:var(--gray-50);color:#8f97a8;cursor:not-allowed}
+.owner{font-size:13px;color:var(--blue);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.owner.empty{color:#b5bcc8;font-weight:400}
+.btn-close{background:#f3f4f6;color:#374151;border:1.5px solid #d1d5db;border-radius:8px;padding:7px 16px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.btn-close:hover{background:#e5e7eb}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center}
+.modal .box{background:#fff;border-radius:14px;padding:26px 30px;max-width:380px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center}
+.modal .ico{font-size:36px;margin-bottom:8px}
+.modal .ttl{font-size:16px;font-weight:700;margin-bottom:16px}
+.modal .btns{display:flex;gap:10px;justify-content:center}
 .msg{padding:40px;text-align:center;color:var(--soft)}
 
 @media(max-width:760px){
@@ -77,6 +86,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--gray-50);color:var(--text
     <span class="dirty-flag" id="dirtyFlag">● ยังไม่บันทึก</span>
     <span class="total-chip" id="totalChip">0/54 งาน</span>
     <button class="btn-save" id="btnSave" data-permission="write" onclick="saveChecklist()" disabled>💾 บันทึก</button>
+    <button class="btn-close" onclick="closeChecklist()">✕ ปิด</button>
   </div>
 </div>
 
@@ -186,8 +196,8 @@ const TOTAL_ITEMS = PHASES.reduce((s, p) => s + p.total, 0);
    STATE
    ============================================================ */
 let courseNo = '';
-let state = {};          // { itemId: { c:bool, o:'empId', n:'หมายเหตุ' } }
-let profiles = [];       // [{emp_id, full_name}]
+let state = {};          // { itemId: { c:bool, o:'ชื่อผู้ติ๊ก', n:'หมายเหตุ' } }
+let me = '';             // ชื่อผู้ที่ login อยู่ (ใช้เป็นผู้รับผิดชอบอัตโนมัติเมื่อติ๊ก)
 let activePhase = 0;
 let dirty = false;
 let loaded = false;      // true เมื่อโหลดข้อมูลสำเร็จเท่านั้น (กันบันทึกทับตอนโหลดพลาด)
@@ -218,19 +228,6 @@ function renderTabs(){
   document.getElementById('totalChip').textContent = totalDone() + '/' + TOTAL_ITEMS + ' งาน';
 }
 
-function ownerOptions(selected){
-  let opts = '<option value="">— เลือกผู้รับผิดชอบ —</option>';
-  let found = false;
-  profiles.forEach(u => {
-    const isSel = u.emp_id === selected;
-    if (isSel) found = true;
-    opts += `<option value="${esc(u.emp_id)}"${isSel ? ' selected' : ''}>${esc(u.full_name || u.emp_id)}</option>`;
-  });
-  // ถ้าผู้รับผิดชอบที่บันทึกไว้ไม่อยู่ในรายชื่อแล้ว ให้ยังแสดงค่าเดิมไว้ (ไม่ทำข้อมูลหาย)
-  if (selected && !found) opts += `<option value="${esc(selected)}" selected>${esc(selected)}</option>`;
-  return opts;
-}
-
 function renderPanel(){
   const p = PHASES[activePhase];
   const dis = canEdit ? '' : ' disabled';
@@ -241,13 +238,13 @@ function renderPanel(){
       return `<div class="row${s.c ? ' checked' : ''}" data-id="${r.id}">
         <input type="checkbox" class="f-c"${s.c ? ' checked' : ''}${dis}>
         <div class="label">${esc(r.text)}</div>
-        <select class="f-o"${dis}>${ownerOptions(s.o)}</select>
+        <div class="owner${s.o ? '' : ' empty'}">${s.o ? esc(s.o) : '—'}</div>
         <input type="text" class="f-n" placeholder="หมายเหตุ" value="${esc(s.n)}"${dis}>
       </div>`;
     }).join('');
     return `<div class="group">
       <div class="group-head">${esc(g.title)} <span class="gc" data-group-count>${gd}/${g.rows.length} รายการ</span></div>
-      <div class="cols"><span></span><span>รายการงาน</span><span>ผู้รับผิดชอบ</span><span>หมายเหตุ</span></div>
+      <div class="cols"><span></span><span>รายการงาน</span><span>ผู้รับผิดชอบ (ผู้ติ๊ก)</span><span>หมายเหตุ</span></div>
       ${rowsHtml}
     </div>`;
   }).join('');
@@ -300,9 +297,11 @@ function onFieldChange(e){
   const s = getS(row.dataset.id);
   if (e.target.classList.contains('f-c')) {
     s.c = e.target.checked;
+    s.o = s.c ? me : '';          // ติ๊ก = คนที่ login คือผู้รับผิดชอบ, เอาติ๊กออก = ล้างชื่อ
     row.classList.toggle('checked', s.c);
-  } else if (e.target.classList.contains('f-o')) {
-    s.o = e.target.value;
+    const ow = row.querySelector('.owner');
+    ow.textContent = s.o || '—';
+    ow.classList.toggle('empty', !s.o);
   } else if (e.target.classList.contains('f-n')) {
     s.n = e.target.value;
   } else return;
@@ -313,14 +312,18 @@ function onFieldChange(e){
 /* ============================================================
    LOAD
    ============================================================ */
-async function loadProfiles(){
+async function loadMe(){
   try {
     const CFG = window.APP_CONFIG || {};
     if (!window.supabase || !window.supabase.createClient) return;
     const client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
-    const { data, error } = await client.from('profiles').select('emp_id, full_name').order('full_name', { ascending: true });
-    if (!error && Array.isArray(data)) profiles = data.filter(u => u.emp_id);
-  } catch(e){ console.warn('[15] loadProfiles error:', e); }
+    const { data: ses } = await client.auth.getSession();
+    const user = ses && ses.session && ses.session.user;
+    if (!user) return;
+    me = user.email || '';
+    const { data } = await client.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
+    if (data && data.full_name) me = data.full_name;
+  } catch(e){ console.warn('[15] loadMe error:', e); }
 }
 
 async function init(){
@@ -340,7 +343,7 @@ async function init(){
   }
 
   showGsLoader('📥 กำลังโหลด Checklist');
-  const [result] = await Promise.all([ gsApi('getChecklist', null, courseNo), loadProfiles() ]);
+  const [result] = await Promise.all([ gsApi('getChecklist', null, courseNo), loadMe() ]);
   hideGsLoader();
 
   // gsApi คืน null เมื่อเชื่อมต่อไม่สำเร็จ — ห้ามเปิดให้บันทึก ไม่งั้นอาจเขียนทับข้อมูลเดิมด้วยค่าว่าง
@@ -396,7 +399,46 @@ async function saveChecklist(){
   setDirty(false);
   showGsStatus('✅ บันทึก Checklist เรียบร้อยแล้ว', 'ok');
   notifyParent('checklist-saved');
+  showSavedPopup();
 }
+
+/* ============================================================
+   ปิด / กลับ — เปิดเป็น popup (iframe) → ขอให้หน้าแม่ปิด, เปิดตรงๆ → กลับหน้าหลักสูตร
+   ============================================================ */
+function doClose(){
+  dirty = false;   // กัน beforeunload ถามซ้ำ
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'checklist-close', no: courseNo, done: totalDone(), total: TOTAL_ITEMS }, location.origin);
+  } else {
+    location.href = 'training_courses_gfr1.html';
+  }
+}
+function closeChecklist(){
+  if (!dirty) { doClose(); return; }
+  showModal('⚠️', 'มีการแก้ไขที่ยังไม่บันทึก', [
+    { t:'💾 บันทึกแล้วปิด', cls:'btn-save', fn: async () => { removeModal(); await saveChecklist(); if (!dirty) doClose(); } },
+    { t:'ปิดโดยไม่บันทึก', cls:'btn-close', fn: () => { removeModal(); doClose(); } },
+  ]);
+}
+function showSavedPopup(){
+  showModal('✅', 'บันทึกเรียบร้อยแล้ว', [
+    { t:'ปิดหน้านี้', cls:'btn-save', fn: () => { removeModal(); doClose(); } },
+    { t:'แก้ไขต่อ', cls:'btn-close', fn: removeModal },
+  ]);
+}
+function showModal(ico, title, btns){
+  removeModal();
+  const m = document.createElement('div');
+  m.className = 'modal'; m.id = 'modalBox';
+  m.innerHTML = `<div class="box"><div class="ico">${ico}</div><div class="ttl">${esc(title)}</div><div class="btns"></div></div>`;
+  btns.forEach(b => {
+    const el = document.createElement('button');
+    el.className = b.cls; el.textContent = b.t; el.onclick = b.fn;
+    m.querySelector('.btns').appendChild(el);
+  });
+  document.body.appendChild(m);
+}
+function removeModal(){ const m = document.getElementById('modalBox'); if (m) m.remove(); }
 
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
