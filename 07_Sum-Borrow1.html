@@ -417,7 +417,7 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
 
 <!-- หมวดวิทยากรภายนอก — สร้างโดย JS (renderSpk07) -->
 <div class="form-section" id="sec_spk_wrap">
-  <div class="form-section-header" id="sec_spk_header">ก. <span class="num-ext">x</span>. ค่าสมนาคุณวิทยากรภายนอก</div>
+  <div class="form-section-header" id="sec_spk_header">ก. <span class="num-ext">x</span>. <span id="lbl_ext_title07">ค่าสมนาคุณวิทยากรภายนอก</span></div>
   <div class="form-section-body">
     <div class="hint-row" id="hint_paytype" style="display:none;"></div>
     <div style="margin-bottom:8px;" id="paytype_row">
@@ -593,7 +593,7 @@ let TOGGLES07 = {
   fuel:false, office:true, misc:true, lump:false, venue:false,
   venueMeeting:false, venueVip:false, venueStaff:false,
   food:true, dinner:false, stafftravel:true,
-  external:true, hasLodging:false, hasTravel:false, payType:'hourly',
+  external:true, hasLodging:false, hasTravel:false, payType:'hourly', extRegFee:false,
   internal:false, pres:false, kor:true
 };
 
@@ -709,6 +709,10 @@ function hasExternal(){ return TOGGLES07.external !== false; }
 function hasSpkLodging(){ return !!TOGGLES07.hasLodging; }
 function hasSpkTravel(){ return !!TOGGLES07.hasTravel; }
 function isLumpPay(){ return TOGGLES07.payType === 'lump'; }
+function isExtRegFee07(){ return !!TOGGLES07.extRegFee; }
+const EXT_REGFEE_DEFAULT_NAME07 = 'อัตราค่าลงทะเบียนฝึกอบรม';
+function extTitle07(){ return isExtRegFee07() ? 'ค่าลงทะเบียนฝึกอบรม' : 'ค่าสมนาคุณวิทยากรภายนอก'; }
+function applyExtRegFeeLabels07(){ const t=document.getElementById('lbl_ext_title07'); if(t) t.textContent = extTitle07(); }
 function hasInternal(){ return !!TOGGLES07.internal; }
 function hasPres(){ return !!TOGGLES07.pres; }
 function hasKor(){ return TOGGLES07.kor !== false; }
@@ -716,7 +720,13 @@ function hasKor(){ return TOGGLES07.kor !== false; }
 function hotelAmtOf(s){ return (s.hotelRate||0)*(s.hotelRooms||1)*(s.hotelNights||0); }
 function travelAmtOf(s){ return (s.travel||0)*(s.travelDays||1); }
 function honorAmtOf(s){ return isLumpPay() ? (s.amt||0) : (s.rate||0)*(s.hours||0); }
-function honorDetailOf(s){ return isLumpPay() ? '' : (s.rate||s.hours ? ` (อัตรา ${fmt(s.rate||0)} บาท/ชั่วโมง × ${s.hours||0} ชั่วโมง)` : ''); }
+function honorDetailOf(s){
+  if(isLumpPay()) return '';
+  if(!(s.rate||s.hours)) return '';
+  return isExtRegFee07()
+    ? ` (อัตรา ${fmt(s.rate||0)} บาท/คน × ${s.hours||0} คน)`
+    : ` (อัตรา ${fmt(s.rate||0)} บาท/ชั่วโมง × ${s.hours||0} ชั่วโมง)`;
+}
 
 /* ── เลขข้อ dynamic ก. — ต้องล้อลำดับเดียวกับไฟล์ 05 calcSectionNumbers() ── */
 function calcSectionNumbers07(){
@@ -797,6 +807,7 @@ function applySectionVisibility07(){
   show('row_food_dinner', hasFoodDinner());
   show('row_3_2', hasFoodCoffee());
   applyFoodFreeForm07();
+  applyExtRegFeeLabels07();
   show('row_1_1', hasOfficeItem1());
   show('row_1_2', hasOfficeItem2());
   show('sec_stafftravel_wrap', hasStaffTravel());
@@ -836,9 +847,9 @@ function renderSpk07(){
     let rows = '';
     if(L) rows += row('ค่าที่พัก', `${fmt(s.hotelRate||0)} บ./คืน × ${s.hotelRooms||1} ห้อง × ${s.hotelNights||0} คืน`, hotelAmtOf(s), 'aHotel');
     if(T) rows += row('ค่าพาหนะ', `${fmt(s.travel||0)} บ./วัน × ${s.travelDays||1} วัน`, travelAmtOf(s), 'aTravel');
-    rows += row('ค่าสมนาคุณ', lump ? 'เหมาจ่าย' : `${fmt(s.rate||0)} บ./ชม. × ${s.hours||0} ชั่วโมง`, honorAmtOf(s), 'aAmt');
+    rows += row(isExtRegFee07() ? 'ค่าลงทะเบียน' : 'ค่าสมนาคุณ', lump ? 'เหมาจ่าย' : (isExtRegFee07() ? `${fmt(s.rate||0)} บ./คน × ${s.hours||0} คน` : `${fmt(s.rate||0)} บ./ชม. × ${s.hours||0} ชั่วโมง`), honorAmtOf(s), 'aAmt');
     d.innerHTML = `<div class="spk-card-header">
-      <span class="spk-num-badge">วิทยากรที่ ${i+1}</span>
+      <span class="spk-num-badge">${isExtRegFee07()?'รายการที่':'วิทยากรที่'} ${i+1}</span>
       <span class="spk-name-ro">${s.name||'(ไม่ระบุชื่อ)'}</span>
     </div><div class="spk-table-wrap"><table class="spk-table">
       <thead><tr><th>รายการ</th><th>รายละเอียด</th><th class="num">งบประมาณ (บาท)</th><th class="act">✎ ใช้จริง (บาท)</th></tr></thead>
@@ -858,7 +869,7 @@ function onCondChange07(){
   const pdis = document.getElementById('paytype_display');
   if(pdis){
     const L=hasSpkLodging(), T=hasSpkTravel();
-    const payLabel = isLumpPay() ? 'เหมาจ่าย' : 'อัตราต่อชั่วโมง';
+    const payLabel = isLumpPay() ? 'เหมาจ่าย' : (isExtRegFee07() ? 'อัตราค่าลงทะเบียนต่อคน' : 'อัตราต่อชั่วโมง');
     const extraLabel = (L&&T) ? ' (มีที่พัก+พาหนะ)' : (L ? ' (มีที่พัก)' : (T ? ' (มีพาหนะ)' : ''));
     pdis.textContent = payLabel + extraLabel;
   }
@@ -1021,6 +1032,8 @@ function applySlot07(slot){
     hasLodging: !!sp.hasLodging || hasActualSub(SchemaTH.SEC.EXT, SchemaTH.SUB.EXT_LODGING),
     hasTravel: !!sp.hasTravel || hasActualSub(SchemaTH.SEC.EXT, SchemaTH.SUB.EXT_TRAVEL),
     payType: sp.payType || 'hourly',
+    // ค่าลงทะเบียนรายคน (แทนค่าสมนาคุณวิทยากร) — สวิตช์จาก 05: ใช้สูตรเดิม อัตรา×จำนวน (rate×hours) เปลี่ยนเฉพาะป้ายกำกับ
+    extRegFee: !!t.extRegFee,
     internal: !!sp.hasInternal || (b.secInternal > 0),
     pres: !!(sp.pres && sp.pres.on),
     kor: t.kor !== false
@@ -1617,14 +1630,14 @@ function buildTable(){
       const total=list.reduce((a,s)=>a+hAmtOf(s),0);
       const atotal=list.reduce((a,s)=>a+(s.aAmt||0),0);
       sec5=total; asec5=atotal;
-      if(list.length===1){
+      if(list.length===1 && !isExtRegFee07()){
         const s=list[0]; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-        rows.push(r5(`${nums.ext1}. ค่าสมนาคุณวิทยากรภายนอก (${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
+        rows.push(r5(`${nums.ext1}. ${extTitle07()} (${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
       } else {
-        rows.push(r5(`${nums.ext1}. ค่าสมนาคุณวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', total?fmt(total):'','tr tw nb nt', '','nb nt', atotal?fmt(atotal):'','tr tw nb nt', fmt(total-atotal),'tr tw nb nt'));
+        rows.push(r5(`${nums.ext1}. ${extTitle07()}`,'tl tw i1 nb nt', '','nb nt', total?fmt(total):'','tr tw nb nt', '','nb nt', atotal?fmt(atotal):'','tr tw nb nt', fmt(total-atotal),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||(isExtRegFee07()?EXT_REGFEE_DEFAULT_NAME07:'(ไม่ระบุชื่อ)')}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
       }
     }
@@ -1639,14 +1652,14 @@ function buildTable(){
         rows.push(r5(`${nums.ext1}. ค่าที่พักวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', hAmt?fmt(hAmt):'','tr tw nb nt', '','nb nt', ahAmt?fmt(ahAmt):'','tr tw nb nt', fmt(hAmt-ahAmt),'tr tw nb nt'));
         rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.1 ค่าที่พัก ${ceVal(`(${fmt(s.hotelRate||0)} บ./คืน x ${s.hotelRooms||1} ห้อง x ${s.hotelNights||0} คืน)`)}`,'tl i2 nt bb2', hAmt?fmt(hAmt):'','tr nt bb2', '','nt bb2', ahAmt?fmt(ahAmt):'','tr nt bb2', '','nt bb2'));
         const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-        rows.push(r5(`${nums.ext2}. ค่าสมนาคุณวิทยากรภายนอก (${s.name||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
+        rows.push(r5(`${nums.ext2}. ${extTitle07()} (${s.name||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
       } else {
         rows.push(r5(`${nums.ext1}. ค่าที่พักวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', totalHotel?fmt(totalHotel):'','tr tw nb nt', '','nb nt', atotalHotel?fmt(atotalHotel):'','tr tw nb nt', fmt(totalHotel-atotalHotel),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const hAmt=hotelAmtOf(s);
           rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}`,`tl i2 nt ${isLast?'bb2':'nb'}`, hAmt?fmt(hAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aHotel?fmt(s.aHotel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
-        rows.push(r5(`${nums.ext2}. ค่าสมนาคุณวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', totalHonor?fmt(totalHonor):'','tr tw nb nt', '','nb nt', atotalHonor?fmt(atotalHonor):'','tr tw nb nt', fmt(totalHonor-atotalHonor),'tr tw nb nt'));
+        rows.push(r5(`${nums.ext2}. ${extTitle07()}`,'tl tw i1 nb nt', '','nb nt', totalHonor?fmt(totalHonor):'','tr tw nb nt', '','nb nt', atotalHonor?fmt(atotalHonor):'','tr tw nb nt', fmt(totalHonor-atotalHonor),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
           rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
@@ -1663,14 +1676,14 @@ function buildTable(){
         const s=list[0]; const tAmt=travelAmtOf(s); const atAmt=s.aTravel||0;
         rows.push(r5(`${nums.ext1}. ค่าใช้จ่ายในการเดินทางของวิทยากร ${ceVal(`(${s.name||'(ไม่ระบุชื่อ)'} อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,'tl tw i1 nt bb2', '','nt bb2', tAmt?fmt(tAmt):'','tr tw nt bb2', '','nt bb2', atAmt?fmt(atAmt):'','tr tw nt bb2', fmt(tAmt-atAmt),'tr tw nt bb2'));
         const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-        rows.push(r5(`${nums.ext2}. ค่าสมนาคุณวิทยากรภายนอก (${s.name||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
+        rows.push(r5(`${nums.ext2}. ${extTitle07()} (${s.name||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
       } else {
         rows.push(r5(`${nums.ext1}. ค่าใช้จ่ายในการเดินทางของวิทยากร`,'tl tw i1 nb nt', '','nb nt', totalTravel?fmt(totalTravel):'','tr tw nb nt', '','nb nt', atotalTravel?fmt(atotalTravel):'','tr tw nb nt', fmt(totalTravel-atotalTravel),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const tAmt=travelAmtOf(s);
           rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'} ${ceVal(`(อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, tAmt?fmt(tAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aTravel?fmt(s.aTravel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
-        rows.push(r5(`${nums.ext2}. ค่าสมนาคุณวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', totalHonor?fmt(totalHonor):'','tr tw nb nt', '','nb nt', atotalHonor?fmt(atotalHonor):'','tr tw nb nt', fmt(totalHonor-atotalHonor),'tr tw nb nt'));
+        rows.push(r5(`${nums.ext2}. ${extTitle07()}`,'tl tw i1 nb nt', '','nb nt', totalHonor?fmt(totalHonor):'','tr tw nb nt', '','nb nt', atotalHonor?fmt(atotalHonor):'','tr tw nb nt', fmt(totalHonor-atotalHonor),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
           rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
@@ -1708,7 +1721,7 @@ function buildTable(){
         });
       }
 
-      rows.push(r5(`${nums.ext2}. ค่าสมนาคุณวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', sec6?fmt(sec6):'','tr tw nb nt', '','nb nt', asec6?fmt(asec6):'','tr tw nb nt', fmt(sec6-asec6),'tr tw nb nt'));
+      rows.push(r5(`${nums.ext2}. ${extTitle07()}`,'tl tw i1 nb nt', '','nb nt', sec6?fmt(sec6):'','tr tw nb nt', '','nb nt', asec6?fmt(asec6):'','tr tw nb nt', fmt(sec6-asec6),'tr tw nb nt'));
       list.forEach((s,i)=>{
         const isLast=i===list.length-1; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
         rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
