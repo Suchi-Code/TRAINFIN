@@ -122,6 +122,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmtT = t => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-';
 const CHUNK = 500;
 let tab = 'import', parsed = null, fileName = '', preview = null, busy = '', msg = '', stats = null;
+let searching = false, searched = false, searchSeq = 0;   // สถานะการค้นหาแยกจาก busy (busy ใช้เฉพาะการนำเข้าไฟล์)
 let results = [], q = '', stFilter = 'active', batches = [];
 
 /* หัวคอลัมน์ในไฟล์งานทรัพย์ฯ (ตัดช่องว่างแล้ว) → คอลัมน์ staff_master  ("ลำดับ" ไม่เก็บ) */
@@ -218,9 +219,13 @@ function render(){
   $('app').innerHTML = `<div class="tabs">${tabs.map(t => `<div class="tab ${tab === t[0] ? 'on' : ''}" onclick="setTab('${t[0]}')">${t[1]}</div>`).join('')}</div>
     ${stats && stats.err ? `<div class="err">อ่านตารางไม่ได้: ${esc(errText(stats.err))}<br>ตรวจว่ารัน staff_master.sql แล้วและบัญชีนี้เป็น admin ใน profiles</div>` : ''}
     ${tab === 'import' ? viewImport() : tab === 'search' ? viewSearch() : viewBatches()}`;
-  if(tab === 'search' && !results.length && !busy) doSearch();
 }
-async function setTab(t){ tab = t; if(t === 'batches') await loadBatches(); render(); }
+async function setTab(t){
+  tab = t;
+  if(t === 'batches') await loadBatches();
+  render();
+  if(t === 'search' && !searched && !searching) doSearch();   // ค้นครั้งแรกเมื่อเปิดแท็บ (ไม่ผูกกับ render เพื่อกันลูป)
+}
 
 function viewImport(){
   const p = parsed, pv = preview;
@@ -304,19 +309,22 @@ function viewSearch(){
   return `<div class="card"><div class="row"><input type="text" id="qIn" placeholder="ค้นหาจากรหัสหรือชื่อ" value="${esc(q)}" style="max-width:340px" onkeydown="if(event.key==='Enter')searchNow()">
     <select id="stIn" style="max-width:170px" onchange="searchNow()"><option value="active" ${stFilter === 'active' ? 'selected' : ''}>เฉพาะ active</option><option value="inactive" ${stFilter === 'inactive' ? 'selected' : ''}>เฉพาะ inactive</option><option value="all" ${stFilter === 'all' ? 'selected' : ''}>ทั้งหมด</option></select>
     <button class="btn" onclick="searchNow()">ค้นหา</button></div>
-    <div class="muted" style="margin:8px 0">${busy ? 'กำลังค้นหา...' : `แสดงสูงสุด 200 รายการ · พบ ${results.length}`} · คลิกแถวเพื่อดูรายละเอียดและประวัติ</div>
+    <div class="muted" style="margin:8px 0">${searching ? 'กำลังค้นหา...' : `แสดงสูงสุด 200 รายการ · พบ ${results.length}`} · คลิกแถวเพื่อดูรายละเอียดและประวัติ</div>
     <table><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>กอง/สาขา</th><th>สาย</th><th>สถานะ</th></tr>
     ${results.map(r => `<tr style="cursor:pointer" onclick="openDetail('${esc(r.emp_id)}')"><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title || '')}</td><td>${esc(r.level || '')}</td><td>${esc(r.division || '')}</td><td>${esc(r.job_line || '')}</td><td><span class="tag ${r.status === 'active' ? 'ok' : 'gray'}">${r.status}</span></td></tr>`).join('')}</table></div>`;
 }
 function searchNow(){ q = $('qIn').value; stFilter = $('stIn').value; doSearch(); }
 async function doSearch(){
-  busy = 'search';
+  const seq = ++searchSeq;           // กันผลค้นเก่ามาทับผลค้นใหม่
+  searching = true;
+  if(tab === 'search') render();
   let qb = sb.from('staff_master').select('emp_id,full_name,job_title,level,division,job_line,status').order('emp_id').limit(200);
   const t = q.replace(/[,()%*\\]/g, ' ').trim();
   if(t) qb = qb.or(`emp_id.ilike.%${t}%,full_name.ilike.%${t}%`);
   if(stFilter !== 'all') qb = qb.eq('status', stFilter);
   const { data, error } = await qb;
-  busy = ''; results = data || [];
+  if(seq !== searchSeq) return;      // มีการค้นใหม่แซงหน้าแล้ว
+  searching = false; searched = true; results = data || [];
   if(error) msg = errText(error);
   if(tab === 'search') render();
 }
