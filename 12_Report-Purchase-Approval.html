@@ -68,11 +68,18 @@
        signature-space ทั้งสองคอลัมน์, margin-top ของ reviewer/approval-signature)
        เพราะเนื้อหาก่อนหน้ายาวมาก ต้องบีบให้พอดีหน้า A4 เดียว ไม่ล้น */
     .review-approval-container {
-      display: flex; justify-content: space-between; align-items: flex-start;
+      display: flex; justify-content: space-between; align-items: stretch;
       width: 100%; margin-top: 0.30in;
     }
-    .review-box { width: 3.4in !important; font-size: 16pt; line-height: 1.05; text-align: left; }
-    .review-box p { margin: 0 !important; text-align: left; }
+    /* ล็อกความกว้างกล่องซ้าย ไม่ให้ข้อความดันคอลัมน์ลายเซ็นฝั่งขวา + ให้ลายเซ็นสองฝั่งชิดล่างระดับเดียวกันเสมอ */
+    .review-box { flex: 0 0 3.4in; width: 3.4in !important; min-width: 0; max-width: 3.4in;
+      display: flex; flex-direction: column; overflow-wrap: anywhere;
+      font-size: 16pt; line-height: 1.05; text-align: left; }
+    .review-box p, .review-box div:not(.reviewer-signature):not(.signature-space) {
+      margin: 0 !important; text-align: left; white-space: normal; text-indent: 0; width: auto; max-width: 100%; }
+    .review-box .reviewer-signature { margin-top: auto; }
+    .approval-box { display: flex; flex-direction: column; }
+    .approval-box .approval-signature { margin-top: auto; }
     .review-indent { text-indent: 0.40in !important; margin-top: 0.04in !important; }
     .reviewer-signature { width: 100%; margin-top: 0.09in; font-size: 16pt; text-align: center; }
     .reviewer-signature p { margin: 0 !important; line-height: 1.2 !important; text-align: center !important; text-indent: 0 !important; }
@@ -409,8 +416,8 @@
         <p class="review-indent">โปรดพิจารณา</p>
         <p class="numbered">๑. ให้ความเห็นชอบการจัดซื้อ/จ้างดังกล่าวข้างต้น</p>
         <p class="numbered">๒. อนุมัติให้จ่ายเงิน จำนวน.....<span id="v_amount2" class="fillspan"></span>.....บาท</p>
-        <p class="numbered" style="white-space: nowrap; display: inline-block; width: 100%; letter-spacing: -0.5px;">
-          (<span id="v_amount_text2" class="fillspan"></span>) จากเงิน ...<span id="v_fundsource" class="fillspan"></span>...
+        <p class="numbered">
+          (<span id="v_amount_text2" class="fillspan"></span>) <span style="display:inline-block; white-space:nowrap;">จากเงิน ...<span id="v_fundsource" class="fillspan"></span>...</span>
         </p>
 
         <div class="reviewer-signature">
@@ -530,6 +537,8 @@ function wtEditor(){ return document.getElementById('doc-display'); }
 function enableDocEditing(){
   const el = wtEditor();
   if (el) el.setAttribute('contenteditable', 'true');
+  /* Enter ใน contenteditable ให้สร้าง <p> (ไม่ใช่ <div>) เพื่อให้อยู่ในกล่องและคงรูปแบบ */
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch(e){}
 }
 
 function wtExec(cmd, val){
