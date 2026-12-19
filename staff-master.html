@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ข้อมูลบุคลากร</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/auth.js"></script>
+<script src="js/date-th.js"></script>
+<script src="js/gas-api.js"></script>
+<script src="js/permissions.js"></script>
+<script src="js/sidebar.js"></script>
+<script>checkAuth();</script>
+<style>
+:root{--navy:#092c4c;--blue:#0b6aab;--sky:#eaf4fb;--line:#dce5ec;--ink:#1b2a38;--muted:#627587;--green:#197a5d;--amber:#bf7800;--purple:#7865c8;--red:#c0364f;--red-bg:#fdeeea;--green-bg:#eafaf5;--bg:#f3f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Prompt',sans-serif;font-size:14px;line-height:1.55}
+/* ===== PWA layout (ตาม Sidebar-Page-Guide.md §3) ===== */
+.layout{display:flex;min-height:100vh}
+.sidebar{position:sticky;top:0;align-self:flex-start;height:100vh;width:260px;flex:0 0 260px;background:var(--navy);color:#dce8f2;padding:20px 16px;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;transition:width .22s ease,flex-basis .22s ease,padding .22s ease}
+.sidebar.collapsed{width:76px;flex-basis:76px;padding-left:12px;padding-right:12px}
+.main{width:calc(100% - 260px);max-width:calc(100% - 260px);padding:30px 34px 42px;min-width:0;transition:width .22s ease,max-width .22s ease;overflow-x:hidden}
+.main.wide{width:calc(100% - 76px);max-width:calc(100% - 76px)}
+.sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:0 6px 20px;border-bottom:1px solid rgba(255,255,255,.15)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0;overflow:hidden}
+.sidebar .mark{height:37px;width:37px;flex:0 0 37px;border-radius:10px;object-fit:cover;background:#fff}
+.brand-text{min-width:0}
+.brand b{display:block;color:#fff;font-size:15px;white-space:nowrap}
+.brand span{font-size:10.5px;color:#a9c3d6;white-space:normal;line-height:1.3;display:block}
+.nav{padding-top:20px}
+.nav-label{font-size:11px;letter-spacing:.08em;color:#82a4bd;padding:0 12px 10px;white-space:nowrap;overflow:hidden}
+.nav a{display:flex;align-items:center;gap:12px;text-decoration:none;color:#c9dae7;padding:12px;border-radius:8px;margin:3px 0;transition:.15s;white-space:nowrap;overflow:hidden}
+.nav a:hover{background:rgba(255,255,255,.08)}
+.nav a.active{background:#1275b4;color:#fff;font-weight:700;box-shadow:inset 3px 0 #91d8ff}
+.nav svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.user{margin-top:auto;background:rgba(255,255,255,.07);padding:13px;border-radius:9px;font-size:12px;overflow:hidden;white-space:nowrap;flex:0 0 auto}
+.user b{color:#fff;display:block;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis}
+.user span{color:#a9c3d6}
+.sidebar-toggle{flex:0 0 26px;width:26px;height:26px;background:transparent;border:0;color:#cfe0ee;cursor:pointer;display:grid;place-items:center;transition:.15s;margin-top:2px;padding:0}
+.sidebar-toggle:hover{color:#fff}
+.sidebar-toggle svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.2;transition:transform .22s ease}
+.sidebar-toggle.collapsed svg{transform:rotate(180deg)}
+.sidebar.collapsed .sidebar-head{flex-direction:column;align-items:center;gap:12px;padding-left:0;padding-right:0}
+.sidebar.collapsed .brand{justify-content:center}
+.sidebar.collapsed .brand-text,.sidebar.collapsed .nav-label,.sidebar.collapsed .user{display:none}
+.sidebar.collapsed .nav a{justify-content:center;padding-left:8px;padding-right:8px}
+.sidebar.collapsed .nav a span{display:none}
+@media(max-width:1050px){.main{padding:22px;width:calc(100% - 215px);max-width:calc(100% - 215px)}.sidebar{width:215px;flex-basis:215px}}
+@media(max-width:720px){.sidebar{display:none}.main{width:100%;max-width:100%;padding:18px}}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.topbar h1{margin:0;font-size:22px;color:var(--navy)}
+.topbar p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.card{overflow-x:auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:18px;color:var(--navy)}
+h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
+.muted{color:var(--muted);font-size:13px}
+.btn{border:none;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
+.btn:hover{filter:brightness(.92)} .btn:disabled{background:#b8c4d0;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.red{background:#fdeeea;color:var(--red);border:1px solid #f3c7cf}
+.btn.green{background:var(--green)}
+.btn.sm{padding:4px 10px;font-size:13px}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+input:focus,textarea:focus{outline:none;border-color:var(--blue)}
+label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.stat{background:#f7fafc;border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat .n{font-size:26px;font-weight:700;color:var(--navy);line-height:1.2}
+.stat .l{font-size:12px;color:var(--muted)}
+.stat.click{cursor:pointer;border-color:#9fc6e0}
+.stat.click:hover{background:#eef6fc}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--navy);color:#fff;padding:8px 10px;text-align:left;white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #eef1f4;vertical-align:middle}
+.tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap;display:inline-block}
+.grp{margin:18px 0 6px;font-size:14px;font-weight:700;color:var(--navy)} .grp .n{color:var(--muted);font-weight:400}
+tr.ended td{background:#f6f7f9;color:var(--muted)} tr.ended td b{color:var(--muted);font-weight:600} tr.ended .btn{opacity:.75}
+.tag.ok{background:#e3f7ee;color:#178a5c} .tag.no{background:#fdeeea;color:var(--red)} .tag.wait{background:#fff2d8;color:#8a5700} .tag.gray{background:#eef0f4;color:var(--muted)}
+.q{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.q .opts div{padding:1px 0;font-size:14px}
+.q .opts .c{color:var(--green);font-weight:700}
+.err{background:#fdeeea;color:var(--red);border:1px solid #f3c7cf;border-radius:8px;padding:10px;margin:10px 0}
+.warn{background:#fff6e0;color:#8a5700;border:1px solid #f0dca8;border-radius:8px;padding:10px;margin:10px 0}
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal .box{background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px}
+.res{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #eef1f4}
+.res .mark{font-weight:700;flex:0 0 22px}
+.res.c .mark{color:var(--green)} .res.w .mark{color:var(--red)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 20px;border-radius:8px;z-index:99;font-weight:600}
+.linkbox{background:#f0f4f8;border:1px dashed #9fb4c8;border-radius:8px;padding:10px;word-break:break-all;font-size:13px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+
+.drop{border:2px dashed #9fb4c8;border-radius:12px;padding:20px;text-align:center;background:#f7fafc}
+.bar{height:8px;background:#e2e8ee;border-radius:99px;overflow:hidden;margin:12px 0 4px}.bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .15s}
+.ok{background:var(--green-bg);color:var(--green);border:1px solid #b9e3cf;border-radius:8px;padding:10px;margin:10px 0;font-weight:600}
+.dl{display:grid;grid-template-columns:190px 1fr;gap:5px 12px;font-size:14px;margin-top:10px}.dl b{color:var(--muted);font-weight:600}
+td.old{color:var(--red)}td.new{color:var(--green);font-weight:600}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <div id="sidebarRoot"></div>
+  <script>renderSidebar('staff');</script>
+  <main class="main">
+    <header class="topbar"><div><h1>👥 ข้อมูลบุคลากร</h1><p>การประปาส่วนภูมิภาค · ฐานข้อมูลพนักงานอ้างอิง · เฉพาะผู้ดูแลระบบ</p></div><div id="hRight"></div></header>
+    <div id="app"><div class="card muted">กำลังโหลด...</div></div>
+  </main>
+</div>
+<script>
+const sb = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT = t => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+const CHUNK = 500;
+let tab = 'import', parsed = null, fileName = '', preview = null, busy = '', msg = '', stats = null;
+let results = [], q = '', stFilter = 'active', batches = [];
+
+/* หัวคอลัมน์ในไฟล์งานทรัพย์ฯ (ตัดช่องว่างแล้ว) → คอลัมน์ staff_master  ("ลำดับ" ไม่เก็บ) */
+const HEADERS = {
+  'รหัส':'emp_id','ชื่อ-นามสกุล':'full_name','ตำแหน่ง':'job_title','ชั้น':'level','ตำแหน่งรักษาการ':'acting_position','งาน':'work_unit',
+  'กอง/การประปาส่วนภูมิภาคสาขา':'division','ฝ่าย/ผู้ช่วยผู้อำนวยการเขต':'department',
+  'ผู้ช่วยผู้ว่าการ/ผู้อำนวยการการประปาส่วนภูมิภาคเขต':'region','สาย':'job_line','อายุบริหารนานรวมรักษาการ':'mgmt_tenure',
+  'วดป.ดำรงตำแหน่ง':'position_start_date','วดป.บรรจุ':'hire_date','ปีเกษียณ':'retire_year',
+  'คุณวุฒิสุงสุด':'edu_highest','คุณวุฒิสูงสุด':'edu_highest','สาขาสูงสุด':'edu_highest_major','คุณวุฒิแรกบรรจุ':'edu_first','สาขาแรกบรรจุ':'edu_first_major'
+};
+const LABELS = { emp_id:'รหัส', full_name:'ชื่อ-นามสกุล', prefix:'คำนำหน้า', first_name:'ชื่อ', last_name:'นามสกุล', job_title:'ตำแหน่ง', level:'ชั้น',
+  acting_position:'ตำแหน่งรักษาการ', work_unit:'งาน', division:'กอง/สาขา', department:'ฝ่าย/ผช.ผอ.เขต', region:'ผช.ผวก./ผอ.เขต', job_line:'สาย',
+  mgmt_tenure:'อายุบริหาร (ปี.เดือน.วัน)', position_start_date:'วันดำรงตำแหน่ง', hire_date:'วันบรรจุ', retire_year:'ปีเกษียณ (พ.ศ.)',
+  edu_highest:'คุณวุฒิสูงสุด', edu_highest_major:'สาขาสูงสุด', edu_first:'คุณวุฒิแรกบรรจุ', edu_first_major:'สาขาแรกบรรจุ', status:'สถานะ' };
+const PREFIXES = ['นางสาว','น.ส.','นาย','นาง','ว่าที่ ร.ต.หญิง','ว่าที่ ร.ต.','ว่าที่ร.ต.','ดร.','พล.ต.','พ.อ.','พ.ต.อ.','พ.ต.ท.','พ.ต.ต.','ร.อ.','ร.ท.','ร.ต.','ร.ต.อ.','จ.ส.อ.','ส.อ.','ด.ต.']
+  .sort((a, b) => b.length - a.length);
+const ERR_TH = { FORBIDDEN:'ไม่มีสิทธิ์ (ต้องเป็น admin)', BAD_BATCH:'รอบนำเข้าไม่ถูกต้องหรือปิดไปแล้ว' };
+const errText = e => { const m = (e && e.message) || String(e); return ERR_TH[m.trim()] || m; };
+
+/* ===== แปลงข้อมูลจากไฟล์ ===== */
+const cell = v => v == null ? '' : String(v).trim();
+function parseDate(v){
+  if(v === '' || v == null) return { v: null };
+  let y, m, d;
+  if(typeof v === 'number'){ const p = XLSX.SSF.parse_date_code(v); if(!p) return { err: 'วันที่ไม่ถูกต้อง: ' + v }; y = p.y; m = p.m; d = p.d; }
+  else {
+    const s = String(v).trim(); let x;
+    if((x = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(s))){ d = +x[1]; m = +x[2]; y = +x[3]; }
+    else if((x = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))){ y = +x[1]; m = +x[2]; d = +x[3]; }
+    else return { err: 'รูปแบบวันที่ไม่รู้จัก: ' + s };
+  }
+  if(y > 2400) y -= 543;                       // กันกรณีเป็น พ.ศ.
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if(m < 1 || m > 12 || dt.getUTCDate() !== d) return { err: `วันที่ไม่มีอยู่จริง: ${d}/${m}/${y}` };
+  return { v: `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}` };
+}
+function splitName(full){
+  const s = full.trim(), p = PREFIXES.find(x => s.startsWith(x));
+  if(!p) return { prefix: null, first_name: null, last_name: null, unknown: true };
+  const parts = s.slice(p.length).trim().split(/\s+/);
+  return { prefix: p, first_name: parts.shift() || null, last_name: parts.join(' ') || null, unknown: false };
+}
+async function parseFile(file){
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true });
+  const hi = rows.findIndex(r => r.some(c => String(c).replace(/\s+/g, '') === 'รหัส'));
+  if(hi < 0) throw new Error('ไม่พบหัวคอลัมน์ "รหัส" ในไฟล์');
+  const map = {};
+  rows[hi].forEach((h, i) => { const k = HEADERS[String(h).replace(/\s+/g, '')]; if(k && !(k in map)) map[k] = i; });
+  if(!('emp_id' in map) || !('full_name' in map)) throw new Error('ไม่พบคอลัมน์ "รหัส" หรือ "ชื่อ-นามสกุล"');
+  const out = [], errors = [], seen = new Map(); let unknownPrefix = 0;
+  for(let i = hi + 1; i < rows.length; i++){
+    const r = rows[i], line = i + 1;
+    if(r.every(c => cell(c) === '')) continue;
+    const o = {};
+    for(const k in map) o[k] = cell(r[map[k]]) || null;
+    if(!o.emp_id || !o.full_name){ errors.push(`แถว ${line}: รหัสหรือชื่อว่าง`); continue; }
+    if(seen.has(o.emp_id)){ errors.push(`แถว ${line}: รหัส ${o.emp_id} ซ้ำกับแถว ${seen.get(o.emp_id)}`); continue; }
+    seen.set(o.emp_id, line);
+    for(const k of ['position_start_date','hire_date']){
+      if(!(k in map)) continue; const d = parseDate(r[map[k]]);
+      if(d.err) errors.push(`แถว ${line} (${o.emp_id}): ${LABELS[k]} ${d.err}`); o[k] = d.v ?? null;
+    }
+    if('retire_year' in map && o.retire_year){ const n = parseInt(o.retire_year, 10); if(isNaN(n)){ errors.push(`แถว ${line} (${o.emp_id}): ปีเกษียณไม่ใช่ตัวเลข`); o.retire_year = null; } else o.retire_year = n; }
+    const sn = splitName(o.full_name); if(sn.unknown) unknownPrefix++;
+    Object.assign(o, { prefix: sn.prefix, first_name: sn.first_name, last_name: sn.last_name });
+    out.push(o);
+  }
+  return { rows: out, errors, unknownPrefix, missingCols: Object.values(HEADERS).filter((v, i, a) => a.indexOf(v) === i && !(v in map)) };
+}
+
+/* ===== boot ===== */
+async function boot(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(!session) return;
+  await loadCurrentUser();
+  if(getCurrentRole() !== 'admin'){
+    $('app').innerHTML = `<div class="card" style="max-width:520px;margin:30px auto;text-align:center"><div style="font-size:42px">🔒</div><h2>ไม่มีสิทธิ์เข้าใช้งานหน้านี้</h2><p class="muted">หน้านี้สำหรับผู้ดูแลระบบ (admin) เท่านั้น</p></div>`;
+    return;
+  }
+  await loadStats(); render();
+}
+async function loadStats(){
+  const c = s => sb.from('staff_master').select('emp_id', { count: 'exact', head: true }).eq('status', s);
+  const [a, i, b] = await Promise.all([c('active'), c('inactive'),
+    sb.from('staff_import_batches').select('finished_at,filename').not('finished_at', 'is', null).order('finished_at', { ascending: false }).limit(1)]);
+  stats = { active: a.count, inactive: i.count, err: a.error || i.error, last: b.data && b.data[0] };
+  $('hRight').innerHTML = stats.err ? '' : `<span class="muted">พนักงาน active <b>${(stats.active ?? 0).toLocaleString('th-TH')}</b> · inactive ${(stats.inactive ?? 0).toLocaleString('th-TH')}${stats.last ? ' · นำเข้าล่าสุด ' + fmtT(stats.last.finished_at) : ''}</span>`;
+}
+
+/* ===== วาดหน้า ===== */
+function render(){
+  const tabs = [['import','นำเข้าไฟล์'],['search','ค้นหาพนักงาน'],['batches','รอบนำเข้า']];
+  $('app').innerHTML = `<div class="tabs">${tabs.map(t => `<div class="tab ${tab === t[0] ? 'on' : ''}" onclick="setTab('${t[0]}')">${t[1]}</div>`).join('')}</div>
+    ${stats && stats.err ? `<div class="err">อ่านตารางไม่ได้: ${esc(errText(stats.err))}<br>ตรวจว่ารัน staff_master.sql แล้วและบัญชีนี้เป็น admin ใน profiles</div>` : ''}
+    ${tab === 'import' ? viewImport() : tab === 'search' ? viewSearch() : viewBatches()}`;
+  if(tab === 'search' && !results.length && !busy) doSearch();
+}
+async function setTab(t){ tab = t; if(t === 'batches') await loadBatches(); render(); }
+
+function viewImport(){
+  const p = parsed, pv = preview;
+  return `<div class="card"><h2>นำเข้า/อัปเดตข้อมูลพนักงานจากไฟล์งานทรัพย์ฯ</h2>
+    <p class="muted">รับไฟล์ Excel (.xlsx/.xls) หรือ CSV ระบบเทียบกับข้อมูลเดิมด้วยรหัสพนักงาน แสดงผลต่างให้ตรวจก่อน แล้วค่อยกดยืนยัน — แถวที่ไม่เปลี่ยนจะไม่ถูกเขียนซ้ำ และการเปลี่ยนแปลงทุกอย่างถูกเก็บเป็นประวัติ</p>
+    <div class="drop"><input type="file" id="fileIn" accept=".xlsx,.xls,.csv" onchange="onFile(this)" ${busy ? 'disabled' : ''}></div>
+    ${msg ? `<div class="${msg.startsWith('✅') ? 'ok' : 'err'}">${esc(msg)}</div>` : ''}
+    ${busy ? `<div class="bar"><i id="barFill"></i></div><div class="muted" id="barTxt">${esc(busy)}</div>` : ''}
+    ${p ? `<h3 style="margin-top:14px">ไฟล์ ${esc(fileName)}</h3>
+      <div class="stats"><div class="stat"><div class="n">${p.rows.length.toLocaleString('th-TH')}</div><div class="l">แถวที่อ่านได้</div></div>
+        <div class="stat"><div class="n">${p.errors.length}</div><div class="l">แถวมีปัญหา (ไม่นำเข้า)</div></div>
+        <div class="stat"><div class="n">${p.unknownPrefix}</div><div class="l">แยกคำนำหน้าไม่ได้</div></div></div>
+      ${p.errors.length ? `<div class="err"><b>แถวที่ข้าม:</b><br>${p.errors.slice(0, 15).map(esc).join('<br>')}${p.errors.length > 15 ? `<br>… และอีก ${p.errors.length - 15} รายการ` : ''}</div>` : ''}
+      ${p.unknownPrefix ? `<div class="warn">${p.unknownPrefix} คนแยกคำนำหน้า/ชื่อ/นามสกุลอัตโนมัติไม่ได้ จะเก็บเฉพาะชื่อเต็ม (แก้ภายหลังได้)</div>` : ''}
+      ${p.missingCols.length ? `<div class="muted">คอลัมน์ที่ไม่พบในไฟล์: ${p.missingCols.map(k => LABELS[k]).join(', ')}</div>` : ''}
+      <button class="btn" ${busy || !p.rows.length ? 'disabled' : ''} onclick="runPreview()" style="margin-top:10px">① ตรวจสอบผลต่าง (ยังไม่บันทึก)</button>` : ''}
+    ${pv ? `<h3 style="margin-top:18px">ผลต่างเทียบกับข้อมูลเดิม</h3>
+      <div class="stats"><div class="stat"><div class="n">${pv.new}</div><div class="l">พนักงานใหม่</div></div>
+        <div class="stat"><div class="n">${pv.changed}</div><div class="l">ข้อมูลเปลี่ยน</div></div>
+        <div class="stat"><div class="n">${pv.unchanged}</div><div class="l">เหมือนเดิม</div></div>
+        <div class="stat"><div class="n">${pv.reactivated}</div><div class="l">กลับมา active</div></div>
+        <div class="stat"><div class="n">${pv.missing}</div><div class="l">อยู่ในระบบแต่ไม่อยู่ในไฟล์</div></div></div>
+      ${pv.samples.length ? `<table><tr><th>รหัส</th><th>ฟิลด์</th><th>เดิม</th><th>ใหม่</th></tr>${pv.samples.map(s => `<tr><td>${esc(s.emp_id)}</td><td>${esc(LABELS[s.field] || s.field)}</td><td class="old">${esc(s.old ?? '(ว่าง)')}</td><td class="new">${esc(s.new ?? '(ว่าง)')}</td></tr>`).join('')}</table><div class="muted">ตัวอย่างบางส่วน</div>` : ''}
+      ${pv.missing ? `<div class="warn"><b>ไม่อยู่ในไฟล์ ${pv.missing} คน</b> เช่น ${pv.missingSamples.slice(0, 5).map(m => esc(m.full_name)).join(', ')}<br>
+        <label><input type="checkbox" id="markMissing"> ทำเครื่องหมายคนเหล่านี้เป็น inactive (ไม่ลบข้อมูล) — เลือกเฉพาะเมื่อไฟล์นี้เป็นรายชื่อครบทั้งองค์กร</label></div>` : ''}
+      <button class="btn green" ${busy ? 'disabled' : ''} onclick="runApply()" style="margin-top:10px">② ยืนยันนำเข้า</button>
+      <div class="muted" style="margin-top:6px">ถ้านำเข้าค้างกลางทาง ให้เลือกไฟล์เดิมแล้วนำเข้าซ้ำได้ ระบบข้ามแถวที่บันทึกไปแล้วให้</div>` : ''}
+  </div>`;
+}
+
+async function onFile(inp){
+  const f = inp.files[0]; if(!f) return;
+  parsed = null; preview = null; msg = ''; fileName = f.name;
+  try{ busy = 'กำลังอ่านไฟล์...'; render(); parsed = await parseFile(f); msg = ''; }catch(e){ msg = 'อ่านไฟล์ไม่สำเร็จ: ' + errText(e); }
+  busy = ''; render();
+}
+function setBar(done, total, txt){
+  const f = $('barFill'), t = $('barTxt');
+  if(f) f.style.width = (total ? done / total * 100 : 0) + '%';
+  if(t) t.textContent = txt + ` (${done.toLocaleString('th-TH')}/${total.toLocaleString('th-TH')})`;
+}
+async function runPreview(){
+  const rows = parsed.rows; msg = ''; preview = null; busy = 'กำลังเทียบกับข้อมูลเดิม'; render();
+  try{
+    const agg = { new: 0, changed: 0, unchanged: 0, reactivated: 0, samples: [] };
+    for(let i = 0; i < rows.length; i += CHUNK){
+      const { data, error } = await sb.rpc('staff_import_chunk', { p_batch: null, p_rows: rows.slice(i, i + CHUNK), p_dry_run: true });
+      if(error) throw error;
+      for(const k of ['new','changed','unchanged','reactivated']) agg[k] += data[k];
+      if(agg.samples.length < 20) agg.samples.push(...data.samples.slice(0, 20 - agg.samples.length));
+      setBar(Math.min(i + CHUNK, rows.length), rows.length, busy);
+    }
+    const mp = await sb.rpc('staff_import_missing_preview', { p_emp_ids: rows.map(r => r.emp_id) });
+    if(mp.error) throw mp.error;
+    preview = { ...agg, missing: mp.data.missing, missingSamples: mp.data.samples };
+  }catch(e){ msg = 'ตรวจสอบไม่สำเร็จ: ' + errText(e); }
+  busy = ''; render();
+}
+async function runApply(){
+  const rows = parsed.rows, mark = !!($('markMissing') && $('markMissing').checked);
+  if(!confirm(`นำเข้า ${rows.length.toLocaleString('th-TH')} แถว${mark ? ' และทำเครื่องหมายคนที่ไม่อยู่ในไฟล์เป็น inactive' : ''} ?`)) return;
+  msg = ''; busy = 'กำลังนำเข้า'; render();
+  try{
+    const st = await sb.rpc('staff_import_start', { p_filename: fileName });
+    if(st.error) throw st.error;
+    for(let i = 0; i < rows.length; i += CHUNK){
+      const { error } = await sb.rpc('staff_import_chunk', { p_batch: st.data, p_rows: rows.slice(i, i + CHUNK), p_dry_run: false });
+      if(error) throw error;
+      setBar(Math.min(i + CHUNK, rows.length), rows.length, busy);
+    }
+    const fin = await sb.rpc('staff_import_finish', { p_batch: st.data, p_mark_missing: mark });
+    if(fin.error) throw fin.error;
+    msg = `✅ นำเข้าเสร็จ — ใหม่ ${preview.new} · เปลี่ยน ${preview.changed} · เหมือนเดิม ${preview.unchanged}${mark ? ' · inactive ' + fin.data.inactive : ''}`;
+    parsed = null; preview = null; await loadStats();
+  }catch(e){ msg = 'นำเข้าไม่สำเร็จ: ' + errText(e) + ' (ข้อมูลที่บันทึกไปแล้วยังอยู่ — นำเข้าไฟล์เดิมซ้ำได้)'; }
+  busy = ''; render();
+}
+
+/* ===== ค้นหา + รายละเอียด/ประวัติ ===== */
+function viewSearch(){
+  return `<div class="card"><div class="row"><input type="text" id="qIn" placeholder="ค้นหาจากรหัสหรือชื่อ" value="${esc(q)}" style="max-width:340px" onkeydown="if(event.key==='Enter')searchNow()">
+    <select id="stIn" style="max-width:170px" onchange="searchNow()"><option value="active" ${stFilter === 'active' ? 'selected' : ''}>เฉพาะ active</option><option value="inactive" ${stFilter === 'inactive' ? 'selected' : ''}>เฉพาะ inactive</option><option value="all" ${stFilter === 'all' ? 'selected' : ''}>ทั้งหมด</option></select>
+    <button class="btn" onclick="searchNow()">ค้นหา</button></div>
+    <div class="muted" style="margin:8px 0">${busy ? 'กำลังค้นหา...' : `แสดงสูงสุด 200 รายการ · พบ ${results.length}`} · คลิกแถวเพื่อดูรายละเอียดและประวัติ</div>
+    <table><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>กอง/สาขา</th><th>สาย</th><th>สถานะ</th></tr>
+    ${results.map(r => `<tr style="cursor:pointer" onclick="openDetail('${esc(r.emp_id)}')"><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title || '')}</td><td>${esc(r.level || '')}</td><td>${esc(r.division || '')}</td><td>${esc(r.job_line || '')}</td><td><span class="tag ${r.status === 'active' ? 'ok' : 'gray'}">${r.status}</span></td></tr>`).join('')}</table></div>`;
+}
+function searchNow(){ q = $('qIn').value; stFilter = $('stIn').value; doSearch(); }
+async function doSearch(){
+  busy = 'search';
+  let qb = sb.from('staff_master').select('emp_id,full_name,job_title,level,division,job_line,status').order('emp_id').limit(200);
+  const t = q.replace(/[,()%*\\]/g, ' ').trim();
+  if(t) qb = qb.or(`emp_id.ilike.%${t}%,full_name.ilike.%${t}%`);
+  if(stFilter !== 'all') qb = qb.eq('status', stFilter);
+  const { data, error } = await qb;
+  busy = ''; results = data || [];
+  if(error) msg = errText(error);
+  if(tab === 'search') render();
+}
+async function openDetail(id){
+  const [r, h] = await Promise.all([sb.from('staff_master').select('*').eq('emp_id', id).single(),
+    sb.from('staff_changes').select('change_type,field,old_value,new_value,changed_at').eq('emp_id', id).order('changed_at', { ascending: false }).limit(100)]);
+  if(r.error) return alert(errText(r.error));
+  const m = document.createElement('div'); m.className = 'modal'; m.onclick = e => { if(e.target === m) m.remove(); };
+  m.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h2>${esc(r.data.full_name)}</h2><button class="btn ghost sm" onclick="this.closest('.modal').remove()">ปิด</button></div>
+    <div class="dl">${Object.keys(LABELS).filter(k => k !== 'full_name').map(k => `<b>${LABELS[k]}</b><div>${esc(r.data[k] ?? '-')}</div>`).join('')}</div>
+    <h3 style="margin-top:16px">ประวัติการเปลี่ยนแปลง</h3>
+    ${(h.data || []).length ? `<table><tr><th>เมื่อ</th><th>ประเภท</th><th>ฟิลด์</th><th>เดิม</th><th>ใหม่</th></tr>${h.data.map(c => `<tr><td>${fmtT(c.changed_at)}</td><td>${esc(c.change_type)}</td><td>${esc(LABELS[c.field] || c.field || '')}</td><td class="old">${esc(c.old_value ?? '')}</td><td class="new">${esc(c.new_value ?? '')}</td></tr>`).join('')}</table>` : '<div class="muted">ยังไม่มีประวัติ</div>'}</div>`;
+  document.body.appendChild(m);
+}
+
+/* ===== รอบนำเข้า ===== */
+async function loadBatches(){
+  const { data } = await sb.from('staff_import_batches').select('*').order('started_at', { ascending: false }).limit(20);
+  batches = data || [];
+}
+function viewBatches(){
+  return `<div class="card"><h2>รอบนำเข้าล่าสุด</h2>${batches.length ? `<table><tr><th>เริ่ม</th><th>ไฟล์</th><th>แถว</th><th>ใหม่</th><th>เปลี่ยน</th><th>เหมือนเดิม</th><th>inactive</th><th>สถานะ</th></tr>
+    ${batches.map(b => `<tr><td>${fmtT(b.started_at)}</td><td>${esc(b.filename)}</td><td>${b.total_rows}</td><td>${b.new_count}</td><td>${b.changed_count}</td><td>${b.unchanged_count}</td><td>${b.inactive_count}</td><td><span class="tag ${b.finished_at ? 'ok' : 'wait'}">${b.finished_at ? 'เสร็จ' : 'ค้าง'}</span></td></tr>`).join('')}</table>` : '<div class="muted">ยังไม่เคยนำเข้า</div>'}</div>`;
+}
+boot();
+
+</script>
+</body>
+</html>
