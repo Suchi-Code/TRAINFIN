@@ -114,6 +114,7 @@ table.rg-t{width:100%;border-collapse:collapse;table-layout:fixed;font-family:'T
 table.rg-t th,table.rg-t td{border:1px solid #000;padding:var(--row-pad-v,5px) 6px;vertical-align:middle;word-break:break-word}
 table.rg-t th{background:#fff;color:#000;text-align:center;font-weight:700}
 table.rg-t td.c{text-align:center}
+table.rg-t td.nm{white-space:nowrap;overflow:hidden;word-break:keep-all}
 table.rg-t td.rg-g{font-weight:700;padding-left:6px}
 #rgv [contenteditable]:hover{background:#fff8d6}
 #rgv [contenteditable]:focus{outline:2px solid #4a90e2;background:#fff}
@@ -651,7 +652,7 @@ let rgHead = null, rgCtrl = null, rgDirty = false;
 // คำย่อกอง ใช้เฉพาะกลุ่มเขต (ส่วนกลางใช้ชื่อเต็ม)
 const RG_ABBR = { 'กองบริหารทั่วไป': 'กบร.', 'กองบัญชีและการเงิน': 'กบง.', 'กองระบบผลิตและควบคุมคุณภาพน้ำ': 'กรค.', 'กองระบบจำหน่าย': 'กรจ.', 'กองเทคโนโลยีสารสนเทศ': 'กทส.', 'กองแผนและวิชาการ': 'กผว.' };
 function rgUnit(p, gl){
-  let u = String(p.unit || '').replace(/\s+/g, ' ').trim().replace(/การประปาส่วนภูมิภาคสาขา\s*/g, 'กปภ.สาขา');
+  let u = String(p.unit || '').replace(/\s+/g, ' ').trim().replace(/การประปาส่วนภูมิภาคสาขา\s*/g, 'กปภ.สาขา').replace(/\s*[(（]?\s*ชั้นพิเศษ\s*[)）]?\s*$/, ' (พ.)');
   if(/^การประปาส่วนภูมิภาคเขต/.test(gl || '')) u = RG_ABBR[u] || u;
   return u;
 }
@@ -699,7 +700,7 @@ async function openRegSheet(){
   ];
   if(!c) toast('ไม่พบข้อมูลหลักสูตรในระบบ — กรอกสถานที่/วันที่เองในหน้าตัวอย่างได้');
   const v = document.createElement('div'); v.id = 'rgv';
-  v.innerHTML = `<div class="rg-tools"><button class="btn green" onclick="rgPrint()">🖨 พิมพ์ / เซฟ PDF</button>
+  v.innerHTML = `<div class="rg-tools"><button class="btn green" onclick="rgPrint()">🖨 พิมพ์ / เซฟ PDF</button><button class="btn" onclick="rgExcel()">⬇ ส่งออก Excel</button>
     <span class="row" style="gap:6px">ระยะห่างบรรทัด <button class="btn ghost sm" id="rg_dec" onclick="rgSpacing(-1)">−</button><b id="rg_lbl" style="min-width:56px;text-align:center"></b><button class="btn ghost sm" id="rg_inc" onclick="rgSpacing(1)">+</button></span>
     <span class="hint">คลิกข้อความในกระดาษเพื่อแก้ไขได้ทุกจุด (ใช้เฉพาะการพิมพ์ครั้งนี้ ไม่บันทึกกลับ) · เปลี่ยนระยะห่างจะจัดหน้าใหม่และล้างข้อความที่แก้</span>
     <button class="btn ghost" onclick="rgClose()">ปิด</button></div><div class="rg-wrap" id="rg_wrap"></div>`;
@@ -724,12 +725,36 @@ function rgPrint(){
 function rgBody(list){
   const E = t => ' contenteditable="true" spellcheck="false"';
   const head = `<div class="rg-head">${rgHead.map(t => `<div${E()}>${esc(thDigits(t))}</div>`).join('')}</div>`;
-  const cont = list.length && list[0].p ? `<tr><td class="rg-g" colspan="6"${E()}>${esc(thDigits(list[0].gl))} (ต่อ)</td></tr>` : '';
+  const cont = list.length && list[0].p ? `<tr class="rg-cont"><td class="rg-g" colspan="6"${E()}>${esc(thDigits(list[0].gl))} (ต่อ)</td></tr>` : '';
   const rows = cont + list.map(it => it.g !== undefined
     ? `<tr><td class="rg-g" colspan="6"${E()}>${esc(thDigits(it.g))}</td></tr>`
-    : `<tr><td class="c"${E()}>${thDigits(it.no)}</td><td class="c"${E()}>${esc(thDigits(it.p.emp_id))}</td><td${E()}>${esc(thDigits(it.p.full_name))}</td><td${E()}>${esc(thDigits(rgUnit(it.p, it.gl)))}</td><td></td><td></td></tr>`).join('');
-  return head + `<table class="rg-t"><colgroup><col style="width:5%"><col style="width:9%"><col style="width:24%"><col style="width:30%"><col style="width:16%"><col style="width:16%"></colgroup>
+    : `<tr><td class="c"${E()}>${thDigits(it.no)}</td><td class="c"${E()}>${esc(thDigits(it.p.emp_id))}</td><td class="nm"${E()}>${esc(thDigits(it.p.full_name))}</td><td${E()}>${esc(thDigits(rgUnit(it.p, it.gl)))}</td><td></td><td></td></tr>`).join('');
+  return head + `<table class="rg-t"><colgroup><col style="width:5%"><col style="width:9%"><col style="width:28%"><col style="width:26%"><col style="width:16%"><col style="width:16%"></colgroup>
     <thead><tr><th>ที่</th><th>รหัส พ.</th><th>ชื่อ - สกุล</th><th>สังกัด</th><th>ลายมือชื่อ (เข้า)</th><th>ลายมือชื่อ (ออก)</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function rgFitNames(){   // ชื่อยาวเกินช่อง: ลดขนาดตัวอักษรของช่องนั้นลงจนพอดีบรรทัดเดียว (ไม่ต่ำกว่า 11px)
+  document.querySelectorAll('#rgv td.nm').forEach(td => {
+    td.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(td).fontSize);
+    while(td.scrollWidth > td.clientWidth + 1 && fs > 11){ fs -= 0.5; td.style.fontSize = fs + 'px'; }
+  });
+}
+function rgExcel(){
+  const rows = [], merges = [];
+  document.querySelectorAll('#rgv .rg-page').forEach((pg, i) => {
+    if(i === 0){ pg.querySelectorAll('.rg-head div').forEach(d => { merges.push({ s: { r: rows.length, c: 0 }, e: { r: rows.length, c: 5 } }); rows.push([d.textContent.trim(), '', '', '', '', '']); }); rows.push(['ที่', 'รหัส พ.', 'ชื่อ - สกุล', 'สังกัด', 'ลายมือชื่อ (เข้า)', 'ลายมือชื่อ (ออก)']); }
+    pg.querySelectorAll('tbody tr').forEach(tr => {
+      if(tr.classList.contains('rg-cont')) return;   // หัวกลุ่ม "(ต่อ)" เป็นของการจัดหน้า ไม่ใส่ใน Excel
+      const tds = [...tr.children].map(td => td.textContent.trim());
+      if(tds.length === 1){ merges.push({ s: { r: rows.length, c: 0 }, e: { r: rows.length, c: 5 } }); rows.push([tds[0], '', '', '', '', '']); }
+      else rows.push(tds);
+    });
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows); ws['!merges'] = merges;
+  ws['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 32 }, { wch: 34 }, { wch: 18 }, { wch: 18 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ใบลงทะเบียน');
+  const nm = ('ใบลงทะเบียน_' + (cur.title || '') + (cur.batch ? '_รุ่น' + cur.batch : '')).replace(/[\\/:*?"<>|]/g, '-').slice(0, 80);
+  XLSX.writeFile(wb, nm + '.xlsx');
 }
 function rgRender(){
   const items = []; let no = 0;
@@ -748,6 +773,7 @@ function rgRender(){
   }
   if(page.length) pages.push(page);
   $('rg_wrap').innerHTML = pages.map(l => `<div class="rg-page">${rgBody(l)}</div>`).join('');
+  rgFitNames();
 }
 /* ===== เพิ่มจากฐานข้อมูลพนักงาน (staff_master) =====
    คัดลอกข้อมูล ณ วันลงทะเบียนลง exam_participants (ไม่อ้างอิงสด) — หน้า public อ่าน staff_master ไม่ได้
