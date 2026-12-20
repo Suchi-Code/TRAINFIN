@@ -564,8 +564,8 @@ function peopleHtml(){
     <p class="muted">แนะนำ: ใช้ "เพิ่มจากฐานข้อมูลพนักงาน" (วางรหัสพนักงานอย่างเดียว ระบบเติมชื่อ/ตำแหน่ง/สังกัดให้) · Excel/CSV และการกรอกเองใช้สำหรับบุคคลภายนอกหรือพนักงานใหม่ที่ยังไม่อยู่ในฐานข้อมูล<br>คอลัมน์ไฟล์: รหัสพนักงาน | ชื่อ-นามสกุล | ตำแหน่ง | สังกัด · นำเข้าซ้ำได้ (รหัสเดิมจะถูกอัปเดต ไม่ซ้ำ)</p>
     <div class="grid2" style="grid-template-columns:1fr 2fr 1fr 1fr auto;align-items:end"><div><label class="f">รหัส</label><input type="text" id="np_id"></div><div><label class="f">ชื่อ-นามสกุล</label><input type="text" id="np_name"></div>
       <div><label class="f">ตำแหน่ง</label><input type="text" id="np_job"></div><div><label class="f">สังกัด</label><input type="text" id="np_unit"></div><button class="btn green" onclick="addPerson()">เพิ่ม</button></div></div>
-    <div class="card" style="overflow:auto"><table><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>สังกัด</th><th></th></tr></thead><tbody>` +
-    people.map(p => `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.job_title)}</td><td>${esc(p.unit)}</td><td><button class="btn red sm" onclick="delPerson('${p.id}')">ลบ</button></td></tr>`).join('') +
+    <div class="card" style="overflow:auto"><table><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>สาย</th><th>สังกัด</th><th>เขต</th><th></th></tr></thead><tbody>` +
+    people.map(p => `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.job_title)}</td><td>${esc(p.level)}</td><td>${esc(p.job_line)}</td><td>${esc(p.unit)}</td><td>${esc(p.region)}</td><td><button class="btn red sm" onclick="delPerson('${p.id}')">ลบ</button></td></tr>`).join('') +
     `</tbody></table>${people.length ? '' : '<p class="muted">ยังไม่มีรายชื่อ</p>'}</div>`;
 }
 async function importPeople(inp){
@@ -651,9 +651,9 @@ function stRender(){
   let h = '';
   if(stgMiss.length) h += `<div class="card" style="background:#fff6e5;margin-top:10px"><b>ไม่พบในฐานข้อมูล ${stgMiss.length} รหัส</b> (ตรวจรหัส หรือเพิ่มด้วยการกรอกเอง/ไฟล์ Excel)<br><span style="font-size:13px">${esc(stgMiss.join(', '))}</span></div>`;
   if(stg.length){
-    h += `<h3 style="margin:14px 0 4px">รายการที่จะเพิ่ม (ติ๊กแล้ว ${n} / ${stg.length})</h3><div style="overflow:auto"><table><thead><tr><th></th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>งาน</th><th>กอง/สาขา</th><th>หมายเหตุ</th></tr></thead><tbody>` +
+    h += `<h3 style="margin:14px 0 4px">รายการที่จะเพิ่ม (ติ๊กแล้ว ${n} / ${stg.length})</h3><div style="overflow:auto"><table><thead><tr><th></th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>สาย</th><th>งาน</th><th>กอง/สาขา</th><th>เขต</th><th>หมายเหตุ</th></tr></thead><tbody>` +
       stg.map((x, i) => { const r = x.r; const note = [r.status === 'inactive' ? 'ไม่ใช่พนักงานปัจจุบัน' : '', have.has(r.emp_id) ? 'มีในรายชื่อแล้ว (จะอัปเดตข้อมูล)' : ''].filter(Boolean).join(' · ');
-        return `<tr><td><input type="checkbox" ${x.on ? 'checked' : ''} onchange="stToggle(${i})"></td><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title)}</td><td>${esc(r.work_unit)}</td><td>${esc(r.division)}</td><td class="muted">${esc(note)}</td></tr>`; }).join('') +
+        return `<tr><td><input type="checkbox" ${x.on ? 'checked' : ''} onchange="stToggle(${i})"></td><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title)}</td><td>${esc(r.level)}</td><td>${esc(r.job_line)}</td><td>${esc(r.work_unit)}</td><td>${esc(r.division)}</td><td>${esc(r.region)}</td><td class="muted">${esc(note)}</td></tr>`; }).join('') +
       `</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn green" ${n ? '' : 'disabled'} onclick="stConfirm()">เพิ่ม ${n} คนเข้ารายชื่อ</button><button class="btn ghost" onclick="stg=[];stgMiss=[];stRender()">ล้างรายการ</button></div>`;
   }
   $('sp_out').innerHTML = h;
