@@ -557,6 +557,26 @@ function downloadTemplate(kind){
 }
 
 /* ===== รายชื่อ ===== */
+let pSort = { key: null, dir: 1 };   // ค่าตั้งต้น = เรียงตามรหัส (people ถูกเรียงมาแล้วตอน loadAll)
+function sortedPeople(){
+  if(!pSort.key) return people;
+  const k = pSort.key, d = pSort.dir;
+  return people.slice().sort((a, b) => {
+    const x = String(a[k] ?? '').trim(), y = String(b[k] ?? '').trim();
+    if(!x !== !y) return x ? -1 : 1;                       // ค่าว่างไว้ท้ายเสมอ
+    return d * x.localeCompare(y, 'th') || String(a.emp_id).localeCompare(String(b.emp_id), 'th', { numeric: true });
+  });
+}
+function sortTh(key, label){
+  const on = pSort.key === key;
+  return `<th style="cursor:pointer;user-select:none" onclick="setPSort('${key}')" title="กดเพื่อเรียงลำดับ">${label} ${on ? (pSort.dir > 0 ? '▲' : '▼') : '<span style="opacity:.45">⇅</span>'}</th>`;
+}
+function setPSort(key){   // กดครั้งที่ 1 ก-ฮ, ครั้งที่ 2 ฮ-ก, ครั้งที่ 3 กลับไปเรียงตามรหัส
+  if(pSort.key !== key) pSort = { key, dir: 1 };
+  else if(pSort.dir === 1) pSort.dir = -1;
+  else pSort = { key: null, dir: 1 };
+  renderTab();
+}
 function peopleHtml(){
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">รายชื่อผู้เข้าอบรม ${people.length} คน</h2>
       <div class="row"><button class="btn green" onclick="openStaffPicker()">👥 เพิ่มจากฐานข้อมูลพนักงาน</button><button class="btn" onclick="$('fp').click()">⬆ นำเข้า Excel/CSV</button><button class="btn ghost" onclick="downloadTemplate('p')">⬇ ไฟล์ตัวอย่าง</button></div></div>
@@ -564,8 +584,8 @@ function peopleHtml(){
     <p class="muted">แนะนำ: ใช้ "เพิ่มจากฐานข้อมูลพนักงาน" (วางรหัสพนักงานอย่างเดียว ระบบเติมชื่อ/ตำแหน่ง/สังกัดให้) · Excel/CSV และการกรอกเองใช้สำหรับบุคคลภายนอกหรือพนักงานใหม่ที่ยังไม่อยู่ในฐานข้อมูล<br>คอลัมน์ไฟล์: รหัสพนักงาน | ชื่อ-นามสกุล | ตำแหน่ง | สังกัด · นำเข้าซ้ำได้ (รหัสเดิมจะถูกอัปเดต ไม่ซ้ำ)</p>
     <div class="grid2" style="grid-template-columns:1fr 2fr 1fr 1fr auto;align-items:end"><div><label class="f">รหัส</label><input type="text" id="np_id"></div><div><label class="f">ชื่อ-นามสกุล</label><input type="text" id="np_name"></div>
       <div><label class="f">ตำแหน่ง</label><input type="text" id="np_job"></div><div><label class="f">สังกัด</label><input type="text" id="np_unit"></div><button class="btn green" onclick="addPerson()">เพิ่ม</button></div></div>
-    <div class="card" style="overflow:auto"><table><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>สาย</th><th>สังกัด</th><th>เขต</th><th></th></tr></thead><tbody>` +
-    people.map(p => `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.job_title)}</td><td>${esc(p.level)}</td><td>${esc(p.job_line)}</td><td>${esc(p.unit)}</td><td>${esc(p.region)}</td><td><button class="btn red sm" onclick="delPerson('${p.id}')">ลบ</button></td></tr>`).join('') +
+    <div class="card" style="overflow:auto"><table><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>สังกัด</th>${sortTh('region','เขต')}${sortTh('job_line','สาย')}<th></th></tr></thead><tbody>` +
+    sortedPeople().map(p => `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.job_title)}</td><td>${esc(p.level)}</td><td>${esc(p.unit)}</td><td>${esc(p.region)}</td><td>${esc(p.job_line)}</td><td><button class="btn red sm" onclick="delPerson('${p.id}')">ลบ</button></td></tr>`).join('') +
     `</tbody></table>${people.length ? '' : '<p class="muted">ยังไม่มีรายชื่อ</p>'}</div>`;
 }
 async function importPeople(inp){
@@ -589,6 +609,7 @@ async function importPeople(inp){
 async function addPerson(){
   const emp = $('np_id').value.trim(), name = $('np_name').value.trim();
   if(!emp || !name){ toast('ต้องมีรหัสและชื่อ'); return; }
+  if(people.some(p => p.emp_id === emp) && !confirm('รหัส ' + emp + ' มีในรายชื่อหลักสูตรนี้แล้ว ต้องการอัปเดตข้อมูลแทนหรือไม่?')) return;
   const { error } = await sb.from('exam_participants').upsert({ session_id: cur.id, emp_id: emp, full_name: name, job_title: $('np_job').value.trim(), unit: $('np_unit').value.trim() }, { onConflict: 'session_id,emp_id' });
   if(error){ toast('ผิดพลาด: ' + error.message); return; }
   await loadAll(); renderTab();
@@ -627,6 +648,8 @@ async function stLookupIds(){
   const hit = new Set((data || []).map(r => r.q_id));
   stgMiss = ids.filter(x => !hit.has(x));
   (data || []).forEach(r => stAdd(r));
+  const dup = (data || []).filter(r => people.some(p => p.emp_id === r.emp_id)).length;
+  if(dup) toast(dup + ' คนมีในรายชื่อหลักสูตรนี้แล้ว (ไม่ได้ติ๊กไว้ให้)');
   stRender();
 }
 async function stSearchName(){
@@ -639,10 +662,16 @@ async function stSearchName(){
     ? `<table style="margin-top:8px"><tbody>` + window._stFound.map((r, i) => `<tr><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}${r.status === 'inactive' ? ' <span class="muted">(ไม่ใช่พนักงานปัจจุบัน)</span>' : ''}</td><td>${esc(r.job_title)}</td><td>${esc(staffUnit(r))}</td><td><button class="btn sm" onclick="stPick(${i})">เพิ่ม</button></td></tr>`).join('') + '</tbody></table>'
     : '<p class="muted">ไม่พบ</p>';
 }
-function stPick(i){ stAdd(window._stFound[i]); stRender(); toast('เพิ่มเข้ารายการแล้ว'); }
+function stPick(i){
+  const r = window._stFound[i];
+  if(people.some(p => p.emp_id === r.emp_id)) toast(r.full_name + ' มีในรายชื่อหลักสูตรนี้แล้ว (ติ๊กในรายการด้านล่างหากต้องการอัปเดตข้อมูล)');
+  else toast('เพิ่มเข้ารายการแล้ว');
+  stAdd(r); stRender();
+}
 function stAdd(r){
   if(stg.some(x => x.r.emp_id === r.emp_id)) return;
-  stg.push({ r, on: r.status !== 'inactive' });   // ผู้ที่ไม่ใช่พนักงานปัจจุบันไม่ติ๊กให้โดยอัตโนมัติ
+  // ไม่ติ๊กให้อัตโนมัติ: ผู้ที่ไม่ใช่พนักงานปัจจุบัน และผู้ที่มีในรายชื่อหลักสูตรนี้แล้ว (กันเขียนทับโดยไม่ตั้งใจ)
+  stg.push({ r, on: r.status !== 'inactive' && !people.some(p => p.emp_id === r.emp_id) });
 }
 function stToggle(i){ stg[i].on = !stg[i].on; stRender(); }
 function stRender(){
@@ -651,9 +680,9 @@ function stRender(){
   let h = '';
   if(stgMiss.length) h += `<div class="card" style="background:#fff6e5;margin-top:10px"><b>ไม่พบในฐานข้อมูล ${stgMiss.length} รหัส</b> (ตรวจรหัส หรือเพิ่มด้วยการกรอกเอง/ไฟล์ Excel)<br><span style="font-size:13px">${esc(stgMiss.join(', '))}</span></div>`;
   if(stg.length){
-    h += `<h3 style="margin:14px 0 4px">รายการที่จะเพิ่ม (ติ๊กแล้ว ${n} / ${stg.length})</h3><div style="overflow:auto"><table><thead><tr><th></th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>สาย</th><th>งาน</th><th>กอง/สาขา</th><th>เขต</th><th>หมายเหตุ</th></tr></thead><tbody>` +
-      stg.map((x, i) => { const r = x.r; const note = [r.status === 'inactive' ? 'ไม่ใช่พนักงานปัจจุบัน' : '', have.has(r.emp_id) ? 'มีในรายชื่อแล้ว (จะอัปเดตข้อมูล)' : ''].filter(Boolean).join(' · ');
-        return `<tr><td><input type="checkbox" ${x.on ? 'checked' : ''} onchange="stToggle(${i})"></td><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title)}</td><td>${esc(r.level)}</td><td>${esc(r.job_line)}</td><td>${esc(r.work_unit)}</td><td>${esc(r.division)}</td><td>${esc(r.region)}</td><td class="muted">${esc(note)}</td></tr>`; }).join('') +
+    h += `<h3 style="margin:14px 0 4px">รายการที่จะเพิ่ม (ติ๊กแล้ว ${n} / ${stg.length})</h3><div style="overflow:auto"><table><thead><tr><th></th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>งาน</th><th>กอง/สาขา</th><th>เขต</th><th>สาย</th><th>หมายเหตุ</th></tr></thead><tbody>` +
+      stg.map((x, i) => { const r = x.r; const note = [r.status === 'inactive' ? 'ไม่ใช่พนักงานปัจจุบัน' : '', have.has(r.emp_id) ? 'มีในรายชื่อแล้ว (ติ๊กเพื่ออัปเดตข้อมูล)' : ''].filter(Boolean).join(' · ');
+        return `<tr><td><input type="checkbox" ${x.on ? 'checked' : ''} onchange="stToggle(${i})"></td><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title)}</td><td>${esc(r.level)}</td><td>${esc(r.work_unit)}</td><td>${esc(r.division)}</td><td>${esc(r.region)}</td><td>${esc(r.job_line)}</td><td class="muted">${esc(note)}</td></tr>`; }).join('') +
       `</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn green" ${n ? '' : 'disabled'} onclick="stConfirm()">เพิ่ม ${n} คนเข้ารายชื่อ</button><button class="btn ghost" onclick="stg=[];stgMiss=[];stRender()">ล้างรายการ</button></div>`;
   }
   $('sp_out').innerHTML = h;
@@ -666,7 +695,10 @@ async function stConfirm(){
   if(!rows.length) return;
   const { error } = await sb.from('exam_participants').upsert(rows, { onConflict: 'session_id,emp_id' });
   if(error){ toast('ผิดพลาด: ' + error.message); return; }
-  $('stm').remove(); toast('เพิ่ม ' + rows.length + ' คนแล้ว'); await loadAll(); renderTab();
+  const old = rows.filter(r => people.some(p => p.emp_id === r.emp_id)).length;
+  $('stm').remove();
+  toast(old ? `เพิ่มใหม่ ${rows.length - old} คน · อัปเดตข้อมูลคนที่มีอยู่แล้ว ${old} คน` : 'เพิ่มใหม่ ' + rows.length + ' คน');
+  await loadAll(); renderTab();
 }
 async function delPerson(id){
   const p = people.find(x => x.id === id);
