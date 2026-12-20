@@ -12,6 +12,7 @@
 <script src="js/gas-api.js"></script>
 <script src="js/permissions.js"></script>
 <script src="js/sidebar.js"></script>
+<script src="js/print-layout.js"></script>
 <script>checkAuth();</script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -99,6 +100,33 @@ tr.ended td{background:#f6f7f9;color:var(--muted)} tr.ended td b{color:var(--mut
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 20px;border-radius:8px;z-index:99;font-weight:600}
 .linkbox{background:#f0f4f8;border:1px dashed #9fb4c8;border-radius:8px;padding:10px;word-break:break-all;font-size:13px}
 @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+</style>
+<style id="rgcss">
+/* ใบลงทะเบียน A4 */
+#rgv{position:fixed;inset:0;z-index:60;background:#525659;overflow:auto;display:flex;flex-direction:column}
+.rg-tools{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #d5dbe3;padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rg-tools .hint{font-size:12.5px;color:#5b6b7b;flex:1;min-width:220px}
+.rg-wrap{padding:18px 0 40px}
+.rg-page{width:210mm;height:297mm;box-sizing:border-box;padding:16mm 14mm;background:#fff;margin:0 auto 16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.35);color:#000;font-size:14px;line-height:1.35}
+.rg-head{text-align:center;font-weight:700;margin-bottom:8px;font-size:14px;line-height:1.35;color:#000}
+.rg-head div{padding:1.5px 0}
+table.rg-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px;line-height:1.35;color:#000}
+table.rg-t th,table.rg-t td{border:1px solid #000;padding:var(--row-pad-v,5px) 6px;vertical-align:middle;word-break:break-word}
+table.rg-t th{background:#fff;color:#000;text-align:center;font-weight:700}
+table.rg-t td.c{text-align:center}
+table.rg-t td.rg-g{font-weight:700;padding-left:6px}
+#rgv [contenteditable]:hover{background:#fff8d6}
+#rgv [contenteditable]:focus{outline:2px solid #4a90e2;background:#fff}
+@media print{
+  body>*:not(#rgv){display:none!important}
+  #rgv{position:static!important;background:none!important;overflow:visible!important;display:block!important}
+  .rg-tools{display:none!important}
+  .rg-wrap{padding:0!important}
+  .rg-page{margin:0!important;box-shadow:none!important;height:296mm!important;break-after:page}
+  .rg-page:last-child{break-after:auto}
+  #rgv [contenteditable]:hover,#rgv [contenteditable]:focus{background:none!important;outline:none!important}
+  @page{size:A4;margin:0}
+}
 </style>
 </head>
 <body>
@@ -579,7 +607,7 @@ function setPSort(key){   // กดครั้งที่ 1 ก-ฮ, ครั
 }
 function peopleHtml(){
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">รายชื่อผู้เข้าอบรม ${people.length} คน</h2>
-      <div class="row"><button class="btn green" onclick="openStaffPicker()">👥 เพิ่มจากฐานข้อมูลพนักงาน</button><button class="btn" onclick="$('fp').click()">⬆ นำเข้า Excel/CSV</button><button class="btn ghost" onclick="downloadTemplate('p')">⬇ ไฟล์ตัวอย่าง</button></div></div>
+      <div class="row"><button class="btn ghost" onclick="openRegSheet()">🖨 ใบลงทะเบียน</button><button class="btn green" onclick="openStaffPicker()">👥 เพิ่มจากฐานข้อมูลพนักงาน</button><button class="btn" onclick="$('fp').click()">⬆ นำเข้า Excel/CSV</button><button class="btn ghost" onclick="downloadTemplate('p')">⬇ ไฟล์ตัวอย่าง</button></div></div>
     <input type="file" id="fp" accept=".xlsx,.xls,.csv" style="display:none" onchange="importPeople(this)">
     <p class="muted">แนะนำ: ใช้ "เพิ่มจากฐานข้อมูลพนักงาน" (วางรหัสพนักงานอย่างเดียว ระบบเติมชื่อ/ตำแหน่ง/สังกัดให้) · Excel/CSV และการกรอกเองใช้สำหรับบุคคลภายนอกหรือพนักงานใหม่ที่ยังไม่อยู่ในฐานข้อมูล<br>คอลัมน์ไฟล์: รหัสพนักงาน | ชื่อ-นามสกุล | ตำแหน่ง | สังกัด · นำเข้าซ้ำได้ (รหัสเดิมจะถูกอัปเดต ไม่ซ้ำ)</p>
     <div class="grid2" style="grid-template-columns:1fr 2fr 1fr 1fr auto;align-items:end"><div><label class="f">รหัส</label><input type="text" id="np_id"></div><div><label class="f">ชื่อ-นามสกุล</label><input type="text" id="np_name"></div>
@@ -613,6 +641,105 @@ async function addPerson(){
   const { error } = await sb.from('exam_participants').upsert({ session_id: cur.id, emp_id: emp, full_name: name, job_title: $('np_job').value.trim(), unit: $('np_unit').value.trim() }, { onConflict: 'session_id,emp_id' });
   if(error){ toast('ผิดพลาด: ' + error.message); return; }
   await loadAll(); renderTab();
+}
+/* ===== ใบลงทะเบียน (A4) =====
+   จัดกลุ่ม: ส่วนกลางตามสายงาน → เขต 1–10 → อื่น ๆ · แบ่งหน้าตามความสูงจริง (print-layout.js)
+   ข้อความแก้ไขได้ทุกจุดในหน้าตัวอย่าง (ใช้เฉพาะการพิมพ์ครั้งนั้น ไม่บันทึกกลับ) */
+const RG_ORDER = ['กำกับกิจการและความยั่งยืน','สื่อสารองค์กรและลูกค้าสัมพันธ์','ดิจิทัลและสารสนเทศ','ควบคุมน้ำสูญเสีย','สำนักตรวจสอบ','วิชาการ','แผนยุทธศาสตร์','การเงิน','ทรัพยากรบุคคล','บริหารองค์กร'];
+const thDigits = v => String(v ?? '').replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d]);
+let rgHead = null, rgCtrl = null, rgDirty = false;
+function rgGroupOf(p){
+  const reg = String(p.region || '').trim().replace(/\s+/g, ' '), jl = String(p.job_line || '').trim().replace(/\s+/g, ' ');
+  const paren = t => { const m = t.match(/\(([^)]*)\)/); return m ? m[1].trim() : ''; };
+  let m = reg.match(/^การประปาส่วนภูมิภาคเขต\s*(\d+)/);
+  if(m) return { label: 'การประปาส่วนภูมิภาคเขต ' + m[1], ord: 300 + (+m[1]) };
+  m = reg.match(/^ผู้ช่วยผู้ว่าการ\s*\((.+)\)$/);
+  if(m){ const k = m[1].trim(), i = RG_ORDER.indexOf(k); return { label: 'สายงานผู้ช่วยผู้ว่าการ (' + k + ')', ord: i >= 0 ? i : 50 }; }
+  if(/^สายงานผู้ช่วยผู้ว่าการ/.test(jl)){ const i = RG_ORDER.indexOf(paren(jl)); return { label: jl, ord: i >= 0 ? i : 50 }; }
+  if(/^สายงานรองผู้ว่าการ/.test(jl)){ const k = paren(jl), i = RG_ORDER.indexOf(k); return { label: jl, ord: i >= 0 ? 100 + i : 120 + (parseInt(k.replace(/\D/g, '')) || 0) }; }
+  if(jl) return { label: jl, ord: -1 };
+  return { label: 'อื่น ๆ', ord: 999 };
+}
+function rgGroups(){
+  const map = new Map();
+  people.forEach(p => { const g = rgGroupOf(p); if(!map.has(g.label)) map.set(g.label, { ...g, rows: [] }); map.get(g.label).rows.push(p); });
+  const isBranch = u => /สาขา/.test(u || '') ? 1 : 0;   // กองก่อนสาขา แล้วตามรหัส
+  return [...map.values()].sort((a, b) => a.ord - b.ord || a.label.localeCompare(b.label, 'th')).map(g => {
+    g.rows.sort((a, b) => isBranch(a.unit) - isBranch(b.unit) || String(a.emp_id).localeCompare(String(b.emp_id), 'th', { numeric: true }));
+    return g;
+  });
+}
+async function openRegSheet(){
+  if(!people.length){ toast('ยังไม่มีรายชื่อ'); return; }
+  if(!window.PaginateTH){ toast('ไม่พบ js/print-layout.js'); return; }
+  let c = null;
+  try {
+    if(!courseCache){
+      showGsLoader('📥 กำลังโหลดข้อมูลหลักสูตร');
+      const r = await gsApi('getCourses'); hideGsLoader();
+      if(r && Array.isArray(r.courses)) courseCache = r.courses.filter(x => x && String(x.no || '').trim())
+        .sort((a, b) => String(DateTH.normalize(b.dateStart) || '').localeCompare(String(DateTH.normalize(a.dateStart) || '')));
+    }
+    if(courseCache) c = courseCache.find(x => String(x.no).trim() === String(cur.course_no || '').trim()) || null;
+  } catch(e){ try{ hideGsLoader(); }catch(_){} }
+  const dates = c ? (DateTH.formatRange(c.dateStart, c.dateEnd) || '') : '';
+  const batch = String(cur.batch || '').trim();
+  rgHead = [
+    'ลงทะเบียนผู้เข้ารับการอบรม',
+    `หลักสูตร “${cur.title || ''}”${batch ? ' รุ่นที่ ' + batch : ''}`,
+    `เลขที่รุ่นหลักสูตร ${cur.course_no || ''} ระหว่างวันที่ ${dates || cur.cert_dates || ''}`,
+    `ณ ${c && c.location ? c.location : ''}`
+  ];
+  if(!c) toast('ไม่พบข้อมูลหลักสูตรในระบบ — กรอกสถานที่/วันที่เองในหน้าตัวอย่างได้');
+  const v = document.createElement('div'); v.id = 'rgv';
+  v.innerHTML = `<div class="rg-tools"><button class="btn green" onclick="rgPrint()">🖨 พิมพ์ / เซฟ PDF</button>
+    <span class="row" style="gap:6px">ระยะห่างบรรทัด <button class="btn ghost sm" id="rg_dec" onclick="rgSpacing(-1)">−</button><b id="rg_lbl" style="min-width:56px;text-align:center"></b><button class="btn ghost sm" id="rg_inc" onclick="rgSpacing(1)">+</button></span>
+    <span class="hint">คลิกข้อความในกระดาษเพื่อแก้ไขได้ทุกจุด (ใช้เฉพาะการพิมพ์ครั้งนี้ ไม่บันทึกกลับ) · เปลี่ยนระยะห่างจะจัดหน้าใหม่และล้างข้อความที่แก้</span>
+    <button class="btn ghost" onclick="rgClose()">ปิด</button></div><div class="rg-wrap" id="rg_wrap"></div>`;
+  document.body.appendChild(v);
+  v.addEventListener('input', () => { rgDirty = true; });
+  rgDirty = false;
+  rgCtrl = PaginateTH.makeRowSpacingControl({ containerSelector: '#rgv', sessionKey: 'rg_row_spacing', labelId: 'rg_lbl', decId: 'rg_dec', incId: 'rg_inc' });
+  rgCtrl.init();
+  rgRender();
+}
+function rgClose(){ if(rgDirty && !confirm('มีข้อความที่แก้ไขแล้วยังไม่ได้พิมพ์ ปิดหน้านี้ใช่ไหม?')) return; $('rgv').remove(); }
+function rgSpacing(d){
+  if(rgDirty && !confirm('เปลี่ยนระยะห่างจะจัดหน้าใหม่และล้างข้อความที่แก้ไว้ ทำต่อใช่ไหม?')) return;
+  rgCtrl.adjust(d); rgDirty = false; rgRender();
+}
+function rgPrint(){
+  const old = document.title; document.title = 'ใบลงทะเบียน_' + (cur.title || '') + (cur.batch ? '_รุ่น' + cur.batch : '');
+  const back = () => { document.title = old; window.removeEventListener('afterprint', back); };
+  window.addEventListener('afterprint', back); window.print();
+}
+function rgBody(list){
+  const E = t => ' contenteditable="true" spellcheck="false"';
+  const head = `<div class="rg-head">${rgHead.map(t => `<div${E()}>${esc(thDigits(t))}</div>`).join('')}</div>`;
+  const cont = list.length && list[0].p ? `<tr><td class="rg-g" colspan="6"${E()}>${esc(thDigits(list[0].gl))} (ต่อ)</td></tr>` : '';
+  const rows = cont + list.map(it => it.g !== undefined
+    ? `<tr><td class="rg-g" colspan="6"${E()}>${esc(thDigits(it.g))}</td></tr>`
+    : `<tr><td class="c"${E()}>${thDigits(it.no)}</td><td class="c"${E()}>${esc(thDigits(it.p.emp_id))}</td><td${E()}>${esc(thDigits(it.p.full_name))}</td><td${E()}>${esc(thDigits(it.p.unit))}</td><td></td><td></td></tr>`).join('');
+  return head + `<table class="rg-t"><colgroup><col style="width:5%"><col style="width:9%"><col style="width:24%"><col style="width:30%"><col style="width:16%"><col style="width:16%"></colgroup>
+    <thead><tr><th>ที่</th><th>รหัส พ.</th><th>ชื่อ - สกุล</th><th>สังกัด</th><th>ลายมือชื่อ (เข้า)</th><th>ลายมือชื่อ (ออก)</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function rgRender(){
+  const items = []; let no = 0;
+  rgGroups().forEach(g => { items.push({ g: g.label }); g.rows.forEach(p => items.push({ p, no: ++no, gl: g.label })); });
+  const mm = PaginateTH.mmToPx, W = mm(210 - 28), budget = mm(297 - 32) - 8;
+  const extra = '--row-pad-v:' + ($('rgv').style.getPropertyValue('--row-pad-v') || '5px') + ';';
+  const measure = list => PaginateTH.measureHeight(rgBody(list), W, extra);
+  const pages = []; let page = [];
+  for(const it of items){
+    const trial = page.concat(it);
+    if(page.length && measure(trial) > budget){
+      const carry = [];
+      while(page.length > 1 && page[page.length - 1].g !== undefined) carry.unshift(page.pop());   // ไม่ทิ้งหัวกลุ่มไว้ท้ายหน้า
+      pages.push(page); page = carry.concat(it);
+    } else page = trial;
+  }
+  if(page.length) pages.push(page);
+  $('rg_wrap').innerHTML = pages.map(l => `<div class="rg-page">${rgBody(l)}</div>`).join('');
 }
 /* ===== เพิ่มจากฐานข้อมูลพนักงาน (staff_master) =====
    คัดลอกข้อมูล ณ วันลงทะเบียนลง exam_participants (ไม่อ้างอิงสด) — หน้า public อ่าน staff_master ไม่ได้
