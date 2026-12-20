@@ -559,9 +559,9 @@ function downloadTemplate(kind){
 /* ===== รายชื่อ ===== */
 function peopleHtml(){
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">รายชื่อผู้เข้าอบรม ${people.length} คน</h2>
-      <div class="row"><button class="btn" onclick="$('fp').click()">⬆ นำเข้า Excel/CSV</button><button class="btn ghost" onclick="downloadTemplate('p')">⬇ ไฟล์ตัวอย่าง</button></div></div>
+      <div class="row"><button class="btn green" onclick="openStaffPicker()">👥 เพิ่มจากฐานข้อมูลพนักงาน</button><button class="btn" onclick="$('fp').click()">⬆ นำเข้า Excel/CSV</button><button class="btn ghost" onclick="downloadTemplate('p')">⬇ ไฟล์ตัวอย่าง</button></div></div>
     <input type="file" id="fp" accept=".xlsx,.xls,.csv" style="display:none" onchange="importPeople(this)">
-    <p class="muted">คอลัมน์: รหัสพนักงาน | ชื่อ-นามสกุล | ตำแหน่ง | สังกัด · นำเข้าซ้ำได้ (รหัสเดิมจะถูกอัปเดต ไม่ซ้ำ)</p>
+    <p class="muted">แนะนำ: ใช้ "เพิ่มจากฐานข้อมูลพนักงาน" (วางรหัสพนักงานอย่างเดียว ระบบเติมชื่อ/ตำแหน่ง/สังกัดให้) · Excel/CSV และการกรอกเองใช้สำหรับบุคคลภายนอกหรือพนักงานใหม่ที่ยังไม่อยู่ในฐานข้อมูล<br>คอลัมน์ไฟล์: รหัสพนักงาน | ชื่อ-นามสกุล | ตำแหน่ง | สังกัด · นำเข้าซ้ำได้ (รหัสเดิมจะถูกอัปเดต ไม่ซ้ำ)</p>
     <div class="grid2" style="grid-template-columns:1fr 2fr 1fr 1fr auto;align-items:end"><div><label class="f">รหัส</label><input type="text" id="np_id"></div><div><label class="f">ชื่อ-นามสกุล</label><input type="text" id="np_name"></div>
       <div><label class="f">ตำแหน่ง</label><input type="text" id="np_job"></div><div><label class="f">สังกัด</label><input type="text" id="np_unit"></div><button class="btn green" onclick="addPerson()">เพิ่ม</button></div></div>
     <div class="card" style="overflow:auto"><table><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>สังกัด</th><th></th></tr></thead><tbody>` +
@@ -592,6 +592,81 @@ async function addPerson(){
   const { error } = await sb.from('exam_participants').upsert({ session_id: cur.id, emp_id: emp, full_name: name, job_title: $('np_job').value.trim(), unit: $('np_unit').value.trim() }, { onConflict: 'session_id,emp_id' });
   if(error){ toast('ผิดพลาด: ' + error.message); return; }
   await loadAll(); renderTab();
+}
+/* ===== เพิ่มจากฐานข้อมูลพนักงาน (staff_master) =====
+   คัดลอกข้อมูล ณ วันลงทะเบียนลง exam_participants (ไม่อ้างอิงสด) — หน้า public อ่าน staff_master ไม่ได้
+   และวุฒิบัตรที่ออกแล้วต้องไม่เปลี่ยนเมื่อพนักงานย้ายสังกัด */
+let stg = [], stgMiss = [];          // stg = [{ r: แถวจาก staff_master, on: true/false }]
+function staffUnit(r){ return (r.division || r.work_unit || '').trim(); }   // สังกัดที่ใช้แสดง/ออกวุฒิบัตร
+function openStaffPicker(){
+  stg = []; stgMiss = [];
+  const m = document.createElement('div'); m.className = 'modal'; m.id = 'stm'; m.onclick = e => { if(e.target === m) m.remove(); };
+  m.innerHTML = `<div class="box" style="max-width:900px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">เพิ่มรายชื่อจากฐานข้อมูลพนักงาน</h2><button class="btn ghost sm" onclick="$('stm').remove()">ปิด</button></div>
+    <label class="f">วางรหัสพนักงาน (คั่นด้วยบรรทัดใหม่ เว้นวรรค หรือ ,) หรือเลือกไฟล์ Excel/CSV ที่มีรหัสอยู่คอลัมน์แรก</label>
+    <textarea id="sp_ids" rows="4" style="width:100%" placeholder="เช่น&#10;123456&#10;123457"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn" onclick="stLookupIds()">ค้นหารหัส</button>
+      <button class="btn ghost" onclick="$('sp_file').click()">⬆ อ่านรหัสจากไฟล์</button><input type="file" id="sp_file" accept=".xlsx,.xls,.csv" style="display:none" onchange="stReadFile(this)"></div>
+    <label class="f">หรือค้นหาด้วยชื่อ / รหัส (เพิ่มทีละคน)</label>
+    <div class="row"><input type="text" id="sp_q" style="flex:1" placeholder="พิมพ์อย่างน้อย 2 ตัวอักษร" onkeydown="if(event.key==='Enter')stSearchName()"><button class="btn ghost" onclick="stSearchName()">ค้นหา</button></div>
+    <div id="sp_found"></div><div id="sp_out"></div></div>`;
+  document.body.appendChild(m);
+}
+async function stReadFile(inp){
+  const file = inp.files[0]; inp.value = ''; if(!file) return;
+  let rows; try { rows = await readSheet(file); } catch(e){ toast('อ่านไฟล์ไม่สำเร็จ'); return; }
+  const ids = rows.map(r => String(r[0] ?? '').trim()).filter(x => x && !x.includes('รหัส'));
+  $('sp_ids').value = ids.join('\n');
+  if(ids.length) stLookupIds(); else toast('ไม่พบรหัสในไฟล์');
+}
+async function stLookupIds(){
+  const ids = [...new Set($('sp_ids').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+  if(!ids.length){ toast('ยังไม่ได้ใส่รหัส'); return; }
+  $('sp_out').innerHTML = '<p class="muted">กำลังค้นหา...</p>';
+  const { data, error } = await sb.rpc('staff_lookup', { p_emp_ids: ids });
+  if(error){ $('sp_out').innerHTML = ''; toast('ค้นหาไม่สำเร็จ: ' + (error.message === 'FORBIDDEN' ? 'ไม่มีสิทธิ์' : error.message)); return; }
+  const hit = new Set((data || []).map(r => r.q_id));
+  stgMiss = ids.filter(x => !hit.has(x));
+  (data || []).forEach(r => stAdd(r));
+  stRender();
+}
+async function stSearchName(){
+  const q = $('sp_q').value.trim();
+  if(q.length < 2){ toast('พิมพ์อย่างน้อย 2 ตัวอักษร'); return; }
+  const { data, error } = await sb.rpc('staff_search', { p_q: q, p_limit: 20 });
+  if(error){ toast('ค้นหาไม่สำเร็จ: ' + (error.message === 'FORBIDDEN' ? 'ไม่มีสิทธิ์' : error.message)); return; }
+  window._stFound = data || [];
+  $('sp_found').innerHTML = window._stFound.length
+    ? `<table style="margin-top:8px"><tbody>` + window._stFound.map((r, i) => `<tr><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}${r.status === 'inactive' ? ' <span class="muted">(ไม่ใช่พนักงานปัจจุบัน)</span>' : ''}</td><td>${esc(r.job_title)}</td><td>${esc(staffUnit(r))}</td><td><button class="btn sm" onclick="stPick(${i})">เพิ่ม</button></td></tr>`).join('') + '</tbody></table>'
+    : '<p class="muted">ไม่พบ</p>';
+}
+function stPick(i){ stAdd(window._stFound[i]); stRender(); toast('เพิ่มเข้ารายการแล้ว'); }
+function stAdd(r){
+  if(stg.some(x => x.r.emp_id === r.emp_id)) return;
+  stg.push({ r, on: r.status !== 'inactive' });   // ผู้ที่ไม่ใช่พนักงานปัจจุบันไม่ติ๊กให้โดยอัตโนมัติ
+}
+function stToggle(i){ stg[i].on = !stg[i].on; stRender(); }
+function stRender(){
+  const have = new Set(people.map(p => p.emp_id));
+  const n = stg.filter(x => x.on).length;
+  let h = '';
+  if(stgMiss.length) h += `<div class="card" style="background:#fff6e5;margin-top:10px"><b>ไม่พบในฐานข้อมูล ${stgMiss.length} รหัส</b> (ตรวจรหัส หรือเพิ่มด้วยการกรอกเอง/ไฟล์ Excel)<br><span style="font-size:13px">${esc(stgMiss.join(', '))}</span></div>`;
+  if(stg.length){
+    h += `<h3 style="margin:14px 0 4px">รายการที่จะเพิ่ม (ติ๊กแล้ว ${n} / ${stg.length})</h3><div style="overflow:auto"><table><thead><tr><th></th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>งาน</th><th>กอง/สาขา</th><th>หมายเหตุ</th></tr></thead><tbody>` +
+      stg.map((x, i) => { const r = x.r; const note = [r.status === 'inactive' ? 'ไม่ใช่พนักงานปัจจุบัน' : '', have.has(r.emp_id) ? 'มีในรายชื่อแล้ว (จะอัปเดตข้อมูล)' : ''].filter(Boolean).join(' · ');
+        return `<tr><td><input type="checkbox" ${x.on ? 'checked' : ''} onchange="stToggle(${i})"></td><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title)}</td><td>${esc(r.work_unit)}</td><td>${esc(r.division)}</td><td class="muted">${esc(note)}</td></tr>`; }).join('') +
+      `</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn green" ${n ? '' : 'disabled'} onclick="stConfirm()">เพิ่ม ${n} คนเข้ารายชื่อ</button><button class="btn ghost" onclick="stg=[];stgMiss=[];stRender()">ล้างรายการ</button></div>`;
+  }
+  $('sp_out').innerHTML = h;
+}
+async function stConfirm(){
+  const rows = stg.filter(x => x.on).map(({ r }) => ({
+    session_id: cur.id, emp_id: r.emp_id, full_name: r.full_name, job_title: r.job_title || '', unit: staffUnit(r),
+    level: r.level || null, work_unit: r.work_unit || null, division: r.division || null,
+    department: r.department || null, region: r.region || null, job_line: r.job_line || null }));
+  if(!rows.length) return;
+  const { error } = await sb.from('exam_participants').upsert(rows, { onConflict: 'session_id,emp_id' });
+  if(error){ toast('ผิดพลาด: ' + error.message); return; }
+  $('stm').remove(); toast('เพิ่ม ' + rows.length + ' คนแล้ว'); await loadAll(); renderTab();
 }
 async function delPerson(id){
   const p = people.find(x => x.id === id);
