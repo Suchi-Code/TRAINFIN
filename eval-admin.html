@@ -85,6 +85,10 @@ td{padding:7px 10px;border-bottom:1px solid #eef1f4;vertical-align:middle}
 .tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap;display:inline-block}
 .grp{margin:18px 0 6px;font-size:14px;font-weight:700;color:var(--navy)} .grp .n{color:var(--muted);font-weight:400}
 tr.ended td{background:#f6f7f9;color:var(--muted)} tr.ended td b{color:var(--muted);font-weight:600} tr.ended .btn{opacity:.75}
+.sp-name{font-weight:700;color:#0a3d75}
+.sp-name:before{content:"🎤 ";font-weight:400}
+.sp-topic{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:8px;background:#e3f0fc;border-left:3px solid #1479d4;color:#0b5aa6;font-size:.92em;font-weight:500}
+.sp-topic.block{display:block;margin:3px 0 0;width:fit-content}
 .tag.ok{background:#e3f7ee;color:#178a5c} .tag.no{background:#fdeeea;color:var(--red)} .tag.wait{background:#fff2d8;color:#8a5700} .tag.gray{background:#eef0f4;color:var(--muted)}
 .q{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
 .q .opts div{padding:1px 0;font-size:14px}
@@ -259,6 +263,16 @@ function copyLine(id){ const t = $(id); navigator.clipboard.writeText(t.value).t
 
 /* ===== แท็บ: รายการประเมิน ===== */
 const countOf = id => resps.filter(r => r.item_id === id).length;
+/* ชื่อรายการเก็บเป็นข้อความเดียว: "ชื่อวิทยากร (หัวข้อ ชื่อหัวข้อ)" — รายการเดิมที่พิมพ์ตามรูปแบบนี้ก็แยกได้เช่นกัน */
+const joinTitle = (name, topic) => topic ? `${name} (หัวข้อ ${topic})` : name;
+function splitTitle(t){
+  const m = /^([\s\S]*?)\s*\(\s*หัวข้อ\s*:?\s*([\s\S]*?)\s*\)\s*$/.exec(String(t || ''));
+  return m && m[1].trim() && m[2].trim() ? { name: m[1].trim(), topic: m[2].trim() } : { name: String(t || '').trim(), topic: '' };
+}
+function titleHtml(t, block){
+  const x = splitTitle(t);
+  return x.topic ? `<span class="sp-name">${esc(x.name)}</span><span class="sp-topic${block ? ' block' : ''}">หัวข้อ: ${esc(x.topic)}</span>` : `<b>${esc(x.name)}</b>`;
+}
 function itemsHtml(){
   const link = evalLink();
   return `<div class="card"><h2>ลิงก์แบบประเมิน (ลิงก์เดียวทุกรายการ)</h2>
@@ -271,13 +285,15 @@ function itemsHtml(){
         <textarea id="line_eval" rows="19" style="width:100%;font-family:inherit">${esc(lineEvalText(link))}</textarea>
         <div class="row" style="margin-top:6px"><button class="btn" onclick="copyLine('line_eval')">📋 คัดลอกข้อความ</button></div></div></div>
     <div class="card"><h2>รายการวิทยากร / หัวข้อวิชา</h2>
-      <p class="muted">เพิ่มรายการตามจำนวนวิทยากรของหลักสูตรนี้ แล้วติ๊ก "เปิด" เมื่อวิทยากรท่านนั้นสอนเสร็จ (ปิดได้ทุกเมื่อ)</p>
-      <div class="row" style="margin:10px 0"><input type="text" id="new_title" placeholder="ชื่อวิทยากร หรือ หัวข้อวิชา เช่น อ.สมชาย — การบริหารงบประมาณ" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')addItem('speaker')">
+      <p class="muted">กรอกชื่อวิทยากรและหัวข้อแยกช่อง (หัวข้อเว้นว่างได้) ระบบจะแสดงชื่อกับหัวข้อคนละสีให้อ่านง่าย · เพิ่มรายการตามจำนวนวิทยากรของหลักสูตรนี้ แล้วติ๊ก "เปิด" เมื่อวิทยากรท่านนั้นสอนเสร็จ (ปิดได้ทุกเมื่อ)</p>
+      <div class="row" style="margin:10px 0;align-items:flex-end">
+        <div style="flex:1;min-width:200px"><label class="muted" for="new_name">🎤 ชื่อวิทยากร <span style="color:var(--red)">*</span></label><input type="text" id="new_name" placeholder="เช่น นายสมชาย ใจดี" onkeydown="if(event.key==='Enter')addItem('speaker')"></div>
+        <div style="flex:2;min-width:240px"><label class="muted" for="new_topic">📘 หัวข้อวิชา</label><input type="text" id="new_topic" placeholder="เช่น การบริหารงบประมาณของ กปภ." onkeydown="if(event.key==='Enter')addItem('speaker')"></div>
         <button class="btn green" onclick="addItem('speaker')">＋ เพิ่มรายการ</button>
         <button class="btn ghost" id="btnAddOverall" ${items.some(i => i.kind === 'overall') ? 'disabled title="มีแบบประเมินภาพรวมโครงการแล้ว (รอบละ 1 รายการ)"' : ''} onclick="addItem('overall')">🏁 เพิ่มแบบประเมินภาพรวมโครงการ</button></div>
       ${items.length ? `<table><thead><tr><th style="width:70px">ลำดับ</th><th>รายการ</th><th>ตอบแล้ว</th><th>เปิดรับประเมิน</th><th></th></tr></thead><tbody>` +
         items.map((it, n) => `<tr><td><button class="btn ghost sm" ${n === 0 ? 'disabled' : ''} onclick="moveItem('${it.id}',-1)">▲</button> <button class="btn ghost sm" ${n === items.length - 1 ? 'disabled' : ''} onclick="moveItem('${it.id}',1)">▼</button></td>
-          <td><b>${esc(it.title)}</b>${it.kind === 'overall' ? ' <span class="tag wait">ภาพรวมโครงการ</span>' : ''}</td><td>${countOf(it.id)}/${people.length}</td>
+          <td>${it.kind === 'overall' ? `<b>${esc(it.title)}</b> <span class="tag wait">ภาพรวมโครงการ</span>` : titleHtml(it.title, true)}</td><td>${countOf(it.id)}/${people.length}</td>
           <td><label class="row"><input type="checkbox" ${it.is_open ? 'checked' : ''} onchange="toggleItem('${it.id}',this.checked)"> ${it.is_open ? '<span class="tag ok">เปิดอยู่</span>' : '<span class="tag gray">ปิด</span>'}</label></td>
           <td><button class="btn ghost sm" onclick="renameItem('${it.id}')">แก้ชื่อ</button> <button class="btn red sm" onclick="delItem('${it.id}')">ลบ</button></td></tr>`).join('') + '</tbody></table>'
         : '<p class="muted">ยังไม่มีรายการ — พิมพ์ชื่อวิทยากร/หัวข้อด้านบนแล้วกด "เพิ่มรายการ"</p>'}</div>`;
@@ -289,8 +305,9 @@ async function addItem(kind){
     if(items.some(i => i.kind === 'overall')){ toast('มีแบบประเมินภาพรวมโครงการแล้ว'); return; }
     title = 'ประเมินภาพรวมโครงการ';
   } else {
-    title = $('new_title').value.trim();
-    if(!title){ toast('กรุณาใส่ชื่อวิทยากร/หัวข้อ'); return; }
+    const name = $('new_name').value.trim().replace(/\s+/g, ' '), topic = $('new_topic').value.trim().replace(/\s+/g, ' ');
+    if(!name){ toast('กรุณาใส่ชื่อวิทยากร'); $('new_name').focus(); return; }
+    title = joinTitle(name, topic);
   }
   const pos = items.reduce((m, i) => Math.max(m, i.position || 0), 0) + 1;
   const { error } = await sb.from('eval_items').insert({ session_id: cur.id, title, kind, position: pos, is_open: false });
@@ -302,11 +319,26 @@ async function toggleItem(id, on){
   if(error){ toast('ผิดพลาด: ' + error.message); await loadAll(); renderTab(); return; }
   await loadAll(); renderTab(); toast(on ? 'เปิดรับประเมินแล้ว' : 'ปิดรับประเมินแล้ว');
 }
-async function renameItem(id){
-  const it = items.find(i => i.id === id); if(!it) return;
-  const t = prompt('แก้ชื่อรายการ', it.title); if(t === null) return;
-  if(!t.trim()){ toast('ชื่อต้องไม่ว่าง'); return; }
-  const { error } = await sb.from('eval_items').update({ title: t.trim() }).eq('id', id);
+function renameItem(id){
+  const it = items.find(x => x.id === id); if(!it) return;
+  if(it.kind === 'overall'){ const t = prompt('แก้ชื่อรายการ', it.title); if(t !== null) saveTitle(id, t.trim()); return; }
+  const x = splitTitle(it.title);
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="max-width:520px"><h2 style="margin-top:0">แก้ชื่อรายการ</h2>
+    <label class="muted">🎤 ชื่อวิทยากร <span style="color:var(--red)">*</span></label><input type="text" id="ed_name" value="${esc(x.name)}">
+    <label class="muted" style="margin-top:8px;display:block">📘 หัวข้อวิชา</label><input type="text" id="ed_topic" value="${esc(x.topic)}">
+    <div class="row" style="margin-top:12px"><button class="btn" id="ed_ok">บันทึก</button><button class="btn ghost" onclick="this.closest('.modal').remove()">ยกเลิก</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector('#ed_ok').onclick = async () => {
+    const name = m.querySelector('#ed_name').value.trim().replace(/\s+/g, ' '), topic = m.querySelector('#ed_topic').value.trim().replace(/\s+/g, ' ');
+    if(!name){ toast('ชื่อวิทยากรต้องไม่ว่าง'); return; }
+    m.remove(); await saveTitle(id, joinTitle(name, topic));
+  };
+  m.querySelector('#ed_name').focus();
+}
+async function saveTitle(id, title){
+  if(!title){ toast('ชื่อต้องไม่ว่าง'); return; }
+  const { error } = await sb.from('eval_items').update({ title }).eq('id', id);
   if(error){ toast('ผิดพลาด: ' + error.message); return; }
   await loadAll(); renderTab();
 }
@@ -352,7 +384,7 @@ function summaryTable(list, kind){
   if(!list.length) return '';
   const f = FORM(kind);
   const rows = list.map(it => { const s = statsOf(itemRs(it.id), kind);
-    return `<tr><td><b>${esc(it.title)}</b></td><td>${s.n}/${people.length}</td>${s.sec.map(v => `<td>${f2(v)}</td>`).join('')}<td><b>${f2(s.all)}</b></td><td>${interp(s.all)}</td>
+    return `<tr><td>${titleHtml(it.title, true)}</td><td>${s.n}/${people.length}</td>${s.sec.map(v => `<td>${f2(v)}</td>`).join('')}<td><b>${f2(s.all)}</b></td><td>${interp(s.all)}</td>
       <td><button class="btn ghost sm" onclick="repItem='${it.id}';renderTab()">ดูละเอียด</button></td></tr>`; }).join('');
   return `<h3 style="margin-top:6px">${esc(f.title)}</h3><div style="overflow-x:auto"><table><thead><tr><th>รายการ</th><th>ผู้ตอบ</th>${f.sections.map((s, n) => `<th title="${esc(s.name)}">ด้านที่ ${n + 1}<br><small>${esc(s.name)}</small></th>`).join('')}<th>เฉลี่ยรวม</th><th>แปลผล</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -367,7 +399,7 @@ function reportHtml(){
     const kind = it.kind === 'overall' ? 'overall' : 'speaker', F = FORM(kind);
     const rs = itemRs(it.id), s = statsOf(rs, kind);
     const gain = (s.per['1.1'].avg != null && s.per['1.2'].avg != null) ? s.per['1.2'].avg - s.per['1.1'].avg : null;
-    html += `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(it.title)} <span class="tag wait">${KIND_TH[kind]}</span></h2><button class="btn ghost sm" onclick="repItem='';renderTab()">ปิดรายละเอียด</button></div>
+    html += `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${kind === 'overall' ? esc(it.title) : titleHtml(it.title, true)} <span class="tag wait">${KIND_TH[kind]}</span></h2><button class="btn ghost sm" onclick="repItem='';renderTab()">ปิดรายละเอียด</button></div>
       <div class="stats"><div class="stat"><div class="n">${s.n}</div><div class="l">ผู้ตอบ (จาก ${people.length} คน)</div></div>
         <div class="stat"><div class="n">${f2(s.all)}</div><div class="l">เฉลี่ยรวม · ${interp(s.all)}</div></div>
         ${s.sec.map((v, n) => `<div class="stat"><div class="n">${f2(v)}</div><div class="l">ด้านที่ ${n + 1} ${esc(F.sections[n].name)} · ${interp(v)}</div></div>`).join('')}
@@ -402,7 +434,7 @@ function peopleHtml(){
     <div class="row"><label class="muted">แสดงเฉพาะคนที่ยังไม่ประเมิน:</label>
       <select id="pf" style="width:auto;min-width:220px" onchange="peopleFilter=this.value;renderTab()"><option value="">— ทุกคน —</option>${items.map(i => `<option value="${i.id}" ${i.id === peopleFilter ? 'selected' : ''}>${esc(i.title)}</option>`).join('')}</select>
       ${filt ? `<span class="tag wait">ยังไม่ประเมิน ${list.length} คน</span>` : ''}</div>
-    <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>รหัส</th><th>ชื่อ</th><th>สังกัด</th>${items.map(i => `<th>${esc(i.title)}${i.is_open ? '' : ' <small>(ปิด)</small>'}</th>`).join('')}</tr></thead><tbody>` +
+    <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>รหัส</th><th>ชื่อ</th><th>สังกัด</th>${items.map(i => `<th>${i.kind === 'overall' ? esc(i.title) : titleHtml(i.title, true)}${i.is_open ? '' : ' <small>(ปิด)</small>'}</th>`).join('')}</tr></thead><tbody>` +
     list.map(p => `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.unit)}</td>` +
       items.map(i => { const r = respOf(p.id, i.id); return r ? `<td><button class="btn ghost sm" onclick="viewResp('${r.id}')">✅ ดู</button></td>` : '<td class="muted">—</td>'; }).join('') + '</tr>').join('') +
     '</tbody></table></div></div>';
@@ -412,7 +444,7 @@ function viewResp(id){
   const p = people.find(x => x.id === r.participant_id), it = items.find(i => i.id === r.item_id);
   const kind = it && it.kind === 'overall' ? 'overall' : 'speaker', F = FORM(kind);
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(it ? it.title : '')}</h2><button class="btn ghost sm" onclick="this.closest('.modal').remove()">✕ ปิด</button></div>
+  m.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${it ? (it.kind === 'overall' ? esc(it.title) : titleHtml(it.title, true)) : ''}</h2><button class="btn ghost sm" onclick="this.closest('.modal').remove()">✕ ปิด</button></div>
     <p class="muted">${p ? esc(p.emp_id + ' ' + p.full_name) : '(ไม่พบชื่อ)'} · ส่งเมื่อ ${esc(fmtT(r.created_at))}</p>
     <table><tbody>${QKEYS(kind).map(k => `<tr><td style="width:44px">${k}</td><td>${esc(QTEXT(kind, k))}</td><td><b>${esc(r.ratings[k])}</b></td></tr>`).join('')}</tbody></table>
     ${kind === 'overall'
