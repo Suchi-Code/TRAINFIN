@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>การสร้างป้ายชื่อ | ระบบงานฝึกอบรม กฝภ.1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/date-th.js"></script>
+  <script src="js/gas-api.js"></script>
+  <script src="js/permissions.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script>checkAuth();</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #092c4c;
+      --primary: #0b6aab;
+      --primary-dark: #092c4c;
+      --primary-mid: #1275b4;
+      --primary-soft: #eaf4fb;
+      --gold: #c59a46;
+      --gold-soft: #fbf7ed;
+      --text: #1b2a38;
+      --muted: #627587;
+      --line: #dce5ec;
+      --surface: #ffffff;
+      --bg: #f3f6f8;
+      --success: #12805c;
+      --danger: #bd3434;
+      --warning: #8a5b00;
+      --shadow: none;
+      --shadow-soft: none;
+      --radius: 12px;
+      --font: "Prompt", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.55;
+      background: var(--bg);
+    }
+    ::selection { background: #dbe8f9; color: #0d2e59; }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+
+    /* Shell (same as certificate.html) */
+.layout{display:flex;min-height:100vh}
+.sidebar{position:sticky;top:0;align-self:flex-start;height:100vh;width:260px;flex:0 0 260px;background:var(--navy);color:#dce8f2;padding:20px 16px;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;transition:width .22s ease,flex-basis .22s ease,padding .22s ease}
+.sidebar.collapsed{width:76px;flex-basis:76px;padding-left:12px;padding-right:12px}
+.main{width:calc(100% - 260px);max-width:calc(100% - 260px);padding:30px 34px 42px;min-width:0;transition:width .22s ease,max-width .22s ease;overflow-x:clip}
+.main.wide{width:calc(100% - 76px);max-width:calc(100% - 76px)}
+.sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:0 6px 20px;border-bottom:1px solid rgba(255,255,255,.15)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0;overflow:hidden}
+.sidebar .mark{height:37px;width:37px;flex:0 0 37px;border-radius:10px;object-fit:cover;background:#fff}
+.brand-text{min-width:0}
+.brand b{display:block;color:#fff;font-size:15px;white-space:nowrap}
+.brand span{font-size:10.5px;color:#a9c3d6;white-space:normal;line-height:1.3;display:block}
+.nav{padding-top:20px}
+.nav-label{font-size:11px;letter-spacing:.08em;color:#82a4bd;padding:0 12px 10px;white-space:nowrap;overflow:hidden}
+.nav a{display:flex;align-items:center;gap:12px;text-decoration:none;color:#c9dae7;padding:12px;border-radius:8px;margin:3px 0;transition:.15s;white-space:nowrap;overflow:hidden}
+.nav a:hover{background:rgba(255,255,255,.08)}
+.nav a.active{background:#1275b4;color:#fff;font-weight:700;box-shadow:inset 3px 0 #91d8ff}
+.nav svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.user{margin-top:auto;background:rgba(255,255,255,.07);padding:13px;border-radius:9px;font-size:12px;overflow:hidden;white-space:nowrap;flex:0 0 auto}
+.user b{color:#fff;display:block;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis}
+.user span{color:#a9c3d6}
+.sidebar-toggle{flex:0 0 26px;width:26px;height:26px;background:transparent;border:0;color:#cfe0ee;cursor:pointer;display:grid;place-items:center;transition:.15s;margin-top:2px;padding:0}
+.sidebar-toggle svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.2;transition:transform .22s ease}
+.sidebar-toggle.collapsed svg{transform:rotate(180deg)}
+.sidebar.collapsed .sidebar-head{flex-direction:column;align-items:center;gap:12px;padding-left:0;padding-right:0}
+.sidebar.collapsed .brand{justify-content:center}
+.sidebar.collapsed .brand-text,.sidebar.collapsed .nav-label,.sidebar.collapsed .user{display:none}
+.sidebar.collapsed .nav a{justify-content:center;padding-left:8px;padding-right:8px}
+.sidebar.collapsed .nav a span{display:none}
+@media(max-width:1050px){.main{padding:22px;width:calc(100% - 215px);max-width:calc(100% - 215px)}.sidebar{width:215px;flex-basis:215px}}
+@media(max-width:720px){.sidebar{display:none}.main{width:100%;max-width:100%;padding:18px}}
+.topbar h1{margin:0;font-size:22px;color:var(--navy)}
+.topbar p{margin:2px 0 16px;font-size:12.5px;color:var(--muted)}
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .panel, .preview-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-body { padding: 20px; }
+
+    .mode-summary {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #eef5fb 0%, #fbfdff 75%);
+      border: 1px solid #d9e5f0;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 18px;
+    }
+    .mode-summary strong { color: var(--primary); font-size: 0.98rem; }
+    .mode-summary p { margin: 5px 0 0; color: var(--muted); font-size: 0.84rem; line-height: 1.55; }
+
+    .section + .section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    .section-title h2 {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      font-size: 1.02rem;
+      color: #123b68;
+    }
+    .step {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      margin-right: 9px;
+      border-radius: 9px;
+      color: #fff;
+      background: var(--navy);
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 6px 14px rgba(18, 61, 115, 0.18);
+    }
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: #876624;
+      border: 1px solid #e8d9b6;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Dropzone */
+    .drop {
+      position: relative;
+      padding: 20px 15px;
+      text-align: center;
+      border: 2px dashed #afc1d7;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #fbfdff, #f5f8fc);
+      transition: 0.18s;
+    }
+    .drop:hover, .drop.drag { border-color: var(--primary); background: var(--primary-soft); }
+    .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .drop-icon { font-size: 2rem; }
+    .drop-title { font-weight: 700; margin-top: 5px; color: #163b67; font-size: 0.94rem; }
+
+    /* Form Controls */
+    .field { margin-top: 10px; }
+    .field label, .label {
+      display: block;
+      margin-bottom: 5px;
+      color: #243b55;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #c4d0dd;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      outline: 0;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: #6e93be;
+      box-shadow: 0 0 0 3px rgba(18, 61, 115, 0.1);
+    }
+    textarea { min-height: 130px; resize: vertical; line-height: 1.5; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .inline { display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    input[type="color"] {
+      width: 46px;
+      min-width: 46px;
+      height: 40px;
+      padding: 3px;
+      border: 1px solid #c4d0dd;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid #d8e2ee;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fbfcfe, #f7fafe);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #243b55;
+    }
+    .check input { accent-color: var(--primary); }
+
+    .help, .meta { color: var(--muted); font-size: 0.79rem; line-height: 1.5; }
+    .help { margin-top: 5px; }
+    .meta {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #f8fbfe;
+      border: 1px solid #e2eaf3;
+      word-break: break-word;
+    }
+    .info-box, .selected-layer {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f7fbff, #f2f7fc);
+      border: 1px solid #d7e4f2;
+      color: #194775;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    /* Excel Import */
+    .excel-import {
+      margin-bottom: 12px;
+      padding: 12px;
+      border: 1px solid #d8e2ee;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f6f9fc, #fcfdff);
+      box-shadow: var(--shadow-soft);
+    }
+    .excel-import-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .excel-import-title { display: flex; align-items: center; gap: 8px; color: #174370; font-weight: 700; font-size: 0.9rem; }
+    .excel-import-icon {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: #fff;
+      background: #18864b;
+      font-size: 0.92rem;
+      flex-shrink: 0;
+    }
+    .excel-columns {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #dbe5f1;
+      color: #46566b;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+    .excel-import-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+    .excel-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 9px; }
+    .excel-file-label {
+      position: relative;
+      min-height: 42px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px dashed #8faecc;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ffffff, #f4f8fc);
+      color: #1d466f;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .excel-file-label:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .excel-file-label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .excel-status { margin-top: 8px; min-height: 18px; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+    .excel-status.success { color: var(--success); font-weight: 600; }
+    .excel-status.error { color: var(--danger); font-weight: 600; }
+    .excel-status.warning { color: var(--warning); font-weight: 600; }
+
+    .excel-mapping-panel {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #bcd2eb;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: var(--shadow-soft);
+    }
+    .excel-mapping-panel h3 { margin: 0 0 4px; color: #174d87; font-size: 0.95rem; }
+    .subtext { color: var(--muted); font-size: 0.76rem; line-height: 1.45; }
+    .mapping-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+    .mapping-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+    .mapping-box {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid #dce6f1;
+      border-radius: 10px;
+      background: #f9fbfe;
+    }
+    .mapping-box-title { margin-bottom: 8px; color: #344f70; font-size: 0.82rem; font-weight: 700; }
+    .mapping-note { margin-top: 7px; color: #65748a; font-size: 0.74rem; line-height: 1.45; }
+    .mapping-required { color: #b83232; }
+    .excel-preview-wrap {
+      margin-top: 8px;
+      max-height: 240px;
+      overflow: auto;
+      border: 1px solid #d7e1ec;
+      border-radius: 9px;
+      background: #fff;
+    }
+    .excel-preview-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; white-space: nowrap; }
+    .excel-preview-table th, .excel-preview-table td {
+      padding: 6px 8px;
+      border-right: 1px solid #e3e9f0;
+      border-bottom: 1px solid #e3e9f0;
+      text-align: left;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .excel-preview-table th { position: sticky; top: 0; z-index: 1; background: #eaf3ff; color: #204d7e; font-weight: 700; }
+    .excel-preview-table .row-number { position: sticky; left: 0; z-index: 2; background: #f6f8fb; color: #718096; text-align: center; }
+    .excel-preview-table th.row-number { z-index: 3; background: #dceafb; }
+    .column-letter {
+      display: inline-block;
+      min-width: 22px;
+      margin-right: 5px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #e5eef9;
+      color: #245681;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+    .mapping-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 11px; }
+
+    /* Buttons & Status */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      min-height: 41px;
+      padding: 9px 13px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.12s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      color: #fff;
+      background: var(--primary);
+    }
+    .btn-secondary {
+      color: #1c446f;
+      background: linear-gradient(180deg, #ffffff, #eef2f7);
+      border-color: #d6e0ea;
+    }
+    .btn-danger {
+      color: #9d2323;
+      background: linear-gradient(180deg, #fff7f7, #fff0f0);
+      border-color: #ffd0d0;
+    }
+    .btn-full { width: 100%; min-height: 48px; font-size: 0.95rem; }
+
+    .notice {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fbf8ef, #f7f1e1);
+      border: 1px solid #ead9af;
+      color: #7d6226;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+    .progress { display: none; margin-top: 10px; height: 9px; border-radius: 999px; background: #e3e8ef; overflow: hidden; }
+    .progress.show { display: block; }
+    .progress i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--primary), #28a4ee); transition: width 0.2s; }
+    .status { min-height: 21px; margin-top: 8px; color: var(--muted); font-size: 0.82rem; }
+    .status.success { color: var(--success); font-weight: 600; }
+    .status.error { color: var(--danger); font-weight: 600; }
+    .status.warning { color: var(--warning); font-weight: 600; }
+
+    /* Preview Panel */
+    .preview-panel { position: sticky; top: 14px; }
+    .preview-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff, #f9fbfe);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .preview-head h2 { margin: 0; font-size: 1.04rem; color: #143d71; }
+    .preview-tools { display: flex; align-items: center; gap: 7px; }
+    .preview-tools select { width: auto; min-width: 210px; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 1px solid #d4dfeb;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ffffff, #f2f6fb);
+      color: #173f6d;
+      font-size: 1.2rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-soft);
+    }
+    .icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .stage {
+      min-height: 540px;
+      padding: 22px;
+      display: grid;
+      place-items: center;
+      overflow: auto;
+      background-color: #edf2f7;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+    .canvas-wrap { max-width: 100%; line-height: 0; filter: drop-shadow(0 15px 25px rgba(24, 34, 48, 0.2)); }
+    canvas {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100vh - 200px);
+      width: auto;
+      height: auto;
+      background: #fff;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    canvas.dragging { cursor: grabbing; }
+    .empty {
+      width: min(580px, 100%);
+      padding: 46px 18px;
+      text-align: center;
+      color: #5d6c7d;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px dashed #c9d6e3;
+      border-radius: 16px;
+      line-height: 1.6;
+      box-shadow: var(--shadow-soft);
+    }
+    .empty .big { font-size: 2.6rem; }
+    .preview-foot {
+      padding: 11px 16px;
+      border-top: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff, #fafcff);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.79rem;
+    }
+    .position { font-weight: 600; color: #344054; font-variant-numeric: tabular-nums; }
+
+    /* Responsive */
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 1fr; }
+      .preview-panel { position: static; }
+      .stage { min-height: 400px; }
+      canvas { max-height: none; }
+    }
+    @media (max-width: 560px) {
+      .panel-body { padding: 14px; }
+      .row, .check-grid, .excel-import-options, .excel-actions, .mapping-grid, .mapping-grid.three {
+        grid-template-columns: 1fr;
+      }
+      .stage { padding: 10px; min-height: 320px; }
+      .preview-tools { width: 100%; }
+      .preview-tools select { flex: 1; min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div id="sidebarRoot"></div>
+    <script>renderSidebar('training-support');</script>
+    <main class="main">
+      <header class="topbar"><h1>🏷️ สร้างป้ายชื่อ</h1><p>การประปาส่วนภูมิภาค · กฝภ.1 · ป้าย 9 × 5.5 ซม. 9 ป้ายต่อแผ่น A4 / Letter · ประมวลผลในเบราว์เซอร์ ไม่บันทึกรายชื่อ</p></header>
+      <div id="noAccess"></div>
+      <div id="workspace" class="workspace" hidden>
+    <aside class="panel">
+      <div class="panel-body">
+        <div class="mode-summary">
+          <strong>โหมดสร้างป้ายชื่อ (9 × 5.5 ซม.)</strong>
+          <p>ใส่ชื่อหลักสูตร พร้อมรายชื่อและสังกัดของผู้เข้าอบรม แล้วจัดวางชื่อ สังกัด และชื่อหลักสูตรบนเทมเพลตได้อย่างอิสระ</p>
+        </div>
+
+        <section class="section">
+          <div class="section-title">
+            <h2><span class="step">1</span>อัปโหลดเทมเพลตป้ายชื่อ</h2>
+            <span class="badge">PNG / JPG / WEBP</span>
+          </div>
+          <div id="dropZone" class="drop">
+            <input id="templateInput" type="file" accept="image/*" />
+            <div class="drop-icon">🖼️</div>
+            <div class="drop-title">คลิกเลือกไฟล์ หรือลากรูปมาวาง เพื่อเปลี่ยนเทมเพลต</div>
+            <div class="help">มีเทมเพลตเริ่มต้นพร้อมใช้งาน และสามารถอัปโหลดภาพใหม่เพื่อแทนที่ได้ทุกเมื่อ</div>
+          </div>
+          <div id="templateMeta" class="meta">กำลังโหลดเทมเพลตเริ่มต้น...</div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2><span class="step">2</span>ข้อมูลและการจัดหน้าป้ายชื่อ</h2>
+            <span class="badge">ตั้งค่าพิมพ์</span>
+          </div>
+          <div class="field">
+            <label for="badgeCourse">ชื่อหลักสูตร</label>
+            <input id="badgeCourse" type="text" placeholder="ชื่อหลักสูตรหรือชื่อกิจกรรม" />
+          </div>
+          <div class="help">ชื่อหลักสูตรเป็นข้อมูลกลางที่จะแสดงเหมือนกันในป้ายชื่อทุกใบ และสามารถลากจัดตำแหน่งบนภาพได้</div>
+
+          <div class="field">
+            <label for="badgePaperSize">ขนาดกระดาษสำหรับพิมพ์</label>
+            <select id="badgePaperSize">
+              <option value="a4" selected>A4 แนวนอน (297 × 210 มม.) — ค่าเริ่มต้น</option>
+              <option value="letter">Letter แนวนอน (279.4 × 215.9 มม.)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="check">
+              <input id="badgeCutLines" type="checkbox" checked />
+              แสดงเส้นตัดรอบป้าย
+            </label>
+          </div>
+
+          <div class="info-box">
+            จัดหน้าพิมพ์ <strong>9 ป้ายต่อหน้า (3 × 3)</strong> • ป้ายละกว้าง 9 ซม. × สูง 5.5 ซม.<br />
+            หน้าสุดท้ายจะเติมเทมเพลตเปล่าในช่องที่ไม่มีรายชื่อเพื่อให้ครบ 9 ช่อง
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2><span class="step">3</span>เพิ่มรายชื่อและสังกัด</h2>
+            <span id="nameCount" class="badge">0 รายชื่อ</span>
+          </div>
+
+          <div class="excel-import">
+            <div class="excel-import-head">
+              <div class="excel-import-title">
+                <span class="excel-import-icon">X</span>
+                <span>นำเข้ารายชื่อจาก Excel แบบกำหนดคอลัมน์เอง</span>
+              </div>
+              <span class="badge">ไม่บังคับรูปแบบ</span>
+            </div>
+
+            <div class="excel-columns">
+              เลือกคอลัมน์ <strong>ชื่อ</strong> และ <strong>สังกัด</strong> จากตำแหน่งใดก็ได้ พร้อมตัวเลือกตัดคำนำหน้าและนามสกุล
+            </div>
+
+            <div class="excel-import-options">
+              <div>
+                <label class="label" for="excelImportMode">วิธีนำเข้ารายชื่อ</label>
+                <select id="excelImportMode">
+                  <option value="replace">แทนที่รายชื่อเดิม</option>
+                  <option value="append">เพิ่มต่อท้ายรายชื่อเดิม</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">ไฟล์ที่รองรับ</label>
+                <div class="excel-columns" style="margin-top:0">XLSX, XLSM, CSV และ TSV</div>
+              </div>
+            </div>
+
+            <div class="excel-actions">
+              <label class="excel-file-label">
+                📥 เลือกไฟล์รายชื่อ
+                <input id="excelInput" type="file" accept=".xlsx,.xlsm,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+              </label>
+              <button id="downloadExcelTemplateBtn" class="btn btn-secondary" type="button">ดาวน์โหลดตัวอย่าง</button>
+            </div>
+
+            <div id="excelStatus" class="excel-status">เลือกไฟล์แล้วระบบจะแสดงตัวอย่าง เพื่อให้คุณจับคู่คอลัมน์เอง</div>
+
+            <div id="excelMappingPanel" class="excel-mapping-panel" hidden>
+              <h3>จับคู่ข้อมูลจากไฟล์</h3>
+              <div class="subtext">เลือกชีต แถวหัวตาราง และคอลัมน์ที่ต้องการ ระบบจะแสดงตัวอย่างก่อนนำเข้า</div>
+
+              <div class="mapping-grid three">
+                <div>
+                  <label class="label" for="excelSheetSelect">ชีตที่ต้องการใช้</label>
+                  <select id="excelSheetSelect"></select>
+                </div>
+                <div>
+                  <label class="label" for="excelHeaderRow">แถวหัวตาราง</label>
+                  <select id="excelHeaderRow"></select>
+                </div>
+                <div>
+                  <label class="label" for="excelDataStartRow">เริ่มข้อมูลที่แถว</label>
+                  <input id="excelDataStartRow" type="number" min="1" value="2" />
+                </div>
+              </div>
+
+              <div class="mapping-box">
+                <div class="mapping-box-title">จับคู่คอลัมน์ป้ายชื่อ</div>
+                <div class="mapping-grid">
+                  <div>
+                    <label class="label" for="mapBadgeName">คอลัมน์ชื่อ <span class="mapping-required">*</span></label>
+                    <select id="mapBadgeName"></select>
+                  </div>
+                  <div>
+                    <label class="label" for="mapAffiliation">คอลัมน์สังกัด</label>
+                    <select id="mapAffiliation"></select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="badgeNameTransform">วิธีแสดงชื่อบนป้าย</label>
+                  <select id="badgeNameTransform">
+                    <option value="first-name" selected>ตัดคำนำหน้าและนามสกุล เหลือเฉพาะชื่อ</option>
+                    <option value="as-is">ใช้ข้อความจากเซลล์ตามเดิม</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="badgePrefixList">คำนำหน้าที่ต้องตัด</label>
+                  <textarea id="badgePrefixList" style="min-height:96px" placeholder="หนึ่งคำนำหน้าต่อหนึ่งบรรทัด">นางสาว
+น.ส.
+นาง
+นาย
+ว่าที่ ร.ต.หญิง
+ว่าที่ ร.ท. หญิง
+ว่าที่ ร.ต.
+ว่าที่ ร.ท.
+ว่าที่ ร.อ.
+ร.ต.
+ร.ท.
+ร.อ.
+พ.ต.
+พ.ท.
+พ.อ.
+พล.ต.
+พล.ท.
+พล.อ.
+จ.ส.ต.
+จ.ส.ท.
+จ.ส.อ.
+ส.ต.
+ส.ท.
+ส.อ.
+ดร.
+รศ.
+ผศ.</textarea>
+                </div>
+                <div class="mapping-note">รองรับรูปแบบที่มีหรือไม่มีจุด และช่องว่างต่างกัน เช่น “ว่าที่ ร.ต.”, “ว่าที่รต”, “น.ส.” และ “นส”</div>
+              </div>
+
+              <div class="mapping-box">
+                <div class="mapping-box-title">ตัวอย่างข้อมูลจากไฟล์</div>
+                <div id="excelPreviewWrap" class="excel-preview-wrap"></div>
+                <div id="excelImportPreview" class="mapping-note"></div>
+              </div>
+
+              <div class="mapping-actions">
+                <button id="cancelExcelMappingBtn" class="btn btn-secondary" type="button">ยกเลิก</button>
+                <button id="confirmExcelImportBtn" class="btn btn-primary" type="button">นำเข้าตามคอลัมน์ที่เลือก</button>
+              </div>
+            </div>
+          </div>
+
+          <textarea id="namesInput" placeholder="ชื่อผู้เข้าอบรม | สังกัด&#10;ตัวอย่าง: นายสมชาย ใจดี | กองฝึกอบรมภูมิภาค 1"></textarea>
+          <div class="help">กรอกหนึ่งคนต่อหนึ่งบรรทัด โดยคั่นชื่อและสังกัดด้วยเครื่องหมาย | หรือ Tab (ระบบตัดบรรทัดว่างอัตโนมัติ)</div>
+          <div class="btn-row">
+            <button id="sampleBtn" class="btn btn-secondary" type="button">ใส่ข้อมูลตัวอย่าง</button>
+            <button id="clearBtn" class="btn btn-danger" type="button">ล้างรายชื่อ</button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2><span class="step">4</span>จัดรูปแบบและตำแหน่งข้อความ</h2>
+            <span class="badge">ลากบนภาพได้</span>
+          </div>
+
+          <div class="field">
+            <label for="layerSelect">ข้อความที่กำลังแก้ไข</label>
+            <select id="layerSelect">
+              <option value="name">ชื่อ–นามสกุล</option>
+              <option value="affiliation">สังกัด</option>
+              <option value="course">ชื่อหลักสูตร</option>
+            </select>
+            <div id="selectedLayer" class="selected-layer">กำลังแก้ไข: ชื่อ–นามสกุล</div>
+          </div>
+
+          <div class="field">
+            <label for="fontFamily">แบบอักษร</label>
+            <select id="fontFamily">
+              <option value="Prompt">Prompt</option>
+              <option value="Anantason">Anantason</option>
+              <option value="PK Nakhon Pathom">PK Nakhon Pathom</option>
+              <option value="Leelawadee UI">Leelawadee UI</option>
+              <option value="Tahoma">Tahoma</option>
+              <option value="TH Sarabun New">TH Sarabun New</option>
+              <option value="Arial">Arial</option>
+              <option value="serif">Serif</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="fontFile">อัปโหลดฟอนต์เพิ่มเติม (.ttf / .otf / .woff)</label>
+            <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2" />
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="fontSize">ขนาดฟอนต์</label>
+              <div class="inline">
+                <input id="fontSize" type="range" min="8" max="500" />
+                <input id="fontSizeNumber" type="number" min="8" max="1000" style="width:80px" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="fontColor">สีฟอนต์</label>
+              <div class="inline">
+                <input id="fontColor" type="color" />
+                <input id="fontColorText" type="text" maxlength="7" />
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="textAlign">การจัดแนว</label>
+              <select id="textAlign">
+                <option value="left">ชิดซ้าย</option>
+                <option value="center">กึ่งกลาง</option>
+                <option value="right">ชิดขวา</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="maxWidth">ความกว้างสูงสุด (%)</label>
+              <input id="maxWidth" type="number" min="10" max="100" />
+            </div>
+          </div>
+
+          <div class="check-grid">
+            <label class="check"><input id="fontBold" type="checkbox" /> ตัวหนา</label>
+            <label class="check"><input id="autoFit" type="checkbox" /> ย่อข้อความอัตโนมัติ</label>
+            <label class="check"><input id="useStroke" type="checkbox" /> เส้นขอบข้อความ</label>
+            <label class="check"><input id="useShadow" type="checkbox" /> เงาข้อความ</label>
+          </div>
+
+          <div id="strokeControls" class="row" hidden>
+            <div class="field"><label for="strokeColor">สีเส้นขอบ</label><input id="strokeColor" type="color" /></div>
+            <div class="field"><label for="strokeWidth">ความหนาเส้นขอบ</label><input id="strokeWidth" type="number" min="1" max="30" /></div>
+          </div>
+
+          <div class="btn-row">
+            <button id="centerBtn" class="btn btn-secondary" type="button">จัดข้อความกึ่งกลางภาพ</button>
+            <button id="resetStyleBtn" class="btn btn-secondary" type="button">คืนค่ารูปแบบ</button>
+          </div>
+          <div class="help">คลิกข้อความบนภาพเพื่อเลือก จากนั้นคลิกค้างแล้วลากไปยังตำแหน่งใหม่</div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2><span class="step">5</span>สร้างและดาวน์โหลด</h2>
+            <span class="badge">9 ป้าย / หน้า</span>
+          </div>
+          <div class="field">
+            <label for="outputFormat">รูปแบบไฟล์</label>
+            <select id="outputFormat">
+              <option value="badgepdf">PDF พร้อมพิมพ์ — 9 ป้ายต่อหน้า</option>
+              <option value="badgepng">PNG หน้าละ 9 ป้าย รวมใน ZIP</option>
+              <option value="badgejpg">JPG หน้าละ 9 ป้าย รวมใน ZIP</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="quality">คุณภาพ JPG / PDF: <span id="qualityValue">92%</span></label>
+            <input id="quality" type="range" min="60" max="100" value="92" />
+          </div>
+          <button id="exportBtn" class="btn btn-primary btn-full" type="button">⬇️ สร้างไฟล์ป้ายชื่อ 9 ป้ายต่อหน้า</button>
+          <div class="btn-row">
+            <button id="previewDownloadBtn" class="btn btn-secondary" type="button">ดาวน์โหลดตัวอย่าง PNG</button>
+            <button id="cancelBtn" class="btn btn-danger" type="button" disabled>ยกเลิก</button>
+          </div>
+          <div class="notice">ส่งออกแบบ 3 คอลัมน์ × 3 แถว ป้ายละ 9 × 5.5 ซม. ไฟล์ PDF พร้อมพิมพ์ที่ขนาดจริง</div>
+          <div id="progress" class="progress"><i id="progressFill"></i></div>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+        </section>
+      </div>
+    </aside>
+
+    <section class="preview-panel">
+      <div class="preview-head">
+        <h2>ตัวอย่างป้ายชื่อและจัดตำแหน่ง</h2>
+        <div class="preview-tools">
+          <button id="prevBtn" class="icon-btn" type="button" aria-label="รายชื่อก่อนหน้า">‹</button>
+          <select id="personSelect"><option value="">ยังไม่มีรายชื่อ</option></select>
+          <button id="nextBtn" class="icon-btn" type="button" aria-label="รายชื่อถัดไป">›</button>
+        </div>
+      </div>
+      <div class="stage">
+        <div id="emptyPreview" class="empty">
+          <div class="big">🖼️</div>
+          <strong>กำลังโหลดเทมเพลตป้ายชื่อเริ่มต้น</strong><br />
+          สามารถเปลี่ยนเทมเพลตได้ทุกเมื่อ แล้วเพิ่มชื่อ สังกัด และชื่อหลักสูตร จากนั้นลากข้อความแต่ละส่วนได้อย่างอิสระ
+        </div>
+        <div id="canvasWrap" class="canvas-wrap" hidden><canvas id="canvas"></canvas></div>
+      </div>
+      <div class="preview-foot">
+        <span>ข้อความที่เลือกจะแสดงกรอบเส้นประสีน้ำเงิน</span>
+        <span id="positionReadout" class="position">ตำแหน่ง X 50.0% · Y 43.0%</span>
+      </div>
+    </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = id => document.getElementById(id);
+      const E = {
+        templateInput: $("templateInput"), dropZone: $("dropZone"), templateMeta: $("templateMeta"),
+        badgeCourse: $("badgeCourse"), badgePaperSize: $("badgePaperSize"), badgeCutLines: $("badgeCutLines"),
+        excelInput: $("excelInput"), excelImportMode: $("excelImportMode"), excelStatus: $("excelStatus"),
+        downloadExcelTemplateBtn: $("downloadExcelTemplateBtn"), excelMappingPanel: $("excelMappingPanel"),
+        excelSheetSelect: $("excelSheetSelect"), excelHeaderRow: $("excelHeaderRow"), excelDataStartRow: $("excelDataStartRow"),
+        mapBadgeName: $("mapBadgeName"), mapAffiliation: $("mapAffiliation"), badgeNameTransform: $("badgeNameTransform"),
+        badgePrefixList: $("badgePrefixList"), excelPreviewWrap: $("excelPreviewWrap"), excelImportPreview: $("excelImportPreview"),
+        cancelExcelMappingBtn: $("cancelExcelMappingBtn"), confirmExcelImportBtn: $("confirmExcelImportBtn"),
+        namesInput: $("namesInput"), nameCount: $("nameCount"), sampleBtn: $("sampleBtn"), clearBtn: $("clearBtn"),
+        layerSelect: $("layerSelect"), selectedLayer: $("selectedLayer"), fontFamily: $("fontFamily"), fontFile: $("fontFile"),
+        fontSize: $("fontSize"), fontSizeNumber: $("fontSizeNumber"), fontColor: $("fontColor"), fontColorText: $("fontColorText"),
+        textAlign: $("textAlign"), maxWidth: $("maxWidth"), fontBold: $("fontBold"), autoFit: $("autoFit"),
+        useStroke: $("useStroke"), useShadow: $("useShadow"), strokeControls: $("strokeControls"),
+        strokeColor: $("strokeColor"), strokeWidth: $("strokeWidth"),
+        centerBtn: $("centerBtn"), resetStyleBtn: $("resetStyleBtn"),
+        outputFormat: $("outputFormat"), quality: $("quality"), qualityValue: $("qualityValue"),
+        exportBtn: $("exportBtn"), previewDownloadBtn: $("previewDownloadBtn"), cancelBtn: $("cancelBtn"),
+        progress: $("progress"), progressFill: $("progressFill"), status: $("status"),
+        prevBtn: $("prevBtn"), nextBtn: $("nextBtn"), personSelect: $("personSelect"),
+        emptyPreview: $("emptyPreview"), canvasWrap: $("canvasWrap"), canvas: $("canvas"), positionReadout: $("positionReadout")
+      };
+
+      const ctx = E.canvas.getContext("2d", { alpha: true });
+      const LAYERS = ["name", "affiliation", "course"];
+      const LAYER_LABELS = { name: "ชื่อ–นามสกุล", affiliation: "สังกัด", course: "ชื่อหลักสูตร" };
+
+      const BADGE_LAYOUT = { columns: 3, rows: 3, perPage: 9, widthMm: 90, heightMm: 55, dpi: 300 };
+      const PAPER_MM = { a4: { width: 297, height: 210 }, letter: { width: 279.4, height: 215.9 } };
+
+      const BASE_STYLE = {
+        family: "Prompt", size: 60, color: "#123B70", align: "center", maxWidth: 88,
+        bold: true, fit: true, stroke: false, shadow: false, strokeColor: "#FFFFFF", strokeWidth: 3
+      };
+
+      const DEFAULT_POSITIONS = {
+        name: { x: 0.5, y: 0.44 },
+        affiliation: { x: 0.5, y: 0.60 },
+        course: { x: 0.5, y: 0.78 }
+      };
+
+      const DEFAULT_STYLES = {
+        name: { ...BASE_STYLE, size: 74 },
+        affiliation: { ...BASE_STYLE, size: 36, bold: false },
+        course: { ...BASE_STYLE, size: 30, bold: false }
+      };
+
+      // Default badge template URL with built-in SVG fallback
+      const DEFAULT_TEMPLATE_NAME = "fa2prngrn80rkkgndbol.png";
+      const DEFAULT_TEMPLATE_URI = "https://res.cloudinary.com/daytjjgll/image/upload/v1797821466/fa2prngrn80rkkgndbol.png";
+      const FALLBACK_TEMPLATE_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="1063" height="650" viewBox="0 0 1063 650">
+          <defs>
+            <linearGradient id="hdr" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#082f5f"/>
+              <stop offset="65%" stop-color="#145897"/>
+              <stop offset="100%" stop-color="#1d6db0"/>
+            </linearGradient>
+          </defs>
+          <rect width="1063" height="650" fill="#ffffff"/>
+          <rect width="1063" height="122" fill="url(#hdr)"/>
+          <rect y="122" width="1063" height="10" fill="#c59a46"/>
+          <rect x="20" y="20" width="1023" height="610" rx="18" fill="none" stroke="#d7e2ec" stroke-width="3"/>
+          <text x="531.5" y="72" text-anchor="middle" font-family="Prompt,Tahoma,sans-serif" font-size="30" font-weight="700" fill="#ffffff">กองฝึกอบรมภูมิภาค 1 • การประปาส่วนภูมิภาค</text>
+          <rect y="608" width="1063" height="42" fill="#f3f6fa"/>
+        </svg>`
+      );
+
+      const clone = obj => JSON.parse(JSON.stringify(obj));
+      const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+      const state = {
+        image: null, imageName: "", imageWidth: 0, imageHeight: 0, previewScale: 1,
+        names: "", course: "", badgePaperSize: "a4", badgeCutLines: true,
+        selectedIndex: 0, active: "name",
+        positions: clone(DEFAULT_POSITIONS),
+        styles: clone(DEFAULT_STYLES),
+        bounds: {}
+      };
+
+      const excelSession = { fileName: "", sheets: [], sheetIndex: 0 };
+      let drag = null, exporting = false, cancelRequested = false;
+
+      // Helpers
+      function escapeHtml(v) {
+        return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+      }
+      function safeName(v) {
+        return (String(v).normalize("NFC").replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").replace(/\s+/g, " ").trim() || "ไม่ระบุชื่อ").slice(0, 120);
+      }
+      function stamp() {
+        const d = new Date(), p = n => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`;
+      }
+      function formatBytes(n) {
+        if (!n) return "0 B";
+        const u = ["B", "KB", "MB", "GB"], i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), 3);
+        return `${(n / 1024 ** i).toFixed(i ? 1 : 0)} ${u[i]}`;
+      }
+      function setStatus(text = "", type = "") {
+        E.status.textContent = text;
+        E.status.className = "status" + (type ? " " + type : "");
+      }
+      function setExcelStatus(text = "", type = "") {
+        E.excelStatus.textContent = text;
+        E.excelStatus.className = "excel-status" + (type ? " " + type : "");
+      }
+      function showProgress(i, total, text) {
+        E.progress.classList.add("show");
+        E.progressFill.style.width = (total ? Math.round((i / total) * 100) : 0) + "%";
+        setStatus(text);
+      }
+      function download(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+      function blobFromCanvas(canvas, type, quality) {
+        return new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error("สร้างไฟล์รูปภาพไม่สำเร็จ"))), type, quality));
+      }
+
+      // Participants
+      function participants() {
+        return state.names.split(/\r?\n/).map(v => v.trim()).filter(Boolean).map(line => {
+          const parts = line.split(/\s*[|\t]\s*/);
+          return { name: (parts.shift() || "").trim(), affiliation: parts.join(" | ").trim() };
+        }).filter(item => item.name);
+      }
+      function names() { return participants().map(p => p.name); }
+      function currentParticipant() { return participants()[state.selectedIndex] || { name: "ชื่อ–นามสกุล", affiliation: "สังกัด" }; }
+
+      function updateNamesUI() {
+        const people = participants();
+        E.nameCount.textContent = people.length.toLocaleString("th-TH") + " รายชื่อ";
+        E.personSelect.innerHTML = people.length
+          ? people.map((p, i) => `<option value="${i}">${i + 1}. ${escapeHtml(p.name)}${p.affiliation ? " — " + escapeHtml(p.affiliation) : ""}</option>`).join("")
+          : '<option value="">ยังไม่มีรายชื่อ</option>';
+        state.selectedIndex = Math.min(state.selectedIndex, Math.max(0, people.length - 1));
+        if (people.length) E.personSelect.value = String(state.selectedIndex);
+        E.prevBtn.disabled = !people.length;
+        E.nextBtn.disabled = !people.length;
+        draw();
+      }
+
+      // Template Loading
+      function calculatePreviewSize() {
+        const max = 1800;
+        state.previewScale = Math.min(1, max / Math.max(state.imageWidth, state.imageHeight));
+        E.canvas.width = Math.round(state.imageWidth * state.previewScale);
+        E.canvas.height = Math.round(state.imageHeight * state.previewScale);
+      }
+
+      function loadDefaultTemplate() {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          if (state.image) return;
+          state.image = img;
+          state.imageName = img.src === FALLBACK_TEMPLATE_URI ? "เทมเพลตป้ายชื่อมาตรฐาน กฝภ.1.svg" : DEFAULT_TEMPLATE_NAME;
+          state.imageWidth = img.naturalWidth;
+          state.imageHeight = img.naturalHeight;
+          calculatePreviewSize();
+          E.templateMeta.textContent = `${state.imageName} · ${state.imageWidth.toLocaleString()} × ${state.imageHeight.toLocaleString()} px · เทมเพลตเริ่มต้น`;
+          draw();
+        };
+        img.onerror = () => {
+          if (img.src !== FALLBACK_TEMPLATE_URI) {
+            img.removeAttribute("crossorigin");
+            img.src = FALLBACK_TEMPLATE_URI;
+          }
+        };
+        img.src = DEFAULT_TEMPLATE_URI;
+      }
+
+      function handleImage(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          setStatus("กรุณาเลือกไฟล์รูปภาพ (PNG / JPG / WEBP)", "error");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => setStatus("อ่านไฟล์ไม่สำเร็จ", "error");
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => setStatus("เปิดรูปภาพไม่สำเร็จ", "error");
+          img.onload = () => {
+            state.image = img;
+            state.imageName = file.name;
+            state.imageWidth = img.naturalWidth;
+            state.imageHeight = img.naturalHeight;
+            calculatePreviewSize();
+            if (state.styles.name.size === DEFAULT_STYLES.name.size) {
+              state.styles.name.size = clamp(Math.round(state.imageWidth * 0.075), 20, 250);
+            }
+            E.templateMeta.textContent = `${file.name} · ${state.imageWidth.toLocaleString()} × ${state.imageHeight.toLocaleString()} px · ${formatBytes(file.size)}`;
+            syncControls();
+            draw();
+            setStatus("โหลดเทมเพลตเรียบร้อยแล้ว", "success");
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Layer Styling & Canvas Drawing
+      function updatePositionReadout() {
+        const p = state.positions[state.active];
+        E.positionReadout.textContent = `ตำแหน่ง X ${(p.x * 100).toFixed(1)}% · Y ${(p.y * 100).toFixed(1)}%`;
+      }
+
+      function currentStyle() { return state.styles[state.active]; }
+
+      function syncControls() {
+        const s = currentStyle();
+        E.fontFamily.value = s.family;
+        if (E.fontFamily.value !== s.family) {
+          const opt = document.createElement("option");
+          opt.value = s.family;
+          opt.textContent = s.family;
+          E.fontFamily.appendChild(opt);
+          E.fontFamily.value = s.family;
+        }
+        E.fontSize.value = Math.min(s.size, 500);
+        E.fontSizeNumber.value = s.size;
+        E.fontColor.value = s.color;
+        E.fontColorText.value = s.color.toUpperCase();
+        E.textAlign.value = s.align;
+        E.maxWidth.value = s.maxWidth;
+        E.fontBold.checked = s.bold;
+        E.autoFit.checked = s.fit;
+        E.useStroke.checked = s.stroke;
+        E.useShadow.checked = s.shadow;
+        E.strokeColor.value = s.strokeColor;
+        E.strokeWidth.value = s.strokeWidth;
+        E.strokeControls.hidden = !s.stroke;
+        E.layerSelect.value = state.active;
+        E.selectedLayer.textContent = "กำลังแก้ไข: " + LAYER_LABELS[state.active];
+        updatePositionReadout();
+      }
+
+      function applyControls() {
+        const s = currentStyle();
+        s.family = E.fontFamily.value;
+        s.size = clamp(Number(E.fontSizeNumber.value) || 60, 8, 1000);
+        s.color = E.fontColor.value;
+        s.align = E.textAlign.value;
+        s.maxWidth = clamp(Number(E.maxWidth.value) || 88, 10, 100);
+        s.bold = E.fontBold.checked;
+        s.fit = E.autoFit.checked;
+        s.stroke = E.useStroke.checked;
+        s.shadow = E.useShadow.checked;
+        s.strokeColor = E.strokeColor.value;
+        s.strokeWidth = clamp(Number(E.strokeWidth.value) || 3, 1, 30);
+      }
+
+      function setActiveLayer(layer) {
+        if (!LAYERS.includes(layer)) layer = "name";
+        state.active = layer;
+        syncControls();
+        draw();
+      }
+
+      function textValue(layer, name, index, preview) {
+        let value = "";
+        if (layer === "name") value = name;
+        else if (layer === "affiliation") value = (participants()[index] || {}).affiliation || "";
+        else if (layer === "course") value = state.course || "";
+        return value || (preview && layer !== "name" ? LAYER_LABELS[layer] : "");
+      }
+
+      function fontSizeFor(c, text, s, canvasWidth, scale) {
+        let size = s.size * scale;
+        c.font = `${s.bold ? 700 : 400} ${size}px "${s.family}",Prompt,Tahoma,sans-serif`;
+        const max = (canvasWidth * s.maxWidth) / 100;
+        const measured = c.measureText(text).width;
+        if (s.fit && measured > max && measured > 0) {
+          size = Math.max(6 * scale, (size * max) / measured);
+          c.font = `${s.bold ? 700 : 400} ${size}px "${s.family}",Prompt,Tahoma,sans-serif`;
+        }
+        return size;
+      }
+
+      function drawLayer(c, cw, ch, text, layer, scale, preview, selected, isPlaceholder) {
+        if (!text) return;
+        const s = state.styles[layer];
+        const p = state.positions[layer];
+        const size = fontSizeFor(c, text, s, cw, scale);
+        const x = p.x * cw;
+        const y = p.y * ch;
+
+        c.save();
+        c.font = `${s.bold ? 700 : 400} ${size}px "${s.family}",Prompt,Tahoma,sans-serif`;
+        c.textAlign = s.align;
+        c.textBaseline = "middle";
+        c.fillStyle = s.color;
+        c.globalAlpha = isPlaceholder ? 0.38 : 1;
+        c.lineJoin = "round";
+
+        if (s.shadow) {
+          c.shadowColor = "rgba(0,0,0,0.34)";
+          c.shadowBlur = Math.max(2, size * 0.1);
+          c.shadowOffsetX = Math.max(1, size * 0.035);
+          c.shadowOffsetY = Math.max(1, size * 0.05);
+        }
+        if (s.stroke) {
+          c.lineWidth = s.strokeWidth * scale;
+          c.strokeStyle = s.strokeColor;
+          c.strokeText(text, x, y);
+        }
+        c.fillText(text, x, y);
+
+        if (preview) {
+          const m = c.measureText(text);
+          const h = (m.actualBoundingBoxAscent || size * 0.75) + (m.actualBoundingBoxDescent || size * 0.25);
+          let left = x - m.width / 2;
+          if (s.align === "left") left = x;
+          if (s.align === "right") left = x - m.width;
+          const b = { left: left - 14, right: left + m.width + 14, top: y - h / 2 - 14, bottom: y + h / 2 + 14 };
+          state.bounds[layer] = b;
+
+          if (selected) {
+            c.globalAlpha = 1;
+            c.shadowColor = "transparent";
+            c.setLineDash([8, 6]);
+            c.lineWidth = 2;
+            c.strokeStyle = "rgba(18, 103, 214, 0.94)";
+            c.fillStyle = "rgba(18, 103, 214, 0.07)";
+            c.fillRect(b.left, b.top, b.right - b.left, b.bottom - b.top);
+            c.strokeRect(b.left, b.top, b.right - b.left, b.bottom - b.top);
+            c.setLineDash([]);
+          }
+        }
+        c.restore();
+      }
+
+      function drawAll(c, cw, ch, name, index, scale, preview = false) {
+        state.bounds = {};
+        ["course", "affiliation", "name"].forEach(layer => {
+          const actual = textValue(layer, name, index, false);
+          const text = preview ? textValue(layer, name, index, true) : actual;
+          drawLayer(c, cw, ch, text, layer, scale, preview, preview && layer === state.active, preview && !actual && layer !== "name");
+        });
+      }
+
+      function draw() {
+        if (!state.image) {
+          E.emptyPreview.hidden = false;
+          E.canvasWrap.hidden = true;
+          updatePositionReadout();
+          return;
+        }
+        E.emptyPreview.hidden = true;
+        E.canvasWrap.hidden = false;
+        ctx.clearRect(0, 0, E.canvas.width, E.canvas.height);
+        ctx.drawImage(state.image, 0, 0, E.canvas.width, E.canvas.height);
+        drawAll(ctx, E.canvas.width, E.canvas.height, currentParticipant().name, state.selectedIndex, state.previewScale, true);
+        updatePositionReadout();
+      }
+
+      function outputCanvas(name, index, opaque = false) {
+        const c = document.createElement("canvas");
+        c.width = state.imageWidth;
+        c.height = state.imageHeight;
+        const x = c.getContext("2d", { alpha: !opaque });
+        if (opaque) {
+          x.fillStyle = "#fff";
+          x.fillRect(0, 0, c.width, c.height);
+        }
+        x.drawImage(state.image, 0, 0, c.width, c.height);
+        drawAll(x, c.width, c.height, name, index, 1, false);
+        return c;
+      }
+
+      // Excel / CSV / TSV Importer
+      const HEADER_ALIASES = {
+        fullName: ["ชื่อเต็ม", "ชื่อสกุล", "ชื่อและนามสกุล", "ชื่อ-นามสกุล", "ชื่อ นามสกุล", "fullname", "name"],
+        firstName: ["ชื่อ", "ชื่อตัว", "ชื่อจริง", "firstname", "givenname", "nickname", "ชื่อเล่น"],
+        affiliation: ["สังกัด", "หน่วยงาน", "องค์กร", "ส่วนงาน", "ฝ่าย", "กอง", "department", "affiliation", "organization", "unit"]
+      };
+
+      function normalizeHeader(value) {
+        return String(value ?? "").replace(/\uFEFF/g, "").replace(/[ \t\r\n_\-–—./\\()（）[\]{}:：]+/g, "").toLowerCase().trim();
+      }
+      function columnNumberFromRef(ref) {
+        const letters = (String(ref || "").match(/[A-Z]+/i) || ["A"])[0].toUpperCase();
+        let num = 0;
+        for (const ch of letters) num = num * 26 + ch.charCodeAt(0) - 64;
+        return num - 1;
+      }
+      function columnLetter(index) {
+        let v = Math.max(0, Number(index) || 0) + 1, out = "";
+        while (v > 0) {
+          const rem = (v - 1) % 26;
+          out = String.fromCharCode(65 + rem) + out;
+          v = Math.floor((v - 1) / 26);
+        }
+        return out;
+      }
+      function normalizeZipPath(base, target) {
+        const parts = (base + "/" + target).split("/"), out = [];
+        parts.forEach(p => { if (!p || p === ".") return; if (p === "..") out.pop(); else out.push(p); });
+        return out.join("/");
+      }
+
+      function parseDelimitedText(text) {
+        const clean = String(text || "").replace(/^\uFEFF/, "");
+        const firstLine = clean.split(/\r?\n/, 1)[0] || "";
+        const delimiter = firstLine.includes("\t") ? "\t" : (firstLine.split(";").length > firstLine.split(",").length ? ";" : ",");
+        const rows = [];
+        let row = [], cell = "", quoted = false;
+
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          if (ch === '"') {
+            if (quoted && clean[i + 1] === '"') { cell += '"'; i++; }
+            else quoted = !quoted;
+          } else if (ch === delimiter && !quoted) {
+            row.push(cell); cell = "";
+          } else if ((ch === "\n" || ch === "\r") && !quoted) {
+            if (ch === "\r" && clean[i + 1] === "\n") i++;
+            row.push(cell); cell = "";
+            if (row.some(v => String(v).trim() !== "")) rows.push(row);
+            row = [];
+          } else {
+            cell += ch;
+          }
+        }
+        row.push(cell);
+        if (row.some(v => String(v).trim() !== "")) rows.push(row);
+        return rows;
+      }
+
+      function parseSheetRows(sheetXml, sharedStrings) {
+        const output = [];
+        [...sheetXml.getElementsByTagName("row")].forEach(rowNode => {
+          const values = [];
+          [...rowNode.getElementsByTagName("c")].forEach(cell => {
+            const index = columnNumberFromRef(cell.getAttribute("r"));
+            const type = cell.getAttribute("t") || "";
+            let value = "";
+            if (type === "inlineStr") {
+              value = [...cell.getElementsByTagName("t")].map(t => t.textContent || "").join("");
+            } else {
+              const vNode = cell.getElementsByTagName("v")[0];
+              const raw = vNode ? vNode.textContent || "" : "";
+              if (type === "s") value = sharedStrings[Number(raw)] ?? "";
+              else if (type === "b") value = raw === "1" ? "TRUE" : "FALSE";
+              else value = raw;
+            }
+            values[index] = value;
+          });
+          if (values.some(v => String(v ?? "").trim() !== "")) output.push(values);
+        });
+        return output;
+      }
+
+      async function readXlsxWorkbook(file) {
+        if (typeof JSZip === "undefined") throw new Error("ไม่พบระบบอ่านไฟล์ Excel กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วเปิดหน้าเว็บใหม่");
+        const zip = await JSZip.loadAsync(await file.arrayBuffer());
+        const parser = new DOMParser();
+        const wbFile = zip.file("xl/workbook.xml");
+        const relsFile = zip.file("xl/_rels/workbook.xml.rels");
+        if (!wbFile || !relsFile) throw new Error("รูปแบบไฟล์ Excel ไม่ถูกต้องหรือไฟล์เสียหาย");
+
+        const wbXml = parser.parseFromString(await wbFile.async("text"), "application/xml");
+        const relsXml = parser.parseFromString(await relsFile.async("text"), "application/xml");
+        if (wbXml.querySelector("parsererror") || relsXml.querySelector("parsererror")) {
+          throw new Error("ไม่สามารถอ่านโครงสร้างไฟล์ Excel ได้");
+        }
+
+        let sharedStrings = [];
+        const sharedFile = zip.file("xl/sharedStrings.xml");
+        if (sharedFile) {
+          const sharedXml = parser.parseFromString(await sharedFile.async("text"), "application/xml");
+          sharedStrings = [...sharedXml.getElementsByTagName("si")].map(si =>
+            [...si.getElementsByTagName("t")].map(t => t.textContent || "").join("")
+          );
+        }
+
+        const rels = [...relsXml.getElementsByTagName("Relationship")];
+        const sheets = [];
+        for (const sheetNode of [...wbXml.getElementsByTagName("sheet")]) {
+          const rId = sheetNode.getAttribute("r:id") || sheetNode.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+          const rel = rels.find(r => r.getAttribute("Id") === rId);
+          if (!rel) continue;
+          const target = rel.getAttribute("Target") || "";
+          const path = target.startsWith("/") ? target.replace(/^\/+/, "") : normalizeZipPath("xl", target);
+          const sFile = zip.file(path);
+          if (!sFile) continue;
+          const sXml = parser.parseFromString(await sFile.async("text"), "application/xml");
+          if (!sXml.querySelector("parsererror")) {
+            sheets.push({ name: sheetNode.getAttribute("name") || `Sheet ${sheets.length + 1}`, rows: parseSheetRows(sXml, sharedStrings) });
+          }
+        }
+        if (!sheets.length) throw new Error("ไม่พบชีตที่อ่านได้ในไฟล์ Excel");
+        return sheets;
+      }
+
+      async function readWorkbookFile(file) {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        if (ext === "csv" || ext === "tsv") return [{ name: file.name, rows: parseDelimitedText(await file.text()) }];
+        if (ext === "xls") throw new Error("ไฟล์ .XLS รุ่นเก่ายังไม่รองรับ กรุณาบันทึกเป็น .XLSX ก่อนนำเข้า");
+        if (ext !== "xlsx" && ext !== "xlsm") throw new Error("กรุณาเลือกไฟล์ .XLSX, .XLSM, .CSV หรือ .TSV");
+        return readXlsxWorkbook(file);
+      }
+
+      function selectedSheet() { return excelSession.sheets[excelSession.sheetIndex] || { name: "", rows: [] }; }
+      function headerRowIndex() { const v = Number(E.excelHeaderRow.value); return Number.isFinite(v) ? v : -1; }
+
+      function currentColumnLabels() {
+        const sheet = selectedSheet();
+        const count = Math.max(0, ...(sheet.rows || []).map(r => r.length));
+        const hIdx = headerRowIndex();
+        return Array.from({ length: count }, (_, idx) => {
+          const raw = hIdx >= 0 ? String(sheet.rows[hIdx]?.[idx] ?? "").trim() : "";
+          return { index: idx, letter: columnLetter(idx), header: raw, label: raw ? `${columnLetter(idx)} — ${raw}` : `คอลัมน์ ${columnLetter(idx)}` };
+        });
+      }
+
+      function fillMappingSelect(select, columns) {
+        const prev = select.value;
+        select.innerHTML = '<option value="">— ไม่ใช้คอลัมน์นี้ —</option>';
+        columns.forEach(col => {
+          const opt = document.createElement("option");
+          opt.value = String(col.index);
+          opt.textContent = col.label;
+          select.appendChild(opt);
+        });
+        if ([...select.options].some(o => o.value === prev)) select.value = prev;
+      }
+
+      function findAliasColumn(columns, key) {
+        const aliases = (HEADER_ALIASES[key] || []).map(normalizeHeader);
+        return columns.find(c => aliases.includes(normalizeHeader(c.header)))?.index;
+      }
+
+      function autoMapColumns() {
+        const cols = currentColumnLabels();
+        [E.mapBadgeName, E.mapAffiliation].forEach(sel => fillMappingSelect(sel, cols));
+        const firstName = findAliasColumn(cols, "firstName");
+        const fullName = findAliasColumn(cols, "fullName");
+        const affiliation = findAliasColumn(cols, "affiliation");
+
+        if (firstName !== undefined) E.mapBadgeName.value = String(firstName);
+        else if (fullName !== undefined) E.mapBadgeName.value = String(fullName);
+        else if (cols.length) E.mapBadgeName.value = "0";
+
+        if (affiliation !== undefined) E.mapAffiliation.value = String(affiliation);
+        else if (cols.length >= 2) E.mapAffiliation.value = "1";
+      }
+
+      function buildHeaderRowOptions() {
+        const rows = selectedSheet().rows;
+        E.excelHeaderRow.innerHTML = '<option value="-1">ไม่มีหัวตาราง</option>';
+        const limit = Math.min(rows.length, 50);
+        for (let i = 0; i < limit; i++) {
+          const preview = (rows[i] || []).filter(v => String(v ?? "").trim()).slice(0, 4).join(" | ");
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = `แถวที่ ${i + 1}${preview ? " — " + preview : ""}`;
+          E.excelHeaderRow.appendChild(opt);
+        }
+
+        let autoIndex = -1;
+        const allAliases = Object.values(HEADER_ALIASES).flat().map(normalizeHeader);
+        for (let i = 0; i < Math.min(rows.length, 30); i++) {
+          if ((rows[i] || []).map(normalizeHeader).some(v => allAliases.includes(v))) {
+            autoIndex = i;
+            break;
+          }
+        }
+        E.excelHeaderRow.value = String(autoIndex);
+        E.excelDataStartRow.value = String(autoIndex >= 0 ? autoIndex + 2 : 1);
+      }
+
+      function normalizePrefixForCompare(v) {
+        return String(v || "").toLowerCase().replace(/[.\s\u00A0]+/g, "").trim();
+      }
+
+      function stripPrefixAndSurname(value) {
+        const custom = String(E.badgePrefixList.value || "").split(/\r?\n|,/).map(v => v.trim()).filter(Boolean);
+        const prefixes = [...new Set(custom)].sort((a, b) => normalizePrefixForCompare(b).length - normalizePrefixForCompare(a).length);
+
+        let text = String(value || "").trim().replace(/\s+/g, " ");
+        let compact = normalizePrefixForCompare(text);
+        let changed = true;
+        while (changed && text) {
+          changed = false;
+          for (const prefix of prefixes) {
+            const np = normalizePrefixForCompare(prefix);
+            if (!np || !compact.startsWith(np)) continue;
+            let consumed = 0, count = 0;
+            while (consumed < text.length && count < np.length) {
+              if (!/[.\s\u00A0]/.test(text[consumed])) count++;
+              consumed++;
+            }
+            if (count === np.length) {
+              text = text.slice(consumed).replace(/^[.\s\u00A0]+/, "").trim();
+              compact = normalizePrefixForCompare(text);
+              changed = true;
+              break;
+            }
+          }
+        }
+        return text.split(/\s+/)[0] || "";
+      }
+
+      function cellText(row, idxVal) {
+        if (idxVal === "" || idxVal == null) return "";
+        const idx = Number(idxVal);
+        return Number.isInteger(idx) && idx >= 0 ? String(row[idx] ?? "").trim() : "";
+      }
+
+      function mappedRows(limit = Infinity) {
+        const start = Math.max(0, (Number(E.excelDataStartRow.value) || 1) - 1);
+        const source = selectedSheet().rows.slice(start);
+        const imported = [];
+        let skipped = 0;
+
+        for (const row of source) {
+          if (imported.length >= limit) break;
+          let displayName = cellText(row, E.mapBadgeName.value);
+          const affiliation = cellText(row, E.mapAffiliation.value);
+          if (E.badgeNameTransform.value === "first-name") displayName = stripPrefixAndSurname(displayName);
+          if (displayName) imported.push(affiliation ? `${displayName} | ${affiliation}` : displayName);
+          else skipped++;
+        }
+        return { imported, skipped };
+      }
+
+      function updateMappedImportPreview() {
+        if (E.excelMappingPanel.hidden) return;
+        const preview = mappedRows(3);
+        E.excelImportPreview.innerHTML = preview.imported.length
+          ? `<strong>ตัวอย่างผลลัพธ์:</strong> ${preview.imported.map(escapeHtml).join(" · ")}`
+          : '<span class="mapping-required">ยังสร้างรายชื่อไม่ได้ กรุณาเลือกคอลัมน์ชื่อให้ถูกต้อง</span>';
+      }
+
+      function renderExcelPreview() {
+        const rows = selectedSheet().rows;
+        const cols = currentColumnLabels();
+        const start = Math.max(0, (Number(E.excelDataStartRow.value) || 1) - 1);
+        const previewRows = rows.slice(start, start + 10);
+
+        if (!rows.length) {
+          E.excelPreviewWrap.innerHTML = '<div class="help" style="padding:12px">ชีตนี้ไม่มีข้อมูล</div>';
+          E.excelImportPreview.textContent = "";
+          return;
+        }
+        const ths = cols.map(c => `<th title="${escapeHtml(c.header || c.label)}"><span class="column-letter">${c.letter}</span>${escapeHtml(c.header || "ไม่มีหัวตาราง")}</th>`).join("");
+        const trs = previewRows.map((row, idx) => {
+          const tds = cols.map(c => `<td title="${escapeHtml(String(row[c.index] ?? ""))}">${escapeHtml(String(row[c.index] ?? ""))}</td>`).join("");
+          return `<tr><td class="row-number">${start + idx + 1}</td>${tds}</tr>`;
+        }).join("");
+
+        E.excelPreviewWrap.innerHTML = `<table class="excel-preview-table"><thead><tr><th class="row-number">แถว</th>${ths}</tr></thead><tbody>${trs || `<tr><td colspan="${cols.length + 1}">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>`}</tbody></table>`;
+        updateMappedImportPreview();
+      }
+
+      function closeExcelMapping(clear = false) {
+        E.excelMappingPanel.hidden = true;
+        if (clear) { excelSession.fileName = ""; excelSession.sheets = []; excelSession.sheetIndex = 0; }
+      }
+
+      async function prepareExcelFile(file) {
+        if (!file) return;
+        setExcelStatus(`กำลังอ่านไฟล์ ${file.name}...`);
+        E.excelInput.disabled = true;
+        closeExcelMapping(true);
+        try {
+          const sheets = await readWorkbookFile(file);
+          excelSession.fileName = file.name;
+          excelSession.sheets = sheets;
+          excelSession.sheetIndex = 0;
+          E.excelMappingPanel.hidden = false;
+          E.excelSheetSelect.innerHTML = sheets.map((s, i) => `<option value="${i}">${i + 1}. ${escapeHtml(s.name)} (${s.rows.length} แถว)</option>`).join("");
+          buildHeaderRowOptions();
+          autoMapColumns();
+          renderExcelPreview();
+          setExcelStatus(`อ่านไฟล์ “${file.name}” สำเร็จ พบ ${sheets.length} ชีต กรุณาจับคู่คอลัมน์ก่อนนำเข้า`, "success");
+        } catch (err) {
+          setExcelStatus(err.message || "ไม่สามารถอ่านไฟล์ได้", "error");
+        } finally {
+          E.excelInput.disabled = false;
+          E.excelInput.value = "";
+        }
+      }
+
+      function confirmMappedExcelImport() {
+        if (!excelSession.sheets.length) return setExcelStatus("กรุณาเลือกไฟล์รายชื่อก่อน", "error");
+        if (E.mapBadgeName.value === "") return setExcelStatus("กรุณาเลือกคอลัมน์ชื่อสำหรับป้ายชื่อ", "error");
+        const converted = mappedRows();
+        if (!converted.imported.length) return setExcelStatus("ไม่พบรายชื่อที่นำเข้าได้จากคอลัมน์และแถวที่เลือก", "error");
+
+        const current = state.names.trim();
+        const incoming = converted.imported.join("\n");
+        state.names = E.excelImportMode.value === "append" && current ? `${current}\n${incoming}` : incoming;
+        E.namesInput.value = state.names;
+        updateNamesUI();
+        setExcelStatus(`นำเข้า ${converted.imported.length} รายชื่อจากชีต “${selectedSheet().name}” สำเร็จ${converted.skipped ? ` (ข้าม ${converted.skipped} แถว)` : ""}`, "success");
+        closeExcelMapping(false);
+      }
+
+      function downloadExcelTemplate() {
+        const rows = [
+          ["ลำดับ", "ชื่อหรือชื่อเต็ม", "หน่วยงาน/สังกัด", "ข้อมูลอื่น"],
+          ["1", "สมชาย", "กองฝึกอบรมภูมิภาค 1", "ตัวอย่าง"],
+          ["2", "นางสาวอรทัย รักการเรียน", "กปภ.สาขาเชียงใหม่", "ตัวอย่าง"]
+        ];
+        const csv = "\uFEFF" + rows.map(r => r.map(v => /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(",")).join("\r\n");
+        download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "ตัวอย่างนำเข้าป้ายชื่อ.csv");
+        setExcelStatus("ดาวน์โหลดไฟล์ตัวอย่างแล้ว", "success");
+      }
+
+      // Badge 9-up Sheet Export
+      function setExporting(v) {
+        exporting = v;
+        E.exportBtn.disabled = v;
+        E.previewDownloadBtn.disabled = v;
+        E.cancelBtn.disabled = !v;
+        E.badgePaperSize.disabled = v;
+        E.badgeCutLines.disabled = v;
+      }
+
+      function badgeLayout() {
+        const paperKey = state.badgePaperSize || "a4";
+        const paper = PAPER_MM[paperKey] || PAPER_MM.a4;
+        return {
+          paperKey,
+          paperWidth: paper.width,
+          paperHeight: paper.height,
+          badgeWidth: BADGE_LAYOUT.widthMm,
+          badgeHeight: BADGE_LAYOUT.heightMm,
+          marginX: (paper.width - BADGE_LAYOUT.columns * BADGE_LAYOUT.widthMm) / 2,
+          marginY: (paper.height - BADGE_LAYOUT.rows * BADGE_LAYOUT.heightMm) / 2
+        };
+      }
+
+      function createBadgeSheetCanvas(list, startIndex) {
+        const layout = badgeLayout();
+        const pxPerMm = BADGE_LAYOUT.dpi / 25.4;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(layout.paperWidth * pxPerMm);
+        canvas.height = Math.round(layout.paperHeight * pxPerMm);
+        const c = canvas.getContext("2d", { alpha: false });
+        c.fillStyle = "#fff";
+        c.fillRect(0, 0, canvas.width, canvas.height);
+
+        const bw = layout.badgeWidth * pxPerMm, bh = layout.badgeHeight * pxPerMm;
+        const mx = layout.marginX * pxPerMm, my = layout.marginY * pxPerMm;
+
+        for (let slot = 0; slot < BADGE_LAYOUT.perPage; slot++) {
+          const col = slot % BADGE_LAYOUT.columns, row = Math.floor(slot / BADGE_LAYOUT.columns);
+          const x = mx + col * bw, y = my + row * bh, index = startIndex + slot;
+          c.save();
+          c.translate(x, y);
+          c.beginPath(); c.rect(0, 0, bw, bh); c.clip();
+          c.drawImage(state.image, 0, 0, bw, bh);
+          if (index < list.length) drawAll(c, bw, bh, list[index], index, bw / state.imageWidth, false);
+          c.restore();
+
+          if (state.badgeCutLines) {
+            c.save();
+            c.strokeStyle = "#777";
+            c.lineWidth = Math.max(1, 0.15 * pxPerMm);
+            c.strokeRect(x, y, bw, bh);
+            c.restore();
+          }
+        }
+        return canvas;
+      }
+
+      async function exportAll() {
+        if (!state.image) return setStatus("กรุณาอัปโหลดเทมเพลตก่อน", "error");
+        const list = names();
+        if (!list.length) return setStatus("กรุณาเพิ่มรายชื่ออย่างน้อย 1 รายชื่อ", "error");
+        if (exporting) return;
+
+        const format = E.outputFormat.value;
+        const q = Number(E.quality.value) / 100;
+        const layout = badgeLayout();
+        const pageCount = Math.ceil(list.length / BADGE_LAYOUT.perPage);
+        cancelRequested = false;
+        setExporting(true);
+
+        try {
+          if (format === "badgepdf") {
+            if (!window.jspdf) throw new Error("โหลดระบบ PDF ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต");
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: layout.paperKey === "a4" ? "a4" : "letter", compress: true });
+
+            for (let page = 0; page < pageCount; page++) {
+              if (cancelRequested) break;
+              if (page > 0) pdf.addPage(layout.paperKey === "a4" ? "a4" : "letter", "landscape");
+              showProgress(page, pageCount, `กำลังจัดหน้าป้าย ${page + 1}/${pageCount}`);
+
+              for (let slot = 0; slot < BADGE_LAYOUT.perPage; slot++) {
+                const col = slot % BADGE_LAYOUT.columns, row = Math.floor(slot / BADGE_LAYOUT.columns);
+                const x = layout.marginX + col * BADGE_LAYOUT.widthMm;
+                const y = layout.marginY + row * BADGE_LAYOUT.heightMm;
+                const index = page * BADGE_LAYOUT.perPage + slot;
+
+                let badge;
+                if (index < list.length) {
+                  badge = outputCanvas(list[index], index, true);
+                } else {
+                  badge = document.createElement("canvas");
+                  badge.width = state.imageWidth;
+                  badge.height = state.imageHeight;
+                  const bx = badge.getContext("2d");
+                  bx.fillStyle = "#fff";
+                  bx.fillRect(0, 0, badge.width, badge.height);
+                  bx.drawImage(state.image, 0, 0, badge.width, badge.height);
+                }
+                pdf.addImage(badge.toDataURL("image/jpeg", q), "JPEG", x, y, BADGE_LAYOUT.widthMm, BADGE_LAYOUT.heightMm, undefined, "FAST");
+                badge.width = badge.height = 1;
+
+                if (state.badgeCutLines) {
+                  pdf.setDrawColor(120);
+                  pdf.setLineWidth(0.15);
+                  pdf.rect(x, y, BADGE_LAYOUT.widthMm, BADGE_LAYOUT.heightMm);
+                }
+              }
+              await new Promise(r => setTimeout(r, 0));
+            }
+            if (!cancelRequested) {
+              showProgress(pageCount, pageCount, "กำลังบันทึก PDF...");
+              download(pdf.output("blob"), `ป้ายชื่อ_9ป้ายต่อหน้า_${stamp()}.pdf`);
+            }
+          } else {
+            if (typeof JSZip === "undefined") throw new Error("โหลดระบบ ZIP ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต");
+            const zip = new JSZip();
+            const isPng = format === "badgepng";
+            const ext = isPng ? "png" : "jpg";
+            const mime = isPng ? "image/png" : "image/jpeg";
+
+            for (let page = 0; page < pageCount; page++) {
+              if (cancelRequested) break;
+              showProgress(page, pageCount, `กำลังสร้างหน้าป้าย ${page + 1}/${pageCount}`);
+              const sheet = createBadgeSheetCanvas(list, page * BADGE_LAYOUT.perPage);
+              zip.file(`หน้าป้าย_${String(page + 1).padStart(3, "0")}.${ext}`, await blobFromCanvas(sheet, mime, isPng ? undefined : q));
+              sheet.width = sheet.height = 1;
+              await new Promise(r => setTimeout(r, 0));
+            }
+            if (!cancelRequested) {
+              showProgress(pageCount, pageCount, "กำลังรวมไฟล์ ZIP...");
+              download(await zip.generateAsync({ type: "blob" }), `ป้ายชื่อ_9ป้ายต่อหน้า_${stamp()}.zip`);
+            }
+          }
+          setStatus(cancelRequested ? "ยกเลิกการสร้างไฟล์แล้ว" : "สร้างและดาวน์โหลดไฟล์เรียบร้อยแล้ว", cancelRequested ? "warning" : "success");
+        } catch (err) {
+          setStatus("เกิดข้อผิดพลาด: " + err.message, "error");
+        } finally {
+          setExporting(false);
+          setTimeout(() => { E.progress.classList.remove("show"); E.progressFill.style.width = "0%"; }, 2000);
+        }
+      }
+
+      async function downloadPreview() {
+        if (!state.image) return setStatus("กรุณาอัปโหลดเทมเพลตก่อน", "error");
+        const name = currentParticipant().name;
+        const c = outputCanvas(name, state.selectedIndex, false);
+        download(await blobFromCanvas(c, "image/png"), `ป้ายชื่อ_${safeName(name)}.png`);
+        c.width = c.height = 1;
+      }
+
+      async function uploadFont(file) {
+        if (!file) return;
+        try {
+          const family = "CustomFont_" + Date.now();
+          const face = new FontFace(family, await file.arrayBuffer());
+          await face.load();
+          document.fonts.add(face);
+          const opt = document.createElement("option");
+          opt.value = family;
+          opt.textContent = `ฟอนต์ที่อัปโหลด: ${file.name}`;
+          E.fontFamily.appendChild(opt);
+          currentStyle().family = family;
+          syncControls();
+          draw();
+          setStatus("โหลดฟอนต์เรียบร้อยแล้ว", "success");
+        } catch {
+          setStatus("โหลดฟอนต์ไม่สำเร็จ", "error");
+        }
+      }
+
+      // Pointer Dragging
+      function canvasPoint(ev) {
+        const r = E.canvas.getBoundingClientRect();
+        return { x: ((ev.clientX - r.left) * E.canvas.width) / r.width, y: ((ev.clientY - r.top) * E.canvas.height) / r.height };
+      }
+      function layerAt(p) {
+        const order = [state.active, ...LAYERS.filter(x => x !== state.active)];
+        for (const k of order) {
+          const b = state.bounds[k];
+          if (b && p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom) return k;
+        }
+        return "";
+      }
+
+      E.canvas.addEventListener("pointerdown", e => {
+        if (!state.image || exporting) return;
+        const p = canvasPoint(e), layer = layerAt(p);
+        if (!layer) return;
+        setActiveLayer(layer);
+        const pos = state.positions[layer];
+        drag = { layer, dx: p.x - pos.x * E.canvas.width, dy: p.y - pos.y * E.canvas.height };
+        E.canvas.classList.add("dragging");
+        E.canvas.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      E.canvas.addEventListener("pointermove", e => {
+        if (!drag) return;
+        const p = canvasPoint(e), pos = state.positions[drag.layer];
+        pos.x = clamp((p.x - drag.dx) / E.canvas.width, 0, 1);
+        pos.y = clamp((p.y - drag.dy) / E.canvas.height, 0, 1);
+        draw();
+        e.preventDefault();
+      });
+      ["pointerup", "pointercancel"].forEach(type => {
+        E.canvas.addEventListener(type, e => {
+          drag = null;
+          E.canvas.classList.remove("dragging");
+          try { E.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        });
+      });
+
+      // Bindings
+      E.templateInput.onchange = e => { handleImage(e.target.files[0]); e.target.value = ""; };
+      ["dragenter", "dragover"].forEach(t => E.dropZone.addEventListener(t, e => { e.preventDefault(); E.dropZone.classList.add("drag"); }));
+      ["dragleave", "drop"].forEach(t => E.dropZone.addEventListener(t, e => { e.preventDefault(); E.dropZone.classList.remove("drag"); }));
+      E.dropZone.addEventListener("drop", e => handleImage(e.dataTransfer.files[0]));
+
+      E.badgeCourse.addEventListener("input", () => { state.course = E.badgeCourse.value; draw(); });
+      E.badgePaperSize.addEventListener("change", () => { state.badgePaperSize = E.badgePaperSize.value; });
+      E.badgeCutLines.addEventListener("change", () => { state.badgeCutLines = E.badgeCutLines.checked; });
+
+      E.excelInput.addEventListener("change", e => prepareExcelFile(e.target.files[0]));
+      E.downloadExcelTemplateBtn.addEventListener("click", downloadExcelTemplate);
+      E.excelSheetSelect.addEventListener("change", () => {
+        excelSession.sheetIndex = Math.max(0, Number(E.excelSheetSelect.value) || 0);
+        buildHeaderRowOptions();
+        autoMapColumns();
+        renderExcelPreview();
+      });
+      E.excelHeaderRow.addEventListener("change", () => {
+        const h = headerRowIndex();
+        E.excelDataStartRow.value = String(h >= 0 ? h + 2 : 1);
+        autoMapColumns();
+        renderExcelPreview();
+      });
+      E.excelDataStartRow.addEventListener("input", renderExcelPreview);
+      [E.mapBadgeName, E.mapAffiliation, E.badgeNameTransform, E.badgePrefixList].forEach(el => {
+        el.addEventListener("change", updateMappedImportPreview);
+        el.addEventListener("input", updateMappedImportPreview);
+      });
+      E.cancelExcelMappingBtn.addEventListener("click", () => closeExcelMapping(true));
+      E.confirmExcelImportBtn.addEventListener("click", confirmMappedExcelImport);
+
+      E.namesInput.oninput = () => { state.names = E.namesInput.value; updateNamesUI(); };
+      E.personSelect.onchange = () => { state.selectedIndex = Math.max(0, Number(E.personSelect.value) || 0); draw(); };
+      E.prevBtn.onclick = () => {
+        const a = names();
+        if (!a.length) return;
+        state.selectedIndex = (state.selectedIndex - 1 + a.length) % a.length;
+        E.personSelect.value = String(state.selectedIndex);
+        draw();
+      };
+      E.nextBtn.onclick = () => {
+        const a = names();
+        if (!a.length) return;
+        state.selectedIndex = (state.selectedIndex + 1) % a.length;
+        E.personSelect.value = String(state.selectedIndex);
+        draw();
+      };
+      E.sampleBtn.onclick = () => {
+        state.course = "หลักสูตรการพัฒนาทักษะการให้บริการอย่างมืออาชีพ";
+        state.names = "สมชาย | กองฝึกอบรมภูมิภาค 1\nอรทัย | กปภ.สาขาเชียงใหม่\nกิตติศักดิ์ | กปภ.เขต 9";
+        E.badgeCourse.value = state.course;
+        E.namesInput.value = state.names;
+        updateNamesUI();
+      };
+      E.clearBtn.onclick = () => { state.names = ""; E.namesInput.value = ""; updateNamesUI(); };
+
+      E.layerSelect.onchange = () => setActiveLayer(E.layerSelect.value);
+      E.fontFile.onchange = e => { uploadFont(e.target.files[0]); e.target.value = ""; };
+      E.fontSize.oninput = () => { E.fontSizeNumber.value = E.fontSize.value; applyControls(); draw(); };
+      E.fontSizeNumber.oninput = () => { E.fontSize.value = Math.min(Number(E.fontSizeNumber.value) || 8, 500); applyControls(); draw(); };
+      E.fontColor.oninput = () => { E.fontColorText.value = E.fontColor.value.toUpperCase(); applyControls(); draw(); };
+      E.fontColorText.onchange = () => {
+        const v = E.fontColorText.value.trim();
+        if (/^#?[0-9a-f]{6}$/i.test(v)) {
+          E.fontColor.value = v.startsWith("#") ? v : "#" + v;
+          E.fontColorText.value = E.fontColor.value.toUpperCase();
+          applyControls();
+          draw();
+        } else {
+          E.fontColorText.value = currentStyle().color.toUpperCase();
+          setStatus("กรุณาระบุสี เช่น #123B70", "warning");
+        }
+      };
+      [E.fontFamily, E.textAlign, E.maxWidth, E.fontBold, E.autoFit, E.useStroke, E.useShadow, E.strokeColor, E.strokeWidth].forEach(el => {
+        el.addEventListener("input", () => { applyControls(); E.strokeControls.hidden = !E.useStroke.checked; draw(); });
+        el.addEventListener("change", () => { applyControls(); E.strokeControls.hidden = !E.useStroke.checked; draw(); });
+      });
+      E.centerBtn.onclick = () => { state.positions[state.active] = { x: 0.5, y: 0.5 }; draw(); };
+      E.resetStyleBtn.onclick = () => { state.styles[state.active] = clone(DEFAULT_STYLES[state.active]); syncControls(); draw(); };
+
+      E.quality.oninput = () => { E.qualityValue.textContent = E.quality.value + "%"; };
+      E.exportBtn.onclick = exportAll;
+      E.previewDownloadBtn.onclick = downloadPreview;
+      E.cancelBtn.onclick = () => { cancelRequested = true; E.cancelBtn.disabled = true; setStatus("กำลังยกเลิกหลังจบไฟล์ปัจจุบัน...", "warning"); };
+
+      window.addEventListener("resize", draw);
+      document.fonts.ready.then(draw);
+
+      loadDefaultTemplate();
+      syncControls();
+      updateNamesUI();
+    })();
+  </script>
+  <script>
+    (async () => {
+      const client = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
+      const { data: { session } } = await client.auth.getSession();
+      if (!session) return;
+      await loadCurrentUser();
+      if (!canEditThisPage(getCurrentRole())) {
+        document.getElementById("workspace").remove();
+        document.getElementById("noAccess").innerHTML = '<div class="panel panel-body" style="max-width:520px;margin:30px auto;text-align:center"><div style="font-size:42px">🔒</div><h2>ไม่มีสิทธิ์เข้าใช้งานหน้านี้</h2><p class="help">หน้านี้สำหรับผู้ดูแลระบบ (admin) และผู้บริหาร (manager) เท่านั้น</p></div>';
+        return;
+      }
+      document.getElementById("workspace").hidden = false;
+    })();
+  </script>
+</body>
+</html>
