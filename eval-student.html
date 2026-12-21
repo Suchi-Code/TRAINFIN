@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>แบบประเมินผลการอบรม</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="js/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/eval-questions.js"></script>
 <style>
@@ -58,6 +57,7 @@ header .org b{display:block;font-size:16px;letter-spacing:.1px}
 header .org small{font-size:11px;opacity:.86}
 header h1{margin:0;font-size:clamp(17px,2vw,23px);font-weight:700;line-height:1.35;letter-spacing:.1px}
 header p{margin:5px 0 0;font-size:14px;opacity:.9}
+header p.date{font-size:17px;font-weight:700;opacity:1;margin-top:6px}
 @media(min-width:650px){header .org{display:block}}
 main{max-width:980px;margin:0 auto;padding:24px 18px 64px}
 .card{
@@ -128,6 +128,11 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:#138bc8;box-shad
 }
 .item.open .ic{background:#d9efff;color:#0878bd}
 .item.done .ic{background:#159b59;color:#fff}
+.ttl{display:block;min-width:0;line-height:1.4}
+.sp-name{font-weight:700;color:#0a3d75}
+.sp-topic{display:block;margin-top:3px;width:fit-content;max-width:100%;padding:2px 10px;border-radius:8px;background:#e3f0fc;border-left:3px solid #1479d4;color:#0b5aa6;font-size:.9em;font-weight:500;line-height:1.4}
+.item.closed .sp-name{color:var(--muted)}.item.closed .sp-topic{background:#eceff2;border-left-color:#b6c2cc;color:#718596}
+.card h2 .sp-topic{font-size:.72em}
 .item>span:first-child{display:flex;align-items:center;min-width:0}
 .hero{display:flex;gap:16px;align-items:center;margin-bottom:16px}
 .hero .hic{
@@ -194,6 +199,7 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:#138bc8;box-shad
   header .logo{width:48px;height:48px;border-radius:50%;font-size:25px}
   header h1{font-size:16px}
   header p{font-size:12px}
+  header p.date{font-size:15px}
   main{padding:16px 12px 42px}
   .card{border-radius:17px;padding:17px}
   .hero{gap:11px}
@@ -214,8 +220,8 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:#138bc8;box-shad
 
 <script>
 /* ===== ตั้งค่า Supabase (anon key เป็นค่าสาธารณะอยู่แล้ว ปลอดภัยเพราะตารางถูกล็อกด้วย RLS) ===== */
-const SUPABASE_URL = APP_CONFIG.SUPABASE_URL;
-const SUPABASE_ANON_KEY = APP_CONFIG.SUPABASE_ANON_KEY;
+const SUPABASE_URL = 'https://dcaydbxyjisegqzzildq.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjYXlkYnh5amlzZWdxenppbGRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2OTk5NDgsImV4cCI6MjEwMDI3NTk0OH0.cEk8k90NeTTnkZV0Sny7nuN8UbW15_eW8S_HTQSBwwA';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const SESSION_ID = new URLSearchParams(location.search).get('s') || '';
@@ -223,6 +229,15 @@ const MEM_KEY = 'tr_me_' + SESSION_ID;          // ใช้ร่วมกั�
 const app = document.getElementById('app');
 let S = null, people = [], me = null, items = [], cur = null, ratings = {}, submitting = false, pollTimer = null;
 
+/* ชื่อรายการ = "ชื่อวิทยากร (หัวข้อ …)" — แยกเป็นชื่อกับหัวข้อ ถ้าไม่เข้ารูปแบบก็แสดงทั้งข้อความ */
+function splitTitle(t){
+  const m = /^([\s\S]*?)\s*\(\s*หัวข้อ\s*:?\s*([\s\S]*?)\s*\)\s*$/.exec(String(t || ''));
+  return m && m[1].trim() && m[2].trim() ? { name: m[1].trim(), topic: m[2].trim() } : { name: String(t || '').trim(), topic: '' };
+}
+function titleHtml(t){
+  const x = splitTitle(t);
+  return x.topic ? `<span class="sp-name">${esc(x.name)}</span><span class="sp-topic">หัวข้อ: ${esc(x.topic)}</span>` : `<span class="sp-name">${esc(x.name)}</span>`;
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ERR_TH = {
   DONE: 'คุณประเมินรายการนี้ไปแล้ว หากต้องการแก้ไข โปรดแจ้งผู้ดูแล',
@@ -300,10 +315,10 @@ async function viewList(msgHtml){
 function listGroup(arr, head){
   if(!arr.length) return '';
   return (head ? `<div class="grphead">${head}</div>` : '') + arr.map(i => i.done
-      ? `<div class="item done"><span><i class="ic">✓</i><b>${esc(i.title)}</b></span><span class="tag ok">✔ ทำแล้ว</span></div>`
+      ? `<div class="item done"><span><i class="ic">✓</i><span class="ttl">${titleHtml(i.title)}</span></span><span class="tag ok">✔ ทำแล้ว</span></div>`
       : i.is_open
-        ? `<div class="item open" onclick="openItem('${esc(i.id)}')"><span><i class="ic">✎</i><b>${esc(i.title)}</b></span><span class="tag go">ประเมิน ›</span></div>`
-        : `<div class="item closed"><span><i class="ic">i</i>${esc(i.title)}</span><span class="tag gray">ยังไม่เปิด</span></div>`).join('');
+        ? `<div class="item open" onclick="openItem('${esc(i.id)}')"><span><i class="ic">✎</i><span class="ttl">${titleHtml(i.title)}</span></span><span class="tag go">ประเมิน ›</span></div>`
+        : `<div class="item closed"><span><i class="ic">i</i><span class="ttl">${titleHtml(i.title)}</span></span><span class="tag gray">ยังไม่เปิด</span></div>`).join('');
 }
 async function renderList(msgHtml, quiet){
   const { data, error } = await sb.rpc('eval_list', { p_participant: me.id });
@@ -330,7 +345,7 @@ function openItem(id){
   ratings = {};
   const F = EVAL_FORMS[cur.kind] || EVAL_FORMS.speaker;
   show(`${meBar()}<div class="bar"><div class="track"><div class="fill" id="fill"></div></div><span id="cnt"></span></div>
-    <div class="card"><h2>${esc(cur.title)}</h2><div class="legend">เลือกระดับความคิดเห็น: <b>1 = น้อยที่สุด</b> → <b>5 = มากที่สุด</b><br>(1 น้อยที่สุด · 2 น้อย · 3 ปานกลาง · 4 มาก · 5 มากที่สุด)</div>
+    <div class="card"><h2>${titleHtml(cur.title)}</h2><div class="legend">เลือกระดับความคิดเห็น: <b>1 = น้อยที่สุด</b> → <b>5 = มากที่สุด</b><br>(1 น้อยที่สุด · 2 น้อย · 3 ปานกลาง · 4 มาก · 5 มากที่สุด)</div>
     <div class="notice">ผู้ดูแลระบบเห็นชื่อและคำตอบของคุณ · ส่งแล้วแก้ไขเองไม่ได้</div></div>` +
     F.sections.map((sec, si) => `<h3>${si + 1}. ${esc(sec.name)}</h3>` + sec.items.map(it => `<div class="q" id="q_${it.k}">
       <div class="qt">${it.k}) ${esc(it.t)}</div>
@@ -380,7 +395,7 @@ async function submitEval(){
     document.getElementById(missing[0]).scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  const ok = await confirmModal('ยืนยันส่งแบบประเมิน?', 'ประเมิน: <b>' + esc(cur.title) + '</b><br>ส่งแล้วแก้ไขเองไม่ได้');
+  const ok = await confirmModal('ยืนยันส่งแบบประเมิน?', 'ประเมิน: <b>' + esc(splitTitle(cur.title).name) + '</b>' + (splitTitle(cur.title).topic ? '<br>หัวข้อ: ' + esc(splitTitle(cur.title).topic) : '') + '<br>ส่งแล้วแก้ไขเองไม่ได้');
   if(!ok) return;
   submitting = true;
   const btn = document.getElementById('btnSubmit'); btn.disabled = true; btn.textContent = 'กำลังส่ง...';
