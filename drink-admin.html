@@ -563,7 +563,7 @@ async function importFromExam(){
 /* ===== ตั้งค่า / ลิงก์ ===== */
 function toBkkLocal(iso){ return iso ? new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16) : ''; }
 function fromBkkLocal(v){ return v ? new Date(v + ':00+07:00').toISOString() : null; }
-function studentLink(){ return location.href.split('?')[0].split('#')[0].replace(/[^\/]*$/, '') + 'drink-order.html?e=' + cur.id; }
+function studentLink(){ return location.href.split('?')[0].split('#')[0].replace(/[^\/]*$/, '') + 'drink-order.html?e=' + cur.id + '&openExternalBrowser=1'; }
 /* ===== ข้อความ LINE (hard code — อยากเปลี่ยนรูปแบบให้แก้ในฟังก์ชันนี้) ===== */
 function lineText(link){
   return `🥤☕ สั่งเครื่องดื่ม วันที่ ${thaiDate(cur.order_date, 'long')} ☕🥤
