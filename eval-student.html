@@ -215,6 +215,42 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:#138bc8;box-shad
 </style>
 </head>
 <body>
+<script>
+/* ===== เปิดจากแอป LINE → พยายามเด้งไปเบราว์เซอร์หลักของเครื่อง ถ้าไม่ได้ก็แสดงแถบแนะนำ ===== */
+(function(){
+  var ua = navigator.userAgent || '';
+  if(!/\bLine\//i.test(ua)) return;                       // ไม่ใช่เบราว์เซอร์ในแอป LINE → ไม่ทำอะไร
+  var url = location.href;
+  function flag(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+  function setFlag(k){ try{ sessionStorage.setItem(k, '1'); }catch(e){} }
+  if(!/[?&]openExternalBrowser=1/.test(url) && !flag('lg_p')){          // 1) ลิงก์เก่าไม่มีพารามิเตอร์ → เติมแล้วโหลดใหม่ 1 ครั้ง
+    setFlag('lg_p'); location.replace(url + (url.indexOf('?') < 0 ? '?' : '&') + 'openExternalBrowser=1'); return;
+  }
+  if(/Android/i.test(ua) && !flag('lg_i')){                              // 2) Android: ขอเปิดผ่าน intent (ถ้าไม่ได้ จะกลับมาที่ลิงก์เดิมเอง)
+    setFlag('lg_i');
+    var tgt = location.host + location.pathname + location.search;
+    location.href = 'intent://' + tgt + '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+  }
+  document.addEventListener('DOMContentLoaded', function(){                // 3) ยังอยู่ใน LINE → แถบแนะนำ
+    var iOS = /iPhone|iPad|iPod/i.test(ua);
+    var b = document.createElement('div');
+    b.style.cssText = 'position:sticky;top:0;z-index:200;background:#fff4d6;color:#7a4b00;border-bottom:2px solid #f0c36a;padding:10px 14px;font-size:14px;line-height:1.5';
+    b.innerHTML = '<b>📱 คุณเปิดลิงก์ในแอป LINE</b><br>เพื่อให้ระบบจำชื่อและส่งไฟล์ได้เสถียร ขอให้เปิดในเบราว์เซอร์ของเครื่อง: แตะ ' +
+      (iOS ? 'ไอคอน <b>⋯</b> หรือ <b>แชร์</b> มุมขวาล่าง แล้วเลือก <b>"เปิดใน Safari"</b>' : '<b>⋮</b> มุมขวาบน แล้วเลือก <b>"เปิดในเบราว์เซอร์อื่น"</b> / <b>"เปิดใน Chrome"</b>') +
+      '<div style="margin-top:6px"><button id="lgCopy" style="border:1px solid #d9a441;background:#fff;color:#7a4b00;border-radius:99px;padding:5px 14px;font:inherit;font-weight:700;cursor:pointer">📋 คัดลอกลิงก์</button> ' +
+      '<button id="lgClose" style="border:none;background:none;color:#7a4b00;text-decoration:underline;font:inherit;cursor:pointer">ปิดข้อความนี้</button></div>';
+    document.body.insertBefore(b, document.body.firstChild);
+    document.getElementById('lgClose').onclick = function(){ b.remove(); };
+    document.getElementById('lgCopy').onclick = function(){
+      var u = url.replace(/[?&]openExternalBrowser=1/, '').replace(/\?&/, '?');
+      var done = function(){ var x = document.getElementById('lgCopy'); x.textContent = '✔ คัดลอกแล้ว วางในเบราว์เซอร์ได้เลย'; };
+      if(navigator.clipboard) navigator.clipboard.writeText(u).then(done, function(){ prompt('คัดลอกลิงก์นี้', u); });
+      else prompt('คัดลอกลิงก์นี้', u);
+    };
+  });
+})();
+</script>
+
 <header><div class="logo" aria-hidden="true"><img id="hLogo" src="https://res.cloudinary.com/daytjjgll/image/upload/v1795876181/gfr1/2570/zkwn19fegnbqh6rqnjzt.png" alt="" onerror="this.replaceWith(document.createTextNode('💧'))"></div><div class="org"><b>การประปาส่วนภูมิภาค</b><small>Provincial Waterworks Authority</small></div><div class="head-title"><h1 id="hTitle">แบบประเมินผลการอบรม</h1><p id="hSub"></p><p class="date" id="hDate" hidden></p></div></header>
 <main id="app"><div class="card muted">กำลังโหลด...</div></main>
 
