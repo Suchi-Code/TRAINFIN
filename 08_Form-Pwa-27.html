@@ -109,6 +109,12 @@ td { font-size:15px; padding:2px 4px; }
 .btn-save-pdf{background:#1a7a4a;color:#fff;border:none;border-radius:6px;padding:7px 20px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;}
 .btn-save-pdf:hover{background:#22a05e;}
 /* โลโก้ซ้ำตอนพิมพ์ (.pwa-print-logo) ถูกลบแล้ว — ใช้โลโก้ในหัวตารางฟอร์มอันเดียว */
+/* ช่องที่แก้ไขในฟอร์มได้ (ชื่อหลักสูตร / รายการ) — ไฮไลต์เฉพาะบนหน้าจอ ไม่ติดตอนพิมพ์ */
+[contenteditable="true"]{outline:none;}
+@media screen{
+  [contenteditable="true"]:hover{background:#fffdf0;}
+  [contenteditable="true"]:focus{background:#fffbe6;outline:1px dashed #f59e0b;}
+}
 @media print{
   .site-header{display:none !important;}
   footer{display:none !important;}
@@ -345,8 +351,8 @@ td { font-size:15px; padding:2px 4px; }
             <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
               <tr>
                 <td valign="top" style="font-size:15px;line-height:26px;white-space:nowrap;"><input type="checkbox" /> เดินทางไปฝึกอบรม เลขที่หลักสูตร :&nbsp;</td>
-                <td valign="top" id="d_course_pre" style="font-size:15px;line-height:26px;white-space:nowrap;"></td>
-                <td valign="top" id="d_course_rest" width="100%" style="font-size:15px;line-height:26px;"></td>
+                <td valign="top" id="d_course_pre" contenteditable="true" spellcheck="false" style="font-size:15px;line-height:26px;white-space:pre;"></td>
+                <td valign="top" id="d_course_rest" width="100%" contenteditable="true" spellcheck="false" style="font-size:15px;line-height:26px;white-space:pre-wrap;"></td>
               </tr>
             </table>
           </td>
@@ -379,7 +385,7 @@ td { font-size:15px; padding:2px 4px; }
         <tbody>
           <tr>
             <td align="center" valign="top" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;">1</td>
-            <td align="left" id="d_item" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;line-height:23px;height:69px;"></td>
+            <td align="left" id="d_item" contenteditable="true" spellcheck="false" style="white-space:pre-wrap;border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;line-height:23px;height:69px;"></td>
             <td align="center" valign="top" id="d_acct" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;">6212001</td>
             <td align="center" valign="top" id="d_cost" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;">100024</td>
             <td align="center" valign="top" id="d_budget" style="border-right:1px solid #000;border-bottom:1px solid #000;padding-top:10px;padding-bottom:10px;">1F.6212001.100024</td>
@@ -689,6 +695,15 @@ async function autofillRequester08() {
         sync();
     } catch (e) { console.warn('[08] autofillRequester08:', e); }
 }
+
+/* วางข้อความเป็น plain text ในช่อง contenteditable (กันฟอนต์/สไตล์จากที่อื่นติดมา) */
+document.addEventListener('paste', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.closest('[contenteditable="true"]')) return;
+    e.preventDefault();
+    var txt = (e.clipboardData || window.clipboardData).getData('text');
+    document.execCommand('insertText', false, txt);
+});
 
 function sync() {
     /* ── รวมเงินหักล้าง = korTotal จาก 05 (ไม่คำนวณอัตโนมัติ) ── */
