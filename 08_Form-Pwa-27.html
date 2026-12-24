@@ -341,9 +341,14 @@ td { font-size:15px; padding:2px 4px; }
           </td>
         </tr>
         <tr>
-          <td valign="middle" style="font-size:15px;padding:2px 0px;">
-            <input type="checkbox" /> เดินทางไปฝึกอบรม เลขที่หลักสูตร :
-            <input type="text" id="d_course" class="box_data1" style="width:680px;text-align:left;padding-left:5px;border-bottom:0px;" value="" />
+          <td style="padding:2px 0px;">
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+              <tr>
+                <td valign="top" style="font-size:15px;line-height:26px;white-space:nowrap;"><input type="checkbox" /> เดินทางไปฝึกอบรม เลขที่หลักสูตร :&nbsp;</td>
+                <td valign="top" id="d_course_pre" style="font-size:15px;line-height:26px;white-space:nowrap;"></td>
+                <td valign="top" id="d_course_rest" width="100%" style="font-size:15px;line-height:26px;"></td>
+              </tr>
+            </table>
           </td>
         </tr>
       </table>
@@ -735,7 +740,10 @@ function sync() {
 
     var de = document.getElementById('d_empid');   if (de) de.value = empid;
     var dn = document.getElementById('d_name_top'); if (dn) dn.value = name;
-    var dc = document.getElementById('d_course');   if (dc) dc.value = course;
+    // แยกชื่อหลักสูตรที่ตัวอักษรแรกหลังเครื่องหมายคำพูดตัวแรก เพื่อให้บรรทัดใหม่เยื้องตรงกับ "การพัฒนา..."
+    var cm = course.match(/^([\s\S]*?["“”‟]\s*)([\s\S]*)$/);
+    setText('d_course_pre',  cm ? cm[1] : '');
+    setText('d_course_rest', cm ? cm[2] : course);
     setText('d_item',   item);
     setText('d_acct',   acct);
     setText('d_cost',   cost);
