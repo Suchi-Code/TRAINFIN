@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แบบทดสอบ</title>
+<title>ผู้เข้าอบรม</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&family=Kanit:wght@300;400;500;600;700&family=Mitr:wght@300;400;500;600;700&family=Pridi:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -142,7 +142,7 @@ async function init(){
   const { data, error } = await sb.rpc('exam_get_session', { p_session: SESSION_ID });
   if(error || !data){ show('<div class="err">ไม่พบแบบทดสอบนี้ กรุณาตรวจสอบลิงก์</div>'); return; }
   S = data;
-  document.title = 'แบบทดสอบ ' + S.title;
+  document.title = 'ผู้เข้าอบรม ' + S.title;
   document.getElementById('hTitle').textContent = S.title;
   document.getElementById('hSub').textContent = [S.batch ? 'รุ่นที่ ' + S.batch : '', S.course_no ? 'เลขที่หลักสูตร ' + S.course_no : ''].filter(Boolean).join(' · ');
   viewPickKind();
@@ -152,7 +152,7 @@ async function init(){
 function viewPickKind(){
   const mem = loadMem();
   show(`${mem ? `<div class="me"><span>👤 คุณคือ <b>${esc(mem.name)}</b> (${esc(mem.emp)})</span><button onclick="notMeHome()">ไม่ใช่ฉัน</button></div>` : ''}<div class="card">
-    <h2>เลือกแบบทดสอบ</h2>
+    <h2>${(S.pre_open || S.post_open) ? 'เลือกแบบทดสอบ' : 'เลือกรายการที่ต้องการ'}</h2>
     ${(S.pre_open || S.post_open) ? `<p class="muted">จำนวน ${esc(S.question_count)} ข้อ</p>` : ''}
     ${S.pre_open ? `<button class="btn" onclick="pickKind('pre')">📝 ${KIND_TH.pre}</button>` : ''}
     ${S.post_open ? `<button class="btn ghost" onclick="pickKind('post')">✅ ${KIND_TH.post}</button>` : ''}
@@ -353,11 +353,16 @@ function viewResult(r){
       <p class="muted">เกณฑ์ผ่าน ${esc(r.pass_percent)}%</p>
       ${(!r.passed && S.post_repeat) ? '<button class="btn" onclick="startExam()">🔄 ทำแบบทดสอบอีกครั้ง</button>' : ''}
     </div>
-    <div id="evalGoBox" style="margin-bottom:14px"></div>
+    <div id="evalGoBox"></div>
+    ${(r.passed && S.cert_open) ? '<button class="btn green" style="margin-bottom:14px" onclick="goCert()">🎓 รับวุฒิบัตร</button>' : ''}
+    <div style="margin-bottom:14px"></div>
     <div class="card"><h2>ผลรายข้อ</h2>${rows}</div>
     ${(!r.passed && S.post_repeat) ? '<button class="btn" onclick="startExam()">🔄 ทำแบบทดสอบอีกครั้ง</button>' : ''}`);
   fillEvalButton('evalGoBox', false);   // ทางลัด: ทำ Post-test เสร็จแล้วไปประเมินต่อได้ทันที
 }
+
+/* ปุ่มขั้นต่อไปหลัง Post-test (ขึ้นตามที่แอดมินเปิดไว้ ไม่เด้งอัตโนมัติ) */
+async function goCert(){ kind = 'cert'; await viewCert(); }
 
 /* ===== 7) ส่งงาน (แนบไฟล์) ===== */
 let mySubs = [];        // ไฟล์ที่ส่งแล้ว
