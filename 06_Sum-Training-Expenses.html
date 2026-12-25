@@ -305,6 +305,10 @@ table.rpt tbody tr:last-child td{border-bottom:none}
         <span class="sp-level" id="sp_level_06">ปกติ</span>
         <button class="btn-sp" id="sp_inc_06" onclick="rowSpacing06.adjust(1);sumRebuildPreview06()" title="เพิ่มระยะห่าง">＋</button>
       </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;">
+        <input type="checkbox" id="sm_renum" autocomplete="off" onchange="sumRebuildPreview06()">
+        <span>เรียงเลขหมวดใหม่จาก 1<br><small style="color:#9ca3af;">สำหรับพิมพ์เท่านั้น ไม่บันทึก</small></span>
+      </label>
       <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
         <button class="btn-do-print" onclick="window.print()">🖨️ พิมพ์แบบฟอร์ม</button>
         <span style="font-size:11px;color:#9ca3af;">ควรตั้งค่าหน้ากระดาษที่ 100%</span>
@@ -700,6 +704,8 @@ function canEdit06(){ return typeof canEditThisPage==='function' ? canEditThisPa
 function reapplyReadOnly06(){
   if(canEdit06()) return;
   document.querySelectorAll('#panel-summary input, #panel-summary select, #panel-summary textarea, .shared-meta-box input').forEach(el=>{ el.disabled = true; });
+  const renum = document.getElementById('sm_renum');
+  if(renum) renum.disabled = false; // ใช้สำหรับพิมพ์อย่างเดียว ผู้ดูอย่างเดียวติ๊กได้
   document.querySelectorAll('#sm_doc [contenteditable]').forEach(el=>{ el.removeAttribute('contenteditable'); el.style.cursor='default'; });
 }
 
@@ -1397,6 +1403,8 @@ function sumGoPreview(){
   window.scrollTo(0,0);
 }
 function sumGoForm(){
+  const renum = document.getElementById('sm_renum');
+  if(renum) renum.checked = false; // ไม่จำค่า — เข้าพรีวิวครั้งหน้าเริ่มแบบไม่ติ๊ก
   smPS().querySelector('#sv-preview').classList.remove('sv-active');
   smPS().querySelector('#sv-form').classList.add('sv-active');
   document.body.classList.remove('report-preview-mode');
@@ -1966,6 +1974,12 @@ function sumBuildDoc(){
     r.segKey = `${r.majorKey}|${r.subLabel}|${r.w119}`;
   });
 
+  // ตัวเลือกสำหรับพิมพ์: เรียงเลขหมวดใหม่จาก 1 เฉพาะหมวดที่มีรายการจริง (ไม่บันทึกค่าใดๆ)
+  if(ps.querySelector('#sm_renum')?.checked){
+    const order = [...new Set(rows.map(r => r.majorKey))];
+    rows.forEach(r => { r.secL = r.secL.replace(/^\d*\. /, `${order.indexOf(r.majorKey)+1}. `); });
+  }
+
   // ✅ แบ่งหน้าโดยวัดความสูงจริงที่ render ออกมา (ผ่าน PaginateTH.paginateByHeight ใน
   // js/print-layout.js) แทนการนับจำนวนรายการคงที่ต่อหน้าแบบเดิม (5 หน้าแรก/6 หน้าถัดไป) ซึ่งทำให้
   // บางหน้าล้น (มีหัวข้อหมวด/หมวดย่อยแทรกเยอะ หรือที่อยู่ยาวจนตัดบรรทัด) บางหน้าเหลือพื้นที่เยอะ
@@ -2312,6 +2326,7 @@ function confirmBack06() {
    เหมือนที่ผ่านมา (เพราะ Sheet ไม่เคยมีลิงก์เก่าอยู่แล้ว) */
 async function savePdf06(btn){
   if (!canEdit06()) { alert('🔒 บัญชีนี้ไม่มีสิทธิ์บันทึก PDF (พิมพ์ได้อย่างเดียว)'); return; }
+  if (document.getElementById('sm_renum')?.checked) { alert('โหมดเรียงเลขหมวดใหม่ใช้สำหรับพิมพ์เท่านั้น\nหากต้องการบันทึก PDF กรุณาเอาติ๊กออกก่อน'); return; }
   const el = document.getElementById('sm_doc');
   if(!el || !el.innerHTML.trim()){ alert('กรุณาดูสรุปเอกสารก่อน'); return; }
   const warnBox = document.getElementById('sm_overflow_warn');
