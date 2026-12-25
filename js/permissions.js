@@ -44,6 +44,7 @@
       'eval-admin.html',
       'certificate.html',
       'drink-admin.html',
+      'badgeX.html',
     ],
   };
 
