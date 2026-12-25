@@ -309,7 +309,7 @@ function subscribe(){
 }
 function scheduleReload(){
   clearTimeout(reloadTimer);
-  reloadTimer = setTimeout(async () => { if(!cur) return; await loadAll(); if(tab === 'dash' || tab === 'people' || tab === 'sub') renderTab(); }, 300);
+  reloadTimer = setTimeout(async () => { if(!cur) return; await loadAll(); const typing = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('unit-in'); if(!typing && (tab === 'dash' || tab === 'people' || tab === 'sub')) renderTab(); }, 300);
 }
 function leaveSession(){
   if(channel){ sb.removeChannel(channel); channel = null; }
@@ -586,6 +586,8 @@ function downloadTemplate(kind){
 }
 
 /* ===== รายชื่อ ===== */
+let pOnlyNoUnit = false;
+const noUnit = p => !String(p.unit || '').trim();
 let pSort = { key: null, dir: 1 };   // ค่าตั้งต้น = เรียงตามรหัส (people ถูกเรียงมาแล้วตอน loadAll)
 function sortedPeople(){
   if(!pSort.key) return people;
@@ -606,15 +608,25 @@ function setPSort(key){   // กดครั้งที่ 1 ก-ฮ, ครั
   else pSort = { key: null, dir: 1 };
   renderTab();
 }
+async function saveUnit(id, el){
+  const v = el.value.trim(), p = people.find(x => x.id === id);
+  if(!p || v === String(p.unit || '').trim()) return;
+  const { error } = await sb.from('exam_participants').update({ unit: v }).eq('id', id);
+  if(error){ toast('ผิดพลาด: ' + error.message); el.value = p.unit || ''; return; }
+  p.unit = v; toast('บันทึกสังกัดแล้ว'); renderTab();
+}
 function peopleHtml(){
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">รายชื่อผู้เข้าอบรม ${people.length} คน</h2>
+  const nNo = people.filter(noUnit).length;
+  if(pOnlyNoUnit && !nNo) pOnlyNoUnit = false;
+  const list = sortedPeople().filter(p => !pOnlyNoUnit || noUnit(p));
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">รายชื่อผู้เข้าอบรม ${people.length} คน ${nNo ? `<span class="tag wait" style="cursor:pointer;vertical-align:middle" onclick="pOnlyNoUnit=!pOnlyNoUnit;renderTab()" title="กดเพื่อกรอง">⚠️ ยังไม่มีสังกัด ${nNo} คน${pOnlyNoUnit ? ' · กดดูทั้งหมด' : ' · กดดูเฉพาะกลุ่มนี้'}</span>` : ''}</h2>
       <div class="row"><button class="btn ghost" onclick="openRegSheet()">🖨 ใบลงทะเบียน</button><button class="btn green" onclick="openStaffPicker()">👥 เพิ่มจากฐานข้อมูลพนักงาน</button><button class="btn" onclick="$('fp').click()">⬆ นำเข้า Excel/CSV</button><button class="btn ghost" onclick="downloadTemplate('p')">⬇ ไฟล์ตัวอย่าง</button></div></div>
     <input type="file" id="fp" accept=".xlsx,.xls,.csv" style="display:none" onchange="importPeople(this)">
     <p class="muted">แนะนำ: ใช้ "เพิ่มจากฐานข้อมูลพนักงาน" (วางรหัสพนักงานอย่างเดียว ระบบเติมชื่อ/ตำแหน่ง/สังกัดให้) · Excel/CSV และการกรอกเองใช้สำหรับบุคคลภายนอกหรือพนักงานใหม่ที่ยังไม่อยู่ในฐานข้อมูล<br>คอลัมน์ไฟล์: รหัสพนักงาน | ชื่อ-นามสกุล | ตำแหน่ง | สังกัด · นำเข้าซ้ำได้ (รหัสเดิมจะถูกอัปเดต ไม่ซ้ำ)</p>
     <div class="grid2" style="grid-template-columns:1fr 2fr 1fr 1fr auto;align-items:end"><div><label class="f">รหัส</label><input type="text" id="np_id"></div><div><label class="f">ชื่อ-นามสกุล</label><input type="text" id="np_name"></div>
       <div><label class="f">ตำแหน่ง</label><input type="text" id="np_job"></div><div><label class="f">สังกัด</label><input type="text" id="np_unit"></div><button class="btn green" onclick="addPerson()">เพิ่ม</button></div></div>
     <div class="card" style="overflow:auto"><table><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>สังกัด</th>${sortTh('region','เขต')}${sortTh('job_line','สาย')}<th></th></tr></thead><tbody>` +
-    sortedPeople().map(p => `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.job_title)}</td><td>${esc(p.level)}</td><td>${esc(p.unit)}</td><td>${esc(p.region)}</td><td>${esc(p.job_line)}</td><td><button class="btn red sm" onclick="delPerson('${p.id}')">ลบ</button></td></tr>`).join('') +
+    list.map(p => `<tr><td>${esc(p.emp_id)}</td><td>${esc(p.full_name)}</td><td>${esc(p.job_title)}</td><td>${esc(p.level)}</td><td><input type="text" class="unit-in" value="${esc(p.unit)}" placeholder="กรอกสังกัด" style="min-width:170px;padding:4px 8px;${noUnit(p) ? 'border-color:#e0a030;background:#fff8e6' : ''}" onchange="saveUnit('${p.id}',this)" onkeydown="if(event.key==='Enter')this.blur()"></td><td>${esc(p.region)}</td><td>${esc(p.job_line)}</td><td><button class="btn red sm" onclick="delPerson('${p.id}')">ลบ</button></td></tr>`).join('') +
     `</tbody></table>${people.length ? '' : '<p class="muted">ยังไม่มีรายชื่อ</p>'}</div>`;
 }
 async function importPeople(inp){
@@ -786,7 +798,8 @@ function rgRender(){
    คัดลอกข้อมูล ณ วันลงทะเบียนลง exam_participants (ไม่อ้างอิงสด) — หน้า public อ่าน staff_master ไม่ได้
    และวุฒิบัตรที่ออกแล้วต้องไม่เปลี่ยนเมื่อพนักงานย้ายสังกัด */
 let stg = [], stgMiss = [];          // stg = [{ r: แถวจาก staff_master, on: true/false }]
-function staffUnit(r){ return (r.division || r.work_unit || '').trim(); }   // สังกัดที่ใช้แสดง/ออกวุฒิบัตร
+function staffUnit(r){ return (r.division || r.work_unit || '').trim(); }   // สังกัดที่ใช้แสดง/ออกวุฒิบัตร (ว่างได้ — ให้แอดมินกรอกเอง ไม่เดาค่าสำรอง)
+const stHave = id => people.find(p => p.emp_id === id);
 function openStaffPicker(){
   stg = []; stgMiss = [];
   const m = document.createElement('div'); m.className = 'modal'; m.id = 'stm'; m.onclick = e => { if(e.target === m) m.remove(); };
@@ -839,7 +852,8 @@ function stPick(i){
 function stAdd(r){
   if(stg.some(x => x.r.emp_id === r.emp_id)) return;
   // ไม่ติ๊กให้อัตโนมัติ: ผู้ที่ไม่ใช่พนักงานปัจจุบัน และผู้ที่มีในรายชื่อหลักสูตรนี้แล้ว (กันเขียนทับโดยไม่ตั้งใจ)
-  stg.push({ r, on: r.status !== 'inactive' && !people.some(p => p.emp_id === r.emp_id) });
+  // สังกัดตั้งต้น = จากฐานข้อมูลกลาง ถ้าว่างและคนนี้มีในรายชื่อหลักสูตรนี้แล้ว ใช้สังกัดที่กรอกไว้เดิม (กันเขียนทับด้วยค่าว่าง)
+  stg.push({ r, on: r.status !== 'inactive' && !people.some(p => p.emp_id === r.emp_id), unit: staffUnit(r) || (stHave(r.emp_id)?.unit || '') });
 }
 function stToggle(i){ stg[i].on = !stg[i].on; stRender(); }
 function stRender(){
@@ -848,19 +862,35 @@ function stRender(){
   let h = '';
   if(stgMiss.length) h += `<div class="card" style="background:#fff6e5;margin-top:10px"><b>ไม่พบในฐานข้อมูล ${stgMiss.length} รหัส</b> (ตรวจรหัส หรือเพิ่มด้วยการกรอกเอง/ไฟล์ Excel)<br><span style="font-size:13px">${esc(stgMiss.join(', '))}</span></div>`;
   if(stg.length){
-    h += `<h3 style="margin:14px 0 4px">รายการที่จะเพิ่ม (ติ๊กแล้ว ${n} / ${stg.length})</h3><div style="overflow:auto"><table><thead><tr><th></th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>งาน</th><th>กอง/สาขา</th><th>เขต</th><th>สาย</th><th>หมายเหตุ</th></tr></thead><tbody>` +
+    h += `<h3 style="margin:14px 0 4px">รายการที่จะเพิ่ม (ติ๊กแล้ว ${n} / ${stg.length})</h3><div style="overflow:auto"><table><thead><tr><th></th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ชั้น</th><th>งาน</th><th>กอง/สาขา</th><th>เขต</th><th>สาย</th><th>สังกัด (แก้ได้)</th><th>หมายเหตุ</th></tr></thead><tbody>` +
       stg.map((x, i) => { const r = x.r; const note = [r.status === 'inactive' ? 'ไม่ใช่พนักงานปัจจุบัน' : '', have.has(r.emp_id) ? 'มีในรายชื่อแล้ว (ติ๊กเพื่ออัปเดตข้อมูล)' : ''].filter(Boolean).join(' · ');
-        return `<tr><td><input type="checkbox" ${x.on ? 'checked' : ''} onchange="stToggle(${i})"></td><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title)}</td><td>${esc(r.level)}</td><td>${esc(r.work_unit)}</td><td>${esc(r.division)}</td><td>${esc(r.region)}</td><td>${esc(r.job_line)}</td><td class="muted">${esc(note)}</td></tr>`; }).join('') +
-      `</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn green" ${n ? '' : 'disabled'} onclick="stConfirm()">เพิ่ม ${n} คนเข้ารายชื่อ</button><button class="btn ghost" onclick="stg=[];stgMiss=[];stRender()">ล้างรายการ</button></div>`;
+        return `<tr><td><input type="checkbox" ${x.on ? 'checked' : ''} onchange="stToggle(${i})"></td><td>${esc(r.emp_id)}</td><td>${esc(r.full_name)}</td><td>${esc(r.job_title)}</td><td>${esc(r.level)}</td><td>${esc(r.work_unit)}</td><td>${esc(r.division)}</td><td>${esc(r.region)}</td><td>${esc(r.job_line)}</td><td><input type="text" class="st-unit" value="${esc(x.unit)}" placeholder="ยังไม่มีสังกัด — กรอกที่นี่" style="min-width:190px;${String(x.unit || '').trim() ? '' : 'border-color:#e0a030;background:#fff8e6'}" oninput="stUnitInput(${i},this)"></td><td class="muted">${esc(note)}</td></tr>`; }).join('') +
+      `</tbody></table></div><div id="st_sum" class="warn" style="margin-top:10px"></div><div class="row" style="margin-top:10px"><button class="btn green" ${n ? '' : 'disabled'} onclick="stConfirm()">เพิ่ม ${n} คนเข้ารายชื่อ</button><button class="btn ghost" onclick="stg=[];stgMiss=[];stRender()">ล้างรายการ</button></div>`;
   }
   $('sp_out').innerHTML = h;
+  stSum();
+}
+function stNoUnit(){ return stg.filter(x => x.on && !String(x.unit || '').trim()).length; }
+function stSum(){
+  const el = $('st_sum'); if(!el) return;
+  const k = stNoUnit();
+  el.style.display = k ? '' : 'none';
+  el.textContent = k ? '⚠️ ยังไม่มีสังกัด ' + k + ' คน (ช่องสีส้ม) — กรอกในตารางได้เลย หรือจะเว้นไว้แล้วแก้ทีหลังที่แท็บรายชื่อก็ได้' : '';
+}
+function stUnitInput(i, el){
+  stg[i].unit = el.value;
+  const empty = !el.value.trim();
+  el.style.borderColor = empty ? '#e0a030' : ''; el.style.background = empty ? '#fff8e6' : '';
+  stSum();
 }
 async function stConfirm(){
-  const rows = stg.filter(x => x.on).map(({ r }) => ({
-    session_id: cur.id, emp_id: r.emp_id, full_name: r.full_name, job_title: r.job_title || '', unit: staffUnit(r),
+  const rows = stg.filter(x => x.on).map(x => { const r = x.r; return {
+    session_id: cur.id, emp_id: r.emp_id, full_name: r.full_name, job_title: r.job_title || '', unit: String(x.unit || '').trim(),
     level: r.level || null, work_unit: r.work_unit || null, division: r.division || null,
-    department: r.department || null, region: r.region || null, job_line: r.job_line || null }));
+    department: r.department || null, region: r.region || null, job_line: r.job_line || null }; });
   if(!rows.length) return;
+  const blank = rows.filter(r => !r.unit).length;
+  if(blank && !confirm(blank + ' คนยังไม่มีสังกัด บันทึกต่อเลยไหม? (แก้ทีหลังได้ที่แท็บรายชื่อ)')) return;
   const { error } = await sb.from('exam_participants').upsert(rows, { onConflict: 'session_id,emp_id' });
   if(error){ toast('ผิดพลาด: ' + error.message); return; }
   const old = rows.filter(r => people.some(p => p.emp_id === r.emp_id)).length;
