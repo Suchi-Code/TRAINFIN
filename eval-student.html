@@ -324,7 +324,7 @@ function viewPickName(){
     <p class="muted">พิมพ์ชื่อหรือรหัสพนักงาน แล้วแตะชื่อของคุณ (ระบบจะจำชื่อไว้ในเครื่องนี้)</p>
     <input type="text" id="q" placeholder="ค้นหาชื่อ / รหัสพนักงาน" oninput="renderPeople()" autocomplete="off">
     <div class="plist" id="plist"></div>
-    <a class="btn plain" style="text-align:center;text-decoration:underline" href="${examLink()}">← กลับหน้าแบบทดสอบ</a></div>`);
+    <a class="btn plain" style="text-align:center;text-decoration:underline" href="${examLink()}">← กลับหน้าหลัก</a></div>`);
   renderPeople();
 }
 function renderPeople(){
@@ -370,7 +370,7 @@ async function renderList(msgHtml, quiet){
     ${listGroup(items.filter(i => i.kind !== 'overall'), items.some(i => i.kind === 'overall') ? 'วิทยากร / หัวข้อวิชา' : '')}
     ${listGroup(items.filter(i => i.kind === 'overall'), 'การประเมินโดยรวม')}
     <div class="sep"><button class="refresh" onclick="viewList()">🔄 รีเฟรชรายการ</button></div>
-    <a class="btn plain" style="text-align:center;text-decoration:underline" href="${examLink()}">← กลับหน้าแบบทดสอบ</a></div>`;
+    <a class="btn plain" style="text-align:center;text-decoration:underline" href="${examLink()}">← กลับหน้าหลัก</a></div>`;
   if(quiet){ app.innerHTML = html; return; }   // รีเฟรชเงียบๆ ทุก 20 วินาที (หยุดทันทีที่เข้าฟอร์ม)
   app.innerHTML = html; window.scrollTo(0, 0);
 }
