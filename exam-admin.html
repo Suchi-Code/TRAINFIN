@@ -992,7 +992,7 @@ async function saveSubmitCfg(){
 }
 
 /* ===== ตั้งค่า / ลิงก์ ===== */
-function studentLink(){ return location.href.split('?')[0].split('#')[0].replace(/[^\/]*$/, '') + 'exam-student.html?s=' + cur.id; }
+function studentLink(){ return location.href.split('?')[0].split('#')[0].replace(/[^\/]*$/, '') + 'exam-student.html?s=' + cur.id + '&openExternalBrowser=1'; }   // &openExternalBrowser=1 = ให้ LINE เด้งไปเปิดในเบราว์เซอร์หลักของเครื่อง
 /* ===== ข้อความ LINE (hard code — อยากเปลี่ยนรูปแบบให้แก้ในสองฟังก์ชันนี้) ===== */
 function linePreText(link){
   return `📝✨ แบบทดสอบ Pre-test  ✨📝
@@ -1031,6 +1031,23 @@ ${retry}
 
 ขอบคุณครับ 😊🙏`;
 }
+function lineCertText(link){
+  return `🎓 รับวุฒิบัตร 🎓
+
+เรียนท่านผู้เข้าอบรมทุกท่าน 🙏
+ขอเชิญดาวน์โหลดวุฒิบัตรผ่านลิงก์ด้านล่างนี้ครับ 👇
+
+🔗 ${link}
+
+📌 วิธีรับ
+1. กดลิงก์ แล้วเลือกชื่อของตัวเอง (หรือกดปุ่ม "🎓 วุฒิบัตร" ก่อน ถ้ามีหลายเมนู)
+2. ตรวจชื่อและข้อมูลบนวุฒิบัตร
+3. กด "บันทึกเป็นรูป (PNG)" หรือ "บันทึกเป็น PDF" ✅
+
+📝 วุฒิบัตรมีเฉพาะผู้ที่ผ่านเกณฑ์การอบรม หากเปิดแล้วขึ้นว่ายังไม่มีวุฒิบัตร โปรดแจ้งเจ้าหน้าที่ครับ
+
+ขอบคุณครับ 😊🙏`;
+}
 function copyLine(id){
   const t = $(id).value;
   navigator.clipboard.writeText(t).then(() => toast('คัดลอกข้อความแล้ว — วางใน LINE ได้เลย'), () => { $(id).select(); toast('คัดลอกอัตโนมัติไม่ได้ กด Ctrl+C เอง'); });
@@ -1051,7 +1068,7 @@ function lineSubmitText(link){
 
 ขอบคุณครับ 😊🙏`;
 }
-/* ===== ข้อความ LINE: อยู่ในแท็บตั้งค่า กดปุ่มแล้วกางออกเป็น 3 block (ไม่ re-render เพื่อไม่ให้ข้อความที่แก้ไว้หาย) ===== */
+/* ===== ข้อความ LINE: อยู่ในแท็บตั้งค่า กดปุ่มแล้วกางออกเป็น 4 block (ไม่ re-render เพื่อไม่ให้ข้อความที่แก้ไว้หาย) ===== */
 function toggleLineBox(){
   const box = $('lineBox'), btn = $('lineBtn'); if(!box) return;
   const open = box.style.display === 'none';
@@ -1069,7 +1086,8 @@ function lineCardHtml(link){
     <div id="lineBox" style="display:none"><p class="muted" style="margin-top:8px">เติมลิงก์ให้อัตโนมัติ · แก้ข้อความในกล่องได้ก่อนคัดลอก (ไม่ถูกบันทึก)</p>
       ${lineBlock('line_pre', '📝 Pre-test (ส่งก่อนอบรม)', linePreText(link), 14)}
       ${lineBlock('line_post', '✨ Post-test (ส่งตอนจบอบรม)', linePostText(link), 16)}
-      ${lineBlock('line_submit', '📎 ส่งงาน', lineSubmitText(link), 13)}</div></div>`;
+      ${lineBlock('line_submit', '📎 ส่งงาน', lineSubmitText(link), 13)}
+      ${lineBlock('line_cert', '🎓 รับวุฒิบัตร (ส่งเมื่อเปิดให้รับวุฒิบัตรแล้ว)', lineCertText(link), 14)}</div></div>`;
 }
 function settingsHtml(){
   const link = studentLink();
