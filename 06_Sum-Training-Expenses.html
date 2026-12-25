@@ -299,6 +299,7 @@ table.rpt tbody tr:last-child td{border-bottom:none}
   </div><div class="sv-view" id="sv-preview">
     <div class="no-print print-toolbar">
       <button class="btn-back-form" onclick="sumGoForm()">◀ กลับแก้ไขข้อมูล</button>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
       <div class="spacing-ctrl">
         <span>ระยะห่างบรรทัด</span>
         <button class="btn-sp" id="sp_dec_06" onclick="rowSpacing06.adjust(-1);sumRebuildPreview06()" title="ลดระยะห่าง">−</button>
@@ -309,6 +310,7 @@ table.rpt tbody tr:last-child td{border-bottom:none}
         <input type="checkbox" id="sm_renum" autocomplete="off" onchange="sumRebuildPreview06()">
         <span>เรียงเลขหมวดใหม่จาก 1<br><small style="color:#9ca3af;">สำหรับพิมพ์เท่านั้น ไม่บันทึก</small></span>
       </label>
+      </div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
         <button class="btn-do-print" onclick="window.print()">🖨️ พิมพ์แบบฟอร์ม</button>
         <span style="font-size:11px;color:#9ca3af;">ควรตั้งค่าหน้ากระดาษที่ 100%</span>
