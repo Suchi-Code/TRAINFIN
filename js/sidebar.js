@@ -89,7 +89,7 @@ const SIDEBAR_NAV_ITEMS = [
     children: [
       { title: 'ข้อสอบ Pre/Post-test', href: 'exam-admin.html' },
       { title: 'สร้างวุฒิบัตร', href: 'certificate.html' },
-      { title: 'สร้างป้ายชื่อ', href: 'badge.html' },
+      { title: 'สร้างป้ายชื่อ', href: 'badgeX.html' },
       { title: 'สร้างใบสำคัญรับเงิน', href: 'speakerfee.html' },
       { title: 'ระบบสั่งเครื่องดื่ม', href: 'drink-admin.html' }
     ]
