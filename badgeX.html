@@ -261,10 +261,27 @@ input[type=range]{width:100%}
       }
 
       // Participants
+      // Unit abbreviations shown on badges
+      const DIVISIONS = [["กองบริหารทั่วไป","กบร."],["กองบัญชีและการเงิน","กบง."],["กองระบบผลิตและควบคุมคุณภาพน้ำ","กรค."],["กองระบบจำหน่าย","กรจ."],["กองเทคโนโลยีสารสนเทศ","กทส."],["กองแผนและวิชาการ","กผว."]];
+      function formatUnit(value) {
+        const t = String(value || "").replace(/[๐-๙]/g, d => "๐๑๒๓๔๕๖๗๘๙".indexOf(d)).replace(/\s+/g, " ").trim();
+        const flat = t.replace(/ /g, "");
+        const div = DIVISIONS.find(([full, abbr]) => flat.includes(full) || flat.startsWith(abbr));
+        if (div) {
+          const zone = flat.match(/(?:เขต|ข\.)(\d{1,2})/) || flat.match(/(\d{1,2})$/);
+          return div[1] + (zone ? zone[1] : "");
+        }
+        if (!t.includes("สาขา")) return t;
+        const special = /\s*(?:\(\s*(?:ชั้น\s*พิเศษ|พิเศษ|พ\.?)\s*\)|ชั้น\s*พิเศษ)/;
+        const branch = t.replace(/(?:การประปาส่วนภูมิภาค|กปภ\.)\s*สาขา\s*/, "กปภ.สาขา")
+          .replace(special, "").replace(/\s*(?:สังกัด\s*)?(?:การประปาส่วนภูมิภาค|กปภ\.)\s*(?:เขต|ข\.)\s*\d+.*$/, "").trim();
+        return special.test(t) ? branch + " (พ.)" : branch;
+      }
+
       function participants() {
         return state.names.split(/\r?\n/).map(v => v.trim()).filter(Boolean).map(line => {
           const parts = line.split(/\s*[|\t]\s*/);
-          return { name: (parts.shift() || "").trim(), affiliation: parts.join(" | ").trim() };
+          return { name: (parts.shift() || "").trim(), affiliation: formatUnit(parts.join(" | ")) };
         }).filter(item => item.name);
       }
       function names() { return participants().map(p => p.name); }
