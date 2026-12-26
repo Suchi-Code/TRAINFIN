@@ -545,6 +545,11 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
       <button class="btn-sp" id="sp_inc" onclick="adjustRowSpacing(1)" title="เพิ่มระยะห่าง">＋</button>
     </div>
     
+    <div class="spacing-ctrl" style="gap:6px;">
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;"><input type="checkbox" id="chk_split119" onchange="onSplit119Change()"> แยกรายการ ว.119</label>
+      <span id="split119_note" style="font-size:11px;color:#b45309;"></span>
+    </div>
+
     <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
       <button class="btn-do-print" onclick="window.print()">🖨️ พิมพ์แบบฟอร์ม</button>
       <span style="font-size:11px;color:#9ca3af;">ควรตั้งค่าหน้ากระดาษที่ 75%</span>
@@ -1466,6 +1471,53 @@ function ThaiBaht(n) {
 
 /* ── BUILD TABLE ── */
 /* แสดงกลุ่ม x.1/x.2/x.3 (เบี้ยเลี้ยง/ที่พัก/พาหนะ ฯลฯ) แบบ 6 คอลัมน์ — ซ่อนรายการที่งบ+จริง=0 แล้วเรียงเลขใหม่ */
+/* ============================================================
+   แยกรายการ ว.119 ในรายงาน (ทางเลือก — ค่าตั้งต้นปิด = รายงานแบบเดิม)
+   ใช้แฟล็ก w119 ที่ 06 บันทึกไว้ใน actual06.rowsJson อยู่แล้ว (ไม่มีข้อมูลใหม่) แยกเฉพาะหมวด น้ำมัน/วัสดุสำนักงาน/เบ็ดเตล็ด
+   ยอดหัวหมวด/ยอดรวม/คงเหลือไม่เปลี่ยน — แค่แตกบรรทัด: ทั่วไป (งบเดิม, ใช้จริง = ยอดรวม − ว.119) + บรรทัด (ว.119) งบ 0.00
+============================================================ */
+let _split119Warn = false;
+function isSplit119(){ return !!document.getElementById('chk_split119')?.checked; }
+function getRows06For119(){
+  const slot = _currentSlot || {};
+  const act06 = slot.actual06 || slot.actual || null;
+  let rows = [];
+  if(act06){
+    if(Array.isArray(act06.rows)) rows = act06.rows;
+    else if(act06.rowsJson){
+      try{ rows = (typeof act06.rowsJson === 'string') ? JSON.parse(act06.rowsJson) : act06.rowsJson; }catch(e){ rows = []; }
+    }
+  }
+  return Array.isArray(rows) ? rows : [];
+}
+function get119Split07(){
+  const rows = getRows06For119().filter(r => r && (r.w119 === true || r.w119 === 'true'));
+  return rows.length ? computeBySectionFromRows(rows) : {};
+}
+// ยอด ว.119 ของ (หมวด, หมวดย่อย) — หมวดย่อยว่าง = ทั้งหมวด; แถวเก่าที่ไม่มี sub ถือเป็นรายการแรกของวัสดุสำนักงาน (กติกาเดียวกับ a_1_1)
+function w119Part07(by119, sec, sub){
+  const b = by119[sec]; if(!b) return 0;
+  if(!sub) return b.total || 0;
+  const subs = b.subs || {};
+  if(subs[sub] !== undefined) return subs[sub];
+  return (Object.keys(subs).length === 0 && sub === SchemaTH.SUB.OFFICE_STATIONERY) ? (b.total || 0) : 0;
+}
+// คืน [ยอดทั่วไป, ยอด ว.119] รวมกันได้เท่ายอดใช้จริงในฟอร์มเสมอ (ถ้าผู้ใช้แก้ยอดในฟอร์มน้อยกว่ายอด ว.119 จาก 06 → ปรับลดและเตือน)
+function split119Amt07(actual, part){
+  let p = Math.max(0, part || 0);
+  if(p > actual + 0.005){ _split119Warn = true; p = Math.max(0, actual); }
+  return [actual - p, p];
+}
+function update119Note(){
+  const el = document.getElementById('split119_note');
+  if(el) el.textContent = (isSplit119() && _split119Warn) ? '⚠️ ยอดใช้จริงในฟอร์มน้อยกว่ายอด ว.119 จาก 06 — ระบบปรับยอดแยกให้แล้ว' : '';
+}
+function onSplit119Change(){
+  const w = document.getElementById('rpt_wrap');
+  if(w){ w.innerHTML = buildTable(); }
+  update119Note();
+}
+
 function renderTriad07(baseNum, items){
   const visible = items.filter(it => it.budgetAmt || it.actualAmt);
   const out = [];
@@ -1486,6 +1538,9 @@ function buildTable(){
 
   const has12 = hasOfficeItem2();
   const has33 = v('f_3_3') > 0;
+  _split119Warn = false;
+  const split119On = isSplit119();
+  const by119 = split119On ? get119Split07() : {};
 
   // ฟังก์ชันสร้างแถว 6 คอลัมน์: c1=รายการ, c2=แผนย่อย, c3=แผนรวม, c4=จริงย่อย, c5=จริงรวม, c6=คงเหลือ
   function r5(c1,cls1, c2,cls2, c3,cls3, c4,cls4, c5,cls5, c6,cls6){
@@ -1499,7 +1554,15 @@ function buildTable(){
   let secFuel=0, asecFuel=0;
   if(hasFuel()){
     secFuel=v('f_fuel'); asecFuel=v('a_fuel');
-    rows.push(r5(`${nums.fuel}. ค่าน้ำมันเชื้อเพลิงและหล่อลื่น`,'tl tw i1 nt bb2', '','nt bb2', fmt(secFuel),'tr tw nt bb2', '','nt bb2', fmt(asecFuel),'tr tw nt bb2', fmt(secFuel-asecFuel),'tr tw nt bb2'));
+    const fuelSplit = split119On ? split119Amt07(asecFuel, w119Part07(by119, SchemaTH.SEC.FUEL, '')) : [asecFuel, 0];
+    const fcls = fuelSplit[1] > 0 ? 'nb nt' : 'nt bb2';
+    rows.push(r5(`${nums.fuel}. ค่าน้ำมันเชื้อเพลิงและหล่อลื่น`,`tl tw i1 ${fcls}`, '',fcls, fmt(secFuel),`tr tw ${fcls}`, '',fcls, fmt(asecFuel),`tr tw ${fcls}`, fmt(secFuel-asecFuel),`tr tw ${fcls}`));
+    if(fuelSplit[1] > 0){
+      rows.push(...renderTriad07(String(nums.fuel), [
+        {label:'ค่าน้ำมันเชื้อเพลิงและหล่อลื่น', budgetAmt:secFuel, actualAmt:fuelSplit[0]},
+        {label:'ค่าน้ำมันเชื้อเพลิงและหล่อลื่น (ว.119)', budgetAmt:0, actualAmt:fuelSplit[1]}
+      ]));
+    }
   }
 
   // ── 1. ค่าวัสดุสำนักงาน ──
@@ -1510,21 +1573,25 @@ function buildTable(){
     const a11=has11?v('a_1_1'):0, a12=has12?v('a_1_2'):0;
     sec1=s11+s12; asec1=a11+a12;
     rows.push(r5(`${nums.office}. ค่าวัสดุสำนักงาน`,'tl tw i1 nb nt', '','nb nt', fmt(sec1),'tr tw nb nt', '','nb nt', fmt(asec1),'tr tw nb nt', fmt(sec1-asec1),'tr tw nb nt'));
+    const o11 = split119On ? split119Amt07(a11, w119Part07(by119, SchemaTH.SEC.OFFICE, SchemaTH.SUB.OFFICE_STATIONERY)) : [a11, 0];
+    const o12 = split119On ? split119Amt07(a12, w119Part07(by119, SchemaTH.SEC.OFFICE, SchemaTH.SUB.OFFICE_COPY)) : [a12, 0];
     const officeItems=[];
       if(has11) {
         officeItems.push({
           // ปรับเปลี่ยนจุดนี้: ใช้ ieVal ใส่ข้อความเริ่มต้น (สมุด, ปากกา, ฯลฯ) เพื่อให้สามารถพิมพ์แก้ไข/พิมพ์ต่อได้
           label: `ค่าเครื่องเขียนแบบพิมพ์ ${ieVal('(สมุด, ปากกา, ฯลฯ)', '60%')}`, 
-          budgetAmt: s11, 
-          actualAmt: a11
+          budgetAmt: s11,
+          actualAmt: o11[0]
         });
+        if(o11[1] > 0) officeItems.push({ label: 'ค่าเครื่องเขียนแบบพิมพ์ (ว.119)', budgetAmt: 0, actualAmt: o11[1] });
       }
       if(has12) {
         officeItems.push({
           label: 'ค่าถ่ายเอกสารและเข้าเล่ม', 
-          budgetAmt: s12, 
-          actualAmt: a12
+          budgetAmt: s12,
+          actualAmt: o12[0]
         });
+        if(o12[1] > 0) officeItems.push({ label: 'ค่าถ่ายเอกสารและเข้าเล่ม (ว.119)', budgetAmt: 0, actualAmt: o12[1] });
       }
       rows.push(...renderTriad07(String(nums.office), officeItems));
     }
@@ -1534,7 +1601,12 @@ function buildTable(){
   if(hasMisc()){
     sec2=v('f_2_1'); asec2=v('a_2_1');
     rows.push(r5(`${nums.misc}. ค่าวัสดุเบ็ดเตล็ด`,'tl tw i1 nb nt', '','nb nt', fmt(sec2),'tr tw nb nt', '','nb nt', fmt(asec2),'tr tw nb nt', fmt(sec2-asec2),'tr tw nb nt'));
-    rows.push(r5(`<div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;"><span style="white-space:nowrap;">&nbsp;&nbsp;${nums.misc}.1 ค่าใช้จ่ายอื่นๆ</span><div style="flex:1;min-width:0;">${ieVal('(กระเป๋าผ้า, ถ่านกล้องถ่ายรูป, หน้ากากอนามัย, ฯลฯ)', '100%')}</div></div>`,'tl i2 nt bb2', fmt(sec2),'tr nt bb2', '','nt bb2', fmt(asec2),'tr nt bb2', '','nt bb2'));
+    const miscSplit = split119On ? split119Amt07(asec2, w119Part07(by119, SchemaTH.SEC.MISC, '')) : [asec2, 0];
+    const mcls = miscSplit[1] > 0 ? 'nb nt' : 'nt bb2';
+    rows.push(r5(`<div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;"><span style="white-space:nowrap;">&nbsp;&nbsp;${nums.misc}.1 ค่าใช้จ่ายอื่นๆ</span><div style="flex:1;min-width:0;">${ieVal('(กระเป๋าผ้า, ถ่านกล้องถ่ายรูป, หน้ากากอนามัย, ฯลฯ)', '100%')}</div></div>`,`tl i2 ${mcls}`, fmt(sec2),`tr ${mcls}`, '',mcls, fmt(miscSplit[0]),`tr ${mcls}`, '',mcls));
+    if(miscSplit[1] > 0){
+      rows.push(r5(`&nbsp;&nbsp;${nums.misc}.2 ค่าใช้จ่ายอื่นๆ (ว.119)`,'tl i2 nt bb2', fmt(0),'tr nt bb2', '','nt bb2', fmt(miscSplit[1]),'tr nt bb2', '','nt bb2'));
+    }
   }
 
   // ── ค่าจ้างเหมา ──
@@ -1876,6 +1948,7 @@ function showReport(doPrint){
   document.getElementById('r_hdr2').textContent=`เลขที่รุ่นหลักสูตร ${document.getElementById('f_courseNo').value} ในวันที่ ${document.getElementById('f_date').value}`;
   document.getElementById('r_hdr3').textContent=`ณ ${document.getElementById('f_location').value}`;
   document.getElementById('rpt_wrap').innerHTML=buildTable();
+  update119Note();
 
   /* ── บันทึกค่างบประมาณลง sessionStorage ให้ 01_Main-Reports.html ดึงใช้ ── */
   try {
