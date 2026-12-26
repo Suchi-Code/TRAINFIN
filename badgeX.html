@@ -93,6 +93,10 @@ td{padding:7px 10px;border-bottom:1px solid #eef1f4;vertical-align:middle}
 .bchip{padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12.5px}
 .bchip.on{background:#fff3d6;border-color:#e8a020;font-weight:700}
 [hidden]{display:none!important}
+.status.error{color:var(--red);font-weight:600}
+.status.success{color:var(--green);font-weight:600}
+.status.warning{color:var(--amber);font-weight:600}
+td input[type=checkbox]{width:17px;height:17px;cursor:pointer}
 input[type=range]{width:100%}
 #canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab;border:1px solid var(--line)}
 </style>
@@ -111,8 +115,12 @@ input[type=range]{width:100%}
  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">รายชื่อผู้เข้าอบรม <span id="nameCount" class="tag gray"></span></h2>
   <div class="row"><select id="outputFormat" style="width:auto"><option value="badgepdf">PDF 9 ป้าย/หน้า</option><option value="badgepng">PNG (ZIP)</option><option value="badgejpg">JPG (ZIP)</option></select>
   <button id="exportBtn" class="btn green">⬇ สร้างป้ายทั้งรุ่น</button><button id="cancelBtn" class="btn red" disabled>ยกเลิก</button></div></div>
+  <div class="row" style="margin:10px 0"><input id="searchBox" type="text" placeholder="ค้นหา รหัส / ชื่อ / สังกัด" style="width:min(320px,100%)">
+   <button id="selectAllBtn" class="btn ghost sm">เลือกทั้งหมดที่แสดง</button><button id="clearSelBtn" class="btn ghost sm">ล้างที่เลือก</button>
+   <button id="printSelBtn" class="btn" disabled>🖨 พิมพ์ที่เลือก (0 คน)</button></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:8px"><span id="selInfo" class="muted"></span><label><input id="fillBlank" type="checkbox" checked> พิมพ์ป้ายเปล่าในช่องที่เหลือ</label></div>
   <div id="progress" hidden></div><i id="progressFill" hidden></i><div id="status" class="muted" role="status"></div>
-  <table><thead><tr><th>รหัส</th><th>ชื่อบนป้าย</th><th>สังกัด</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <table><thead><tr><th>เลือก</th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ชื่อบนป้าย</th><th>สังกัด</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
  <div class="card"><label class="f" style="margin-top:0">เพิ่มวิทยากร/แขก (บรรทัดละคน: ชื่อ | สังกัด) ไม่บันทึกลงฐานข้อมูล</label><textarea id="extraNames" rows="3"></textarea></div>
 </div>
 <div id="tab-design" hidden><div class="dsg">
@@ -225,6 +233,8 @@ input[type=range]{width:100%}
 
       const excelSession = { fileName: "", sheets: [], sheetIndex: 0 };
       let drag = null, exporting = false, cancelRequested = false;
+      const selected = new Set();
+      let rowKeys = [];
 
       // Helpers
       function escapeHtml(v) {
@@ -239,7 +249,7 @@ input[type=range]{width:100%}
       }
       function setStatus(text = "", type = "") {
         E.status.textContent = text;
-        E.status.className = "status" + (type ? " " + type : "");
+        E.status.className = "muted status" + (type ? " " + type : "");
       }
       function showProgress(i, total, text) {
         E.progress.classList.add("show");
@@ -500,7 +510,7 @@ input[type=range]{width:100%}
         return c;
       }
 
-      const PREFIXES = "นางสาว\nน.ส.\nนาง\nนาย\nว่าที่ ร.ต.หญิง\nว่าที่ ร.ท. หญิง\nว่าที่ ร.ต.\nว่าที่ ร.ท.\nว่าที่ ร.อ.\nร.ต.\nร.ท.\nร.อ.\nพ.ต.\nพ.ท.\nพ.อ.\nพล.ต.\nพล.ท.\nพล.อ.\nจ.ส.ต.\nจ.ส.ท.\nจ.ส.อ.\nส.ต.\nส.ท.\nส.อ.\nดร.\nรศ.\nผศ.";
+      const PREFIXES = "นางสาว\nน.ส.\nนาง\nนาย\nว่าที่ ร.ต.หญิง\nว่าที่ ร.ท. หญิง\nว่าที่ ร.ต.\nว่าที่ ร.ท.\nว่าที่ ร.อ.\nร.ต.\nร.ท.\nร.อ.\nพ.ต.\nพ.ท.\nพ.อ.\nพล.ต.\nพล.ท.\nพล.อ.\nจ.ส.ต.\nจ.ส.ท.\nจ.ส.อ.\nส.ต.\nส.ท.\nส.อ.\nดร.\nรศ.\nผศ.\nว่าที่ร้อยตรีหญิง\nว่าที่ร้อยโทหญิง\nว่าที่ร้อยเอกหญิง\nว่าที่ร้อยตรี\nว่าที่ร้อยโท\nว่าที่ร้อยเอก";
       function normalizePrefixForCompare(v) {
         return String(v || "").toLowerCase().replace(/[.\s\u00A0]+/g, "").trim();
       }
@@ -524,7 +534,9 @@ input[type=range]{width:100%}
             }
             const abbr = prefix.includes(".") && !prefix.startsWith("ว่าที่") && np !== "นส";
             const marked = /[.\s\u00A0]/.test(text.slice(0, consumed + 1));
-            if (count === np.length && (!abbr || marked)) {
+            // ถ้าตัวถัดไปเป็นสระ/วรรณยุกต์ แปลว่าเป็นส่วนหนึ่งของชื่อ (เช่น นายิกา) ไม่ใช่คำนำหน้า
+            const midWord = /[\u0E30-\u0E3A\u0E45\u0E47-\u0E4E]/.test(text[consumed] || "");
+            if (count === np.length && !midWord && (!abbr || marked)) {
               text = text.slice(consumed).replace(/^[.\s\u00A0]+/, "").trim();
               compact = normalizePrefixForCompare(text);
               changed = true;
@@ -541,12 +553,37 @@ input[type=range]{width:100%}
         state.names = people.map(p => `${p.name} | ${p.unit}`).concat(extra ? [extra] : []).join("\n");
         updateNamesUI();
         const list = participants();
-        $("rows").innerHTML = list.map((p, i) => `<tr><td>${escapeHtml(people[i] ? people[i].emp : "เพิ่มเอง")}</td><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.affiliation)}</td><td><button class="btn ghost sm" data-i="${i}">ดูตัวอย่าง</button></td></tr>`).join("")
-          || '<tr><td colspan="4" class="muted">เลือกหลักสูตรเพื่อดึงรายชื่อ</td></tr>';
+        const seen = {};
+        rowKeys = list.map((p, i) => {
+          const base = people[i] ? `p:${people[i].emp}|${people[i].full}` : `x:${p.name}|${p.affiliation}`;
+          seen[base] = (seen[base] || 0) + 1;
+          return base + "#" + seen[base];
+        });
+        [...selected].forEach(k => { if (!rowKeys.includes(k)) selected.delete(k); });
+        $("rows").innerHTML = list.map((p, i) => `<tr><td><input type="checkbox" data-sel="${i}" aria-label="เลือก ${escapeHtml(p.name)}"${selected.has(rowKeys[i]) ? " checked" : ""}></td><td>${escapeHtml(people[i] ? people[i].emp : "เพิ่มเอง")}</td><td>${escapeHtml(people[i] ? people[i].full : p.name)}</td><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.affiliation)}</td><td><button class="btn ghost sm" data-i="${i}">ดูตัวอย่าง</button></td></tr>`).join("")
+          || '<tr><td colspan="6" class="muted">เลือกหลักสูตรเพื่อดึงรายชื่อ</td></tr>';
+        filterRows();
+        updateSelectionUI();
+      }
+      function filterRows() {
+        const q = $("searchBox").value.trim().toLowerCase();
+        $("rows").querySelectorAll("tr").forEach(tr => {
+          const box = tr.querySelector("[data-sel]");
+          if (!box) return;
+          const text = [...tr.cells].slice(1, 5).map(td => td.textContent).join(" ").toLowerCase();
+          tr.hidden = !!q && !text.includes(q);
+        });
+      }
+      function selectedIndices() { return rowKeys.map((k, i) => (selected.has(k) ? i : -1)).filter(i => i >= 0); }
+      function updateSelectionUI() {
+        const n = selectedIndices().length;
+        $("printSelBtn").textContent = `🖨 พิมพ์ที่เลือก (${n.toLocaleString("th-TH")} คน)`;
+        $("printSelBtn").disabled = exporting || !n;
+        $("selInfo").textContent = n ? `เลือกแล้ว ${n} คน · ใช้กระดาษ ${Math.ceil(n / BADGE_LAYOUT.perPage)} แผ่น` : "ติ๊กช่องหน้ารายชื่อเพื่อพิมพ์เฉพาะบางคน";
       }
       async function pickSession() {
         const cur = sessions.find(c => String(c.id) === E.sessionSelect.value), ticket = ++latest;
-        people = []; state.selectedIndex = 0;
+        people = []; state.selectedIndex = 0; selected.clear(); $("searchBox").value = "";
         state.course = !cur ? "" : cur.batch ? `${cur.title} รุ่นที่ ${String(cur.batch).replace(/^\s*รุ่น(ที่)?\s*/, "")}` : cur.title;
         E.badgeCourse.value = state.course;
         refresh();
@@ -556,7 +593,7 @@ input[type=range]{width:100%}
         if (ticket !== latest) return;
         if (res.error) return setStatus("ดึงรายชื่อไม่สำเร็จ: " + res.error.message, "error");
         people = res.data.sort((a, b) => String(a.emp_id).localeCompare(String(b.emp_id), "th", { numeric: true }))
-          .map(p => ({ emp: p.emp_id, name: stripPrefixAndSurname(p.full_name), unit: String(p.unit || "").replace(/[|\t\r\n]+/g, " ").trim() }))
+          .map(p => ({ emp: p.emp_id, full: String(p.full_name || "").trim(), name: stripPrefixAndSurname(p.full_name), unit: String(p.unit || "").replace(/[|\t\r\n]+/g, " ").trim() }))
           .filter(p => p.name);
         setStatus("");
         refresh();
@@ -598,6 +635,21 @@ input[type=range]{width:100%}
         E.cancelBtn.disabled = !v;
         E.badgePaperSize.disabled = v;
         E.badgeCutLines.disabled = v;
+        // ล็อกข้อมูลระหว่างสร้างไฟล์ ไม่ให้ชื่อกับสังกัดสลับกัน
+        [E.sessionSelect, E.templateUrl, $("extraNames"), $("fillBlank")].forEach(el => { if (el) el.disabled = v; });
+        updateSelectionUI();
+      }
+
+      // รอให้ฟอนต์โหลดครบก่อนวาดลง canvas
+      async function ensureFonts() {
+        if (!document.fonts || !document.fonts.load) return;
+        const sample = (state.names + state.course) || "กขค";
+        try {
+          await Promise.all(LAYERS.map(k => {
+            const s = state.styles[k];
+            return document.fonts.load(`${s.bold ? 700 : 400} 60px "${s.family}"`, sample);
+          }));
+        } catch (_) {}
       }
 
       function badgeLayout() {
@@ -614,7 +666,7 @@ input[type=range]{width:100%}
         };
       }
 
-      function createBadgeSheetCanvas(list, startIndex) {
+      function createBadgeSheetCanvas(list, items, start, fillBlank) {
         const layout = badgeLayout();
         const pxPerMm = BADGE_LAYOUT.dpi / 25.4;
         const canvas = document.createElement("canvas");
@@ -629,12 +681,13 @@ input[type=range]{width:100%}
 
         for (let slot = 0; slot < BADGE_LAYOUT.perPage; slot++) {
           const col = slot % BADGE_LAYOUT.columns, row = Math.floor(slot / BADGE_LAYOUT.columns);
-          const x = mx + col * bw, y = my + row * bh, index = startIndex + slot;
+          const x = mx + col * bw, y = my + row * bh, index = items[start + slot];
+          if (index === undefined && !fillBlank) continue;
           c.save();
           c.translate(x, y);
           c.beginPath(); c.rect(0, 0, bw, bh); c.clip();
           c.drawImage(state.image, 0, 0, bw, bh);
-          if (index < list.length) drawAll(c, bw, bh, list[index], index, bw / state.imageWidth, false);
+          if (index !== undefined) drawAll(c, bw, bh, list[index], index, bw / state.imageWidth, false);
           c.restore();
 
           if (state.badgeCutLines) {
@@ -648,20 +701,25 @@ input[type=range]{width:100%}
         return canvas;
       }
 
-      async function exportAll() {
+      async function exportAll(indices) {
         if (!state.image) return setStatus("กรุณาอัปโหลดเทมเพลตก่อน", "error");
         const list = names();
         if (!list.length) return setStatus("กรุณาเพิ่มรายชื่ออย่างน้อย 1 รายชื่อ", "error");
         if (exporting) return;
+        const items = indices || list.map((_, i) => i);
+        if (!items.length) return setStatus("กรุณาเลือกรายชื่ออย่างน้อย 1 คน", "error");
+        const fillBlank = $("fillBlank").checked;
+        const fileTag = indices ? `_ที่เลือก${items.length}คน` : "";
 
         const format = E.outputFormat.value;
         const q = Number(E.quality.value) / 100;
         const layout = badgeLayout();
-        const pageCount = Math.ceil(list.length / BADGE_LAYOUT.perPage);
+        const pageCount = Math.ceil(items.length / BADGE_LAYOUT.perPage);
         cancelRequested = false;
         setExporting(true);
 
         try {
+          await ensureFonts();
           if (format === "badgepdf") {
             if (!window.jspdf) throw new Error("โหลดระบบ PDF ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต");
             const { jsPDF } = window.jspdf;
@@ -676,10 +734,11 @@ input[type=range]{width:100%}
                 const col = slot % BADGE_LAYOUT.columns, row = Math.floor(slot / BADGE_LAYOUT.columns);
                 const x = layout.marginX + col * BADGE_LAYOUT.widthMm;
                 const y = layout.marginY + row * BADGE_LAYOUT.heightMm;
-                const index = page * BADGE_LAYOUT.perPage + slot;
+                const index = items[page * BADGE_LAYOUT.perPage + slot];
+                if (index === undefined && !fillBlank) continue;
 
                 let badge;
-                if (index < list.length) {
+                if (index !== undefined) {
                   badge = outputCanvas(list[index], index, true);
                 } else {
                   badge = document.createElement("canvas");
@@ -703,7 +762,7 @@ input[type=range]{width:100%}
             }
             if (!cancelRequested) {
               showProgress(pageCount, pageCount, "กำลังบันทึก PDF...");
-              download(pdf.output("blob"), `ป้ายชื่อ_9ป้ายต่อหน้า_${stamp()}.pdf`);
+              download(pdf.output("blob"), `ป้ายชื่อ_9ป้ายต่อหน้า${fileTag}_${stamp()}.pdf`);
             }
           } else {
             if (typeof JSZip === "undefined") throw new Error("โหลดระบบ ZIP ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต");
@@ -715,14 +774,14 @@ input[type=range]{width:100%}
             for (let page = 0; page < pageCount; page++) {
               if (cancelRequested) break;
               showProgress(page, pageCount, `กำลังสร้างหน้าป้าย ${page + 1}/${pageCount}`);
-              const sheet = createBadgeSheetCanvas(list, page * BADGE_LAYOUT.perPage);
+              const sheet = createBadgeSheetCanvas(list, items, page * BADGE_LAYOUT.perPage, fillBlank);
               zip.file(`หน้าป้าย_${String(page + 1).padStart(3, "0")}.${ext}`, await blobFromCanvas(sheet, mime, isPng ? undefined : q));
               sheet.width = sheet.height = 1;
               await new Promise(r => setTimeout(r, 0));
             }
             if (!cancelRequested) {
               showProgress(pageCount, pageCount, "กำลังรวมไฟล์ ZIP...");
-              download(await zip.generateAsync({ type: "blob" }), `ป้ายชื่อ_9ป้ายต่อหน้า_${stamp()}.zip`);
+              download(await zip.generateAsync({ type: "blob" }), `ป้ายชื่อ_9ป้ายต่อหน้า${fileTag}_${stamp()}.zip`);
             }
           }
           setStatus(cancelRequested ? "ยกเลิกการสร้างไฟล์แล้ว" : "สร้างและดาวน์โหลดไฟล์เรียบร้อยแล้ว", cancelRequested ? "warning" : "success");
@@ -737,6 +796,7 @@ input[type=range]{width:100%}
       async function downloadPreview() {
         if (!state.image) return setStatus("กรุณาอัปโหลดเทมเพลตก่อน", "error");
         const name = currentParticipant().name;
+        await ensureFonts();
         const c = outputCanvas(name, state.selectedIndex, false);
         download(await blobFromCanvas(c, "image/png"), `ป้ายชื่อ_${safeName(name)}.png`);
         c.width = c.height = 1;
@@ -789,11 +849,32 @@ input[type=range]{width:100%}
         document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
         ["issue", "design"].forEach(n => $("tab-" + n).hidden = n !== t.dataset.tab);
       });
-      $("rows").onclick = e => {
+      $("rows").onchange = e => {
+        const box = e.target.closest("[data-sel]");
+        if (!box) return;
+        const key = rowKeys[Number(box.dataset.sel)];
+        if (box.checked) selected.add(key); else selected.delete(key);
+        updateSelectionUI();
+      };
+      $("searchBox").oninput = filterRows;
+      $("selectAllBtn").onclick = () => {
+        if (exporting) return;
+        $("rows").querySelectorAll("tr:not([hidden]) [data-sel]").forEach(box => { box.checked = true; selected.add(rowKeys[Number(box.dataset.sel)]); });
+        updateSelectionUI();
+      };
+      $("clearSelBtn").onclick = () => {
+        if (exporting) return;
+        selected.clear();
+        $("rows").querySelectorAll("[data-sel]").forEach(box => { box.checked = false; });
+        updateSelectionUI();
+      };
+      $("printSelBtn").onclick = () => exportAll(selectedIndices());
+      $("rows").onclick = async e => {
         const b = e.target.closest("[data-i]");
         if (!b || !state.image) return;
         state.selectedIndex = Number(b.dataset.i);
         E.personSelect.value = b.dataset.i; draw();
+        await ensureFonts();
         const name = currentParticipant().name;
         $("modalTitle").textContent = name;
         $("modalImg").src = outputCanvas(name, state.selectedIndex).toDataURL("image/png");
@@ -843,7 +924,7 @@ input[type=range]{width:100%}
       E.centerBtn.onclick = () => { state.positions[state.active] = { x: 0.5, y: 0.5 }; draw(); };
       E.resetStyleBtn.onclick = () => { state.styles[state.active] = clone(DEFAULT_STYLES[state.active]); syncControls(); draw(); };
 
-      E.exportBtn.onclick = exportAll;
+      E.exportBtn.onclick = () => exportAll();
       E.previewDownloadBtn.onclick = downloadPreview;
       E.cancelBtn.onclick = () => { cancelRequested = true; E.cancelBtn.disabled = true; setStatus("กำลังยกเลิกหลังจบไฟล์ปัจจุบัน...", "warning"); };
 
