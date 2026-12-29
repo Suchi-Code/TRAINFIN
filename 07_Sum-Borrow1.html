@@ -658,8 +658,8 @@ function renderFoodFreeInfo07(box){
     <div style="display:flex;gap:8px;font-size:12px;color:#6b7280;"><span style="flex:1;">รายการ</span><span style="width:110px;text-align:right;">งบ (บาท)</span><span style="width:110px;text-align:center;">ใช้จริง (บาท)</span></div>
     ${body}
     <div style="display:flex;gap:8px;font-weight:700;margin-top:6px;border-top:1px solid #bae6fd;padding-top:6px;"><span style="flex:1;">รวม</span><span style="width:110px;text-align:right;">${fmt(foodFreeTotal07())}</span><span style="width:110px;text-align:right;" id="food_free_act_sum07">${fmt(foodFreeActSum07())}</span></div>
-    <div style="margin-top:6px;color:#6b7280;font-size:12px;">แถวหัวข้อ (ไม่มียอดงบใน 05) ไม่มีช่องกรอก — ถ้าต้องกรอกใช้จริงของแถวที่ไม่มีงบ ให้ใส่ 0 ในช่องยอดเงินของแถวนั้นใน 05 · ถ้าไม่กรอกรายแถว ระบบใช้ยอดรวมจาก 06 (หรือช่อง "ใช้จริงรวม" ด้านล่าง) ตามเดิม</div>
-    <div id="food_free_act_note07" style="display:none;margin-top:6px;color:#065f46;font-size:12px;">กรอกรายแถวแล้ว: ยอดรวมหมวดนี้คำนวณจากรายแถวข้างบน (แทนยอดจาก 06) — ล้างช่องรายแถวทั้งหมดแล้วเปิดหน้านี้ใหม่เพื่อดึงยอดจาก 06 อีกครั้ง</div>
+    <div style="margin-top:6px;color:#6b7280;font-size:12px;"></div>
+    <div id="food_free_act_note07" style="display:none;margin-top:6px;color:#065f46;font-size:12px;"></div>
     <div style="display:${FOODFREE_MISMATCH07?'block':'none'};margin-top:6px;color:#b45309;font-size:12px;">⚠️ แถวในไฟล์ 05 เปลี่ยนไปจากตอนที่บันทึกยอดใช้จริงรายแถวไว้ ยอดบางแถวจึงโหลดคืนไม่ได้ — กรุณาตรวจและกรอกใหม่</div>`;
 }
 /* ── กรอกอิสระ: ค่าห้องพักผู้เข้าอบรม/เจ้าหน้าที่ + ค่าเดินทางเจ้าหน้าที่ (ล้อ 05) — กรอก "ใช้จริง" รายแถว ── */
