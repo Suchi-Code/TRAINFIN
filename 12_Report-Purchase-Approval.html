@@ -137,6 +137,9 @@
     .ip-field input{padding:6px 10px;border:1.5px solid #c0d0e0;border-radius:6px;font-family:'Sarabun',sans-serif;font-size:14px;background:#fff;color:#1e2533}
     .ip-field input:focus{outline:none;border-color:#1d5fa8}
     .ip-field input[readonly]{background:#eef1f5;color:#5a6a7a;cursor:not-allowed}
+    .ip-check{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+    /* รักษาการแทน: ห้ามตัดบรรทัด (ถ้ายาวเกินกรอบ fitActingLines12() จะลดขนาดให้พอดี) */
+    p.is-acting{white-space:nowrap !important;overflow-wrap:normal !important}
     #loadStatus{margin-top:10px;font-size:12px;color:#6b7280;font-family:'Sarabun',sans-serif}
 
     .fillspan { display: inline; padding: 0 3pt; text-align: left; width: auto; }
@@ -267,6 +270,10 @@
       <label>ตำแหน่ง</label>
       <input type="text" id="f_appr1_pos" value="หัวหน้างานฝึกอบรมภูมิภาค" oninput="renderMemo()">
     </div>
+    <label class="ip-check">
+      <input type="checkbox" id="f_acting1" onchange="toggleActing12(1)">
+      รักษาการแทนหัวหน้างานฝึกอบรมภูมิภาค (ช่องตำแหน่งให้กรอกตำแหน่งจริงของผู้รักษาการ)
+    </label>
   </div>
 
   <div class="ip-sec-title">ผู้อนุมัติ</div>
@@ -279,6 +286,10 @@
       <label>ตำแหน่ง</label>
       <input type="text" id="f_appr2_pos" value="ผู้อำนวยการกองฝึกอบรมภูมิภาค 1" oninput="renderMemo()">
     </div>
+    <label class="ip-check">
+      <input type="checkbox" id="f_acting2" onchange="toggleActing12(2)">
+      รักษาการแทนผู้อำนวยการกองฝึกอบรมภูมิภาค 1 (ช่องตำแหน่งให้กรอกตำแหน่งจริงของผู้รักษาการ)
+    </label>
   </div>
 
   <div id="loadStatus"></div>
@@ -424,7 +435,8 @@
           <div class="signature-space"></div>
           <p style="transform: translateX(-0.1in);">ลงชื่อ ...............................................</p>
           <p>( <span id="v_appr1_name" class="fillspan"></span> )</p>
-          <p><span id="v_appr1_pos" class="fillspan"></span></p>
+          <p class="pos-line1"><span id="v_appr1_pos" class="fillspan"></span> <span id="v_acting1"></span></p>
+          <p class="pos-line1 acting-for1" style="display:none"><span id="v_acting_for1" class="fillspan"></span></p>
           <p>............/............/..............</p>
         </div>
       </div>
@@ -437,7 +449,8 @@
           <div class="signature-space"></div>
           <p style="transform: translateX(-0.1in);">ลงชื่อ ..............................................</p>
           <p>( <span id="v_appr2_name" class="fillspan"></span> )</p>
-          <p><span id="v_appr2_pos" class="fillspan"></span></p>
+          <p class="pos-line2"><span id="v_appr2_pos" class="fillspan"></span> <span id="v_acting2"></span></p>
+          <p class="pos-line2 acting-for2" style="display:none"><span id="v_acting_for2" class="fillspan"></span></p>
           <p>............/............/..............</p>
         </div>
       </div>
@@ -479,44 +492,40 @@ function convertToThaiNumeralsDeep(node){
 }
 
 function ThaiBaht(n) {
-  n = Math.round(n * 100) / 100;
-  let textNum = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า', 'สิบ'];
-  let textUnit = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน'];
-  let s = String(n).split('.');
-  let baht = s[0];
-  let satang = s[1] || '00';
-  if (satang.length === 1) satang += '0';
+  const NUM = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+  const UNIT = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
 
-  function convert(str) {
-    if (str === '0' || str === '') return '';
+  // อ่านตัวเลขทีละกลุ่มล้าน (รองรับตั้งแต่ 10 ล้านขึ้นไป)
+  function read(v, hasHigher) {
+    if (v >= 1000000) return read(Math.floor(v / 1000000), hasHigher) + 'ล้าน' + read(v % 1000000, true);
     let res = '';
+    const str = String(v);
     for (let i = 0; i < str.length; i++) {
-      let num = parseInt(str.charAt(i));
-      let pos = str.length - i - 1;
-      if (num === 0) continue;
-      if (num === 1 && pos === 0 && str.length > 1) res += 'เอ็ด';
-      else if (num === 2 && pos === 1) res += 'ยี่';
-      else if (num === 1 && pos === 1) res += '';
-      else res += textNum[num];
-      res += textUnit[pos];
+      const d = +str[i], pos = str.length - i - 1;
+      if (d === 0) continue;
+      if (pos === 0 && d === 1 && (v > 1 || hasHigher)) res += 'เอ็ด';
+      else if (pos === 1 && d === 1) res += 'สิบ';
+      else if (pos === 1 && d === 2) res += 'ยี่สิบ';
+      else res += NUM[d] + UNIT[pos];
     }
     return res;
   }
 
-  let bahtText = convert(baht);
-  let satangText = convert(satang);
-
-  if (bahtText === '' && satangText === '') return 'ศูนย์บาทถ้วน';
-  if (bahtText !== '') bahtText += 'บาท';
-  if (satangText === '') satangText = 'ถ้วน';
-  else satangText += 'สตางค์';
-
-  return bahtText + satangText;
+  const [baht, satang] = Math.abs(n || 0).toFixed(2).split('.').map(Number);
+  if (!baht && !satang) return 'ศูนย์บาทถ้วน';
+  return (n < 0 ? 'ลบ' : '') + (baht ? read(baht, false) + 'บาท' : '') +
+    (satang ? read(satang, false) + 'สตางค์' : 'ถ้วน');
 }
 
+// ค่าที่เติมลงเอกสารล่าสุดของแต่ละช่อง — ค่าไม่เปลี่ยนจะไม่เขียนทับ เพื่อรักษาการบีบ/แก้ข้อความบนเอกสาร
+const _lastText = {};
 function setText(id, val){
-  const el = document.getElementById(id);
-  if (el) el.textContent = (val || '').trim();
+  const text = String(val || '').trim();
+  if (_lastText[id] === text) return;
+  _lastText[id] = text;
+  // กันเหนียว: ถ้ามี id ซ้ำ (เช่น จากการจัดรูปแบบของเบราว์เซอร์) เติมชิ้นแรกและลบชิ้นที่เหลือ
+  const els = document.querySelectorAll(`#doc-display [id="${id}"]`);
+  els.forEach((el, i) => { if (i === 0) el.textContent = text; else el.remove(); });
 }
 
 function fmtDocDate(iso){
@@ -546,81 +555,76 @@ function wtExec(cmd, val){
   document.execCommand(cmd, false, val || null);
 }
 
-function wtFontSize(px){
+/* ใส่รูปแบบทีละ text node ในช่วงที่เลือก — ไม่ใช้ extractContents เพราะจะแยก <span id> และย่อหน้า */
+function wtStyleSelection(apply){
   const sel = window.getSelection();
-  if (!sel.rangeCount || sel.isCollapsed) return;
+  const editor = wtEditor();
+  if (!editor || !sel.rangeCount || sel.isCollapsed) return;
   const range = sel.getRangeAt(0);
-  const span = document.createElement('span');
-  span.style.fontSize = px + 'px';
-  try {
-    span.appendChild(range.extractContents());
-    range.insertNode(span);
-    sel.removeAllRanges();
-    const nr = document.createRange();
-    nr.selectNodeContents(span);
-    sel.addRange(nr);
-  } catch(e) {}
+
+  // เก็บช่วงของแต่ละ text node ให้ครบก่อน แล้วค่อยแก้ DOM
+  const parts = [];
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()){
+    if (!range.intersectsNode(node)) continue;
+    const start = node === range.startContainer ? range.startOffset : 0;
+    const end = node === range.endContainer ? range.endOffset : node.length;
+    const isIndent = !node.data.trim() && node.data.includes('\n'); // ช่องว่างจัดโค้ดระหว่างแท็ก
+    if (end > start && !isIndent) parts.push({ node, start, end });
+  }
+  if (!parts.length) return;
+
+  const spans = parts.map(({ node, start, end }) => {
+    if (end < node.length) node.splitText(end);
+    const target = start > 0 ? node.splitText(start) : node;
+    let span = target.parentNode;
+    if (!(span.hasAttribute('data-wt') && span.childNodes.length === 1)) {
+      span = document.createElement('span');
+      span.setAttribute('data-wt', '');
+      target.parentNode.insertBefore(span, target);
+      span.appendChild(target);
+    }
+    apply(span);
+    return span;
+  });
+
+  // เลือกช่วงเดิมไว้ เพื่อให้กดปรับซ้ำได้
+  const last = spans[spans.length - 1].firstChild;
+  sel.removeAllRanges();
+  const nr = document.createRange();
+  nr.setStart(spans[0].firstChild, 0);
+  nr.setEnd(last, last.length);
+  sel.addRange(nr);
+}
+
+function wtFontSize(px){
+  wtStyleSelection(span => {
+    span.style.fontSize = px + 'px';
+  });
   wtEditor()?.focus();
 }
 
-function findExactLetterSpacingSpan(range){
-  let node = range.commonAncestorContainer;
-  if (node.nodeType === 3) node = node.parentNode;
-  const span = node.closest && node.closest('span[style*="letter-spacing"]');
-  if (!span) return null;
-  return (range.toString() === span.textContent) ? span : null;
+// ค่าระยะตัวอักษรที่กำหนดเองใกล้ที่สุดของ node (ภายในเอกสาร)
+function inlineSpacing(node){
+  for (let el = node.nodeType === 3 ? node.parentNode : node; el && el !== wtEditor(); el = el.parentNode){
+    if (el.style && el.style.letterSpacing) return parseFloat(el.style.letterSpacing) || 0;
+  }
+  return 0;
 }
 
 function getCurrentSpacingForSelection(range){
-  const span = findExactLetterSpacingSpan(range);
-  return span ? (parseFloat(span.style.letterSpacing) || 0) : 0;
-}
-
-function unwrapSpanKeepChildren(span){
-  const parent = span.parentNode;
-  if (!parent) return;
-  while (span.firstChild) parent.insertBefore(span.firstChild, span);
-  parent.removeChild(span);
+  let node = range.startContainer;
+  if (node.nodeType === 1) node = node.childNodes[range.startOffset] || node;
+  return inlineSpacing(node);
 }
 
 function wtLetterSpacing(delta) {
-  const sel = window.getSelection();
-  if (!sel.rangeCount || sel.isCollapsed) return;
-
-  const range = sel.getRangeAt(0);
-  const exactSpan = findExactLetterSpacingSpan(range);
-  const cur  = exactSpan ? (parseFloat(exactSpan.style.letterSpacing) || 0) : 0;
-  const next = Math.round((cur + delta) * 10) / 10;
-
-  updateSpacingLabel(next);
-
-  if (exactSpan) {
-    if (next === 0) {
-      unwrapSpanKeepChildren(exactSpan);
-      sel.removeAllRanges();
-    } else {
-      exactSpan.style.letterSpacing = next + 'px';
-      const nr = document.createRange();
-      nr.selectNodeContents(exactSpan);
-      sel.removeAllRanges();
-      sel.addRange(nr);
-    }
-  } else {
-    if (next === 0) { wtEditor()?.focus(); return; }
-    const span = document.createElement('span');
+  wtStyleSelection(span => {
+    const next = Math.round((inlineSpacing(span) + delta) * 10) / 10;
     span.style.letterSpacing = next + 'px';
-    try {
-      span.appendChild(range.extractContents());
-      range.insertNode(span);
-      sel.removeAllRanges();
-      const nr = document.createRange();
-      nr.selectNodeContents(span);
-      sel.addRange(nr);
-    } catch (e) {
-      console.error(e);
-    }
-  }
-
+  });
+  const sel = window.getSelection();
+  if (sel.rangeCount) updateSpacingLabel(getCurrentSpacingForSelection(sel.getRangeAt(0)));
   wtEditor()?.focus();
 }
 
@@ -650,6 +654,34 @@ let COURSE = null;
    ไม่ได้ดึงยอดรวมจาก budget/actual06 มาคำนวณอัตโนมัติเหมือนไฟล์ 11 (ยอดยืม/ยอดใช้จริง)
    เพราะรายงานนี้เป็นรายการจัดซื้อย่อยแยกใบต่อใบ ไม่ใช่ยอดสรุปทั้งหลักสูตร
    ============================================================ */
+const ACTING_FOR = { 1: 'หัวหน้างานฝึกอบรมภูมิภาค', 2: 'ผู้อำนวยการกองฝึกอบรมภูมิภาค 1' };
+
+function applyActing12(n){
+  const acting = document.getElementById('f_acting' + n).checked;
+  setText('v_acting' + n, acting ? 'รักษาการแทน' : '');
+  setText('v_acting_for' + n, acting ? ACTING_FOR[n] : '');
+  document.querySelectorAll('#doc-display .pos-line' + n).forEach(el => el.classList.toggle('is-acting', acting));
+  document.querySelectorAll('#doc-display .acting-for' + n).forEach(el => { el.style.display = acting ? '' : 'none'; });
+}
+
+// บรรทัดตำแหน่งของผู้รักษาการที่ยาวเกินกรอบ: ลดขนาดทีละ 0.25pt (ต่ำสุด 8pt) กันล้นไปทับอีกฝั่ง
+function fitActingLines12(){
+  document.querySelectorAll('#doc-display [class*="pos-line"]').forEach(p => {
+    p.style.fontSize = '';
+    if (!p.classList.contains('is-acting')) return;
+    for (let pt = 15.75; p.scrollWidth > p.clientWidth && pt >= 8; pt -= 0.25) p.style.fontSize = pt + 'pt';
+  });
+}
+
+function toggleActing12(n){
+  const chk = document.getElementById('f_acting' + n);
+  const pos = document.getElementById(`f_appr${n}_pos`);
+  // กันข้อความตำแหน่งขึ้นซ้ำ 2 บรรทัด
+  if (chk.checked && pos.value.trim() === ACTING_FOR[n]) { pos.value = ''; pos.focus(); }
+  else if (!chk.checked && !pos.value.trim()) pos.value = ACTING_FOR[n];
+  renderMemo();
+}
+
 function renderMemo(){
   const courseName = (COURSE && COURSE.course) || '';
   const batch       = (COURSE && COURSE.batch) || '';
@@ -687,8 +719,10 @@ function renderMemo(){
   setText('v_appr1_pos', appr1Pos);
   setText('v_appr2_name', appr2Name);
   setText('v_appr2_pos', appr2Pos);
+  [1, 2].forEach(applyActing12);
 
   convertToThaiNumeralsDeep(wtEditor());
+  fitActingLines12();
   enableDocEditing();
 }
 
