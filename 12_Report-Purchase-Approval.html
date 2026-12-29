@@ -437,7 +437,7 @@
           <p>( <span id="v_appr1_name" class="fillspan"></span> )</p>
           <p class="pos-line1"><span id="v_appr1_pos" class="fillspan"></span> <span id="v_acting1"></span></p>
           <p class="pos-line1 acting-for1" style="display:none"><span id="v_acting_for1" class="fillspan"></span></p>
-          <p>............/............/..............</p>
+          <p class="date-line1">............/............/..............</p>
         </div>
       </div>
 
@@ -451,7 +451,7 @@
           <p>( <span id="v_appr2_name" class="fillspan"></span> )</p>
           <p class="pos-line2"><span id="v_appr2_pos" class="fillspan"></span> <span id="v_acting2"></span></p>
           <p class="pos-line2 acting-for2" style="display:none"><span id="v_acting_for2" class="fillspan"></span></p>
-          <p>............/............/..............</p>
+          <p class="date-line2">............/............/..............</p>
         </div>
       </div>
     </div>
@@ -662,6 +662,8 @@ function applyActing12(n){
   setText('v_acting_for' + n, acting ? ACTING_FOR[n] : '');
   document.querySelectorAll('#doc-display .pos-line' + n).forEach(el => el.classList.toggle('is-acting', acting));
   document.querySelectorAll('#doc-display .acting-for' + n).forEach(el => { el.style.display = acting ? '' : 'none'; });
+  // รักษาการแทนเพิ่ม 1 บรรทัด จึงซ่อนบรรทัดวันที่ กันชนโลโก้ท้ายกระดาษ
+  document.querySelectorAll('#doc-display .date-line' + n).forEach(el => { el.style.display = acting ? 'none' : ''; });
 }
 
 // บรรทัดตำแหน่งของผู้รักษาการที่ยาวเกินกรอบ: ลดขนาดทีละ 0.25pt (ต่ำสุด 8pt) กันล้นไปทับอีกฝั่ง
