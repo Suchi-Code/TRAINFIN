@@ -138,6 +138,10 @@ input.actual-input:focus{border-color:#059669!important;box-shadow:0 0 0 3px rgb
 
 /* ── REPORT VIEW ── */
 #report-view{display:none;max-width:1060px;margin:0 auto;padding:20px;}
+.rpt-tip{position:relative;align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:2px solid #1f2937;color:#1f2937;font:700 12px/1 Georgia,serif;cursor:help;outline:none;}
+.rpt-tip-box{visibility:hidden;opacity:0;position:absolute;top:28px;right:-6px;z-index:50;width:max-content;padding:9px 14px;background:#fff;border:4px solid #1f2937;border-radius:6px;font-family:'Sarabun',sans-serif;font-size:12px;font-weight:400;line-height:1.7;color:#4b5563;text-align:center;transition:opacity .15s;}
+.rpt-tip-box::before{content:'';position:absolute;right:6px;top:-12px;border:4px solid transparent;border-bottom-color:#1f2937;}
+.rpt-tip:hover .rpt-tip-box,.rpt-tip:focus .rpt-tip-box{visibility:visible;opacity:1;}
 .print-toolbar{display:flex;gap:10px;justify-content:center;margin-bottom:20px;}
 .btn-back-form{background:#fff;color:#374151;border:2px solid var(--gray-200);border-radius:8px;padding:10px 22px;font-family:'Sarabun',sans-serif;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .2s;}
 .btn-back-form:hover{border-color:#9ca3af;transform:translateY(-1px);}
@@ -532,7 +536,7 @@ table.rpt td.ed07:focus{background:#fffbe6;}
       <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
       บันทึกค่าใช้จริง
     </button>
-    <button type="button" class="btn-back-form" data-permission="write" id="btn_refetch06" onclick="refetch06_07()">🔄 ดึงยอดจาก บิลค่าใช้จ่ายจริง ใหม่</button>
+    <button type="button" class="btn-back-form" data-permission="write" id="btn_refetch06" onclick="refetch06_07()">🔄 ดึงยอดจาก 06 ใหม่</button>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="btn-lg btn-next" onclick="showReport()">👁 ดูตัวอย่างรายงาน</button>
@@ -548,7 +552,6 @@ table.rpt td.ed07:focus{background:#fffbe6;}
 <div id="report-view">
   <div class="print-toolbar">
     <button class="btn-back-form" onclick="backToForm()">◀ กลับแก้ไขข้อมูล</button>
-    <span style="align-self:center;font-size:11px;color:#6b7280;line-height:1.5;">คลิกข้อความในตารางเพื่อแก้<br>ตัวหนา: คลุมข้อความ แล้วกด <b>Ctrl+B</b></span>
     <div class="spacing-ctrl">
       <span>ระยะห่างบรรทัด</span>
       <button class="btn-sp" id="sp_dec" onclick="adjustRowSpacing(-1)" title="ลดระยะห่าง">−</button>
@@ -580,6 +583,7 @@ table.rpt td.ed07:focus{background:#fffbe6;}
         </select>
       </div>
     </div>
+    <span class="rpt-tip" tabindex="0" aria-label="วิธีแก้ข้อความในตาราง">i<span class="rpt-tip-box" role="tooltip">คลิกข้อความในตารางเพื่อแก้<br>ตัวหนา: คลุมข้อความ แล้วกด <b>Ctrl+B</b></span></span>
   </div>
   
   <div class="report-container" id="report-container-07">
