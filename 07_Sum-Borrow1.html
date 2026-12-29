@@ -212,6 +212,10 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
   /* บังคับให้แสดงเส้นคู่เด่นชัด ไม่โดนเส้น solid เดิมกลืน */
   background-clip: padding-box; 
 }
+/* ── พิมพ์แก้ข้อความในตารางตัวอย่าง ── */
+table.rpt td.ed07{outline:none;cursor:text;overflow-wrap:anywhere;}
+table.rpt td.ed07:focus{background:#fffbe6;}
+.free-box07{background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;margin:4px 0 10px;font-size:13px;}
 </style>
 <!-- ── Shared modules (ต้องเรียงลำดับนี้เสมอ: config -> supabase SDK -> auth/date/gas-api/schema) ──
      ย้ายมาจากบล็อก SUPABASE_URL/ANON_KEY/supabaseClient/checkAuth() inline เดิม (ก็อปวางซ้ำกับไฟล์อื่น
@@ -392,7 +396,7 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
 
 <!-- หมวด 4 -->
 <div class="form-section" id="sec_stafftravel_wrap">
-  <div class="form-section-header">ก. <span class="num-stafftravel">x</span>. ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน (กฝภ.1)</div>
+  <div class="form-section-header">ก. <span class="num-stafftravel">x</span>. <span id="lbl_staff_title07">ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน (กฝภ.1)</span></div>
   <div class="form-section-body"><div class="sub-items" id="stafftravel_sub_items">
     <div class="sub-item-row"><label>ค่าเบี้ยเลี้ยง</label>
       <div class="field-group">
@@ -400,18 +404,21 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
         <span class="actual-label">ใช้จริง (บาท)</span><input type="number" id="a_4_1" value="0" step="0.01" class="actual-input">
       </div>
     </div>
+    <div class="free-box07" id="free_box_t41" style="display:none;"></div>
     <div class="sub-item-row"><label>ค่าที่พัก</label>
       <div class="field-group">
         <span class="budget-label">งบประมาณ (บาท)</span><input type="number" id="f_4_2" value="0" step="0.01" class="budget-field" readonly>
         <span class="actual-label">ใช้จริง (บาท)</span><input type="number" id="a_4_2" value="0" step="0.01" class="actual-input">
       </div>
     </div>
+    <div class="free-box07" id="free_box_t42" style="display:none;"></div>
     <div class="sub-item-row"><label>ค่าพาหนะ (น้ำมันเชื้อเพลิงและหล่อลื่น)</label>
       <div class="field-group">
         <span class="budget-label">งบประมาณ (บาท)</span><input type="number" id="f_4_3" value="0" step="0.01" class="budget-field" readonly>
         <span class="actual-label">ใช้จริง (บาท)</span><input type="number" id="a_4_3" value="0" step="0.01" class="actual-input">
       </div>
     </div>
+    <div class="free-box07" id="free_box_t43" style="display:none;"></div>
   </div></div>
 </div>
 
@@ -454,7 +461,7 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
     </div>
     <hr class="sec-divider">
     <div class="sub-items" style="margin-top:0;">
-      <div class="sub-item-row"><label id="lbl_B_payroll">ค่าสมนาคุณวิทยากรภายใน (จ่ายผ่าน Payroll)</label>
+      <div class="sub-item-row" id="row_payroll07"><label id="lbl_B_payroll">ค่าสมนาคุณวิทยากรภายใน (จ่ายผ่าน Payroll)</label>
         <div class="field-group">
           <span class="budget-label">งบประมาณ (บาท)</span><input type="number" id="f_in_payroll" value="0" step="0.01" class="budget-field" readonly>
           <span class="actual-label">ใช้จริง (บาท)</span><input type="number" id="a_in_payroll" value="0" step="0.01" class="actual-input">
@@ -466,7 +473,7 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
 
 <!-- ค่าเดินทางประธานในพิธี — แสดง/ซ่อนตาม slot -->
 <div class="form-section" id="sec_pres_wrap" style="display:none;">
-  <div class="form-section-header">ค่าเดินทางประธานในพิธี (โอนให้หน่วยงานต้นสังกัด)</div>
+  <div class="form-section-header">ค่าเดินทางประธานในพิธี/ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน (โอนให้หน่วยงานต้นสังกัด)</div>
   <div class="form-section-body"><div class="sub-items" id="pres_sub_items">
     <div class="sub-item-row"><label>ค่าเบี้ยเลี้ยง</label>
       <div class="field-group">
@@ -515,6 +522,8 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
   </div></div>
 </div>
 
+<div id="warn07" style="display:none;margin-top:16px;padding:12px 16px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;font-size:13px;color:#92400e;line-height:1.7;"></div>
+
 <!-- LOAD PANEL -->
 <!-- BUTTON ROW — เฉพาะ บันทึก + ดูรายงาน + พิมพ์ -->
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px;padding:16px 20px;background:#fff;border:1px solid var(--gray-200);border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.05)">
@@ -523,6 +532,7 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
       <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
       บันทึกค่าใช้จริง
     </button>
+    <button type="button" class="btn-back-form" data-permission="write" id="btn_refetch06" onclick="refetch06_07()">🔄 ดึงยอดจาก บิลค่าใช้จ่ายจริง ใหม่</button>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="btn-lg btn-next" onclick="showReport()">👁 ดูตัวอย่างรายงาน</button>
@@ -538,6 +548,7 @@ table.rpt tbody td{padding:var(--row-pad-v,5px) 10px;border:1px solid #000;verti
 <div id="report-view">
   <div class="print-toolbar">
     <button class="btn-back-form" onclick="backToForm()">◀ กลับแก้ไขข้อมูล</button>
+    <span style="align-self:center;font-size:11px;color:#6b7280;line-height:1.5;">คลิกข้อความในตารางเพื่อแก้<br>ตัวหนา: คลุมข้อความ แล้วกด <b>Ctrl+B</b></span>
     <div class="spacing-ctrl">
       <span>ระยะห่างบรรทัด</span>
       <button class="btn-sp" id="sp_dec" onclick="adjustRowSpacing(-1)" title="ลดระยะห่าง">−</button>
@@ -647,6 +658,64 @@ function renderFoodFreeInfo07(box){
     <div id="food_free_act_note07" style="display:none;margin-top:6px;color:#065f46;font-size:12px;">กรอกรายแถวแล้ว: ยอดรวมหมวดนี้คำนวณจากรายแถวข้างบน (แทนยอดจาก 06) — ล้างช่องรายแถวทั้งหมดแล้วเปิดหน้านี้ใหม่เพื่อดึงยอดจาก 06 อีกครั้ง</div>
     <div style="display:${FOODFREE_MISMATCH07?'block':'none'};margin-top:6px;color:#b45309;font-size:12px;">⚠️ แถวในไฟล์ 05 เปลี่ยนไปจากตอนที่บันทึกยอดใช้จริงรายแถวไว้ ยอดบางแถวจึงโหลดคืนไม่ได้ — กรุณาตรวจและกรอกใหม่</div>`;
 }
+/* ── กรอกอิสระ: ค่าห้องพักผู้เข้าอบรม/เจ้าหน้าที่ + ค่าเดินทางเจ้าหน้าที่ (ล้อ 05) — กรอก "ใช้จริง" รายแถว ── */
+const FREE_KEYS07 = ['lodge','t41','t42','t43'];
+const FREE_INPUT07 = {lodge:'a_venue_staff', t41:'a_4_1', t42:'a_4_2', t43:'a_4_3'};
+const TRAVEL_LABEL07 = {t41:'ค่าเบี้ยเลี้ยง', t42:'ค่าที่พัก', t43:'ค่าพาหนะ (น้ำมันเชื้อเพลิงและหล่อลื่น)'};
+const STAFF_TITLE_DEFAULT07 = 'ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน (กฝภ.1)';
+let STAFF_TITLE07 = STAFF_TITLE_DEFAULT07;
+let FREE07 = {}, FREEACT07 = {}, FREEBASE07 = {}, FREEPREV07 = {}, FREE_MISMATCH07 = {};
+function cleanRows07(rows){
+  return (Array.isArray(rows)?rows:[]).map(r=>({ no:String((r&&r.no)||'').trim(), text:String((r&&r.text)||''), amt:(r&&r.amt!=null)?r.amt:'', left:!!(r&&r.left), bold:!!(r&&r.bold) }));
+}
+function freeUsed07(r){ return !!(String(r.no||'').trim() || String(r.text||'').trim() || foodFreeHasAmt07(r)); }
+function freeSum07(k){ return (FREE07[k]||[]).reduce((a,r)=>a+(foodFreeHasAmt07(r)?parseFloat(r.amt):0),0); }
+function freeActVal07(k,i){ const x=(FREEACT07[k]||[])[i]; return (x===''||x==null||isNaN(parseFloat(x))) ? null : parseFloat(x); }
+function freeActHas07(k){ return !!FREE07[k] && FREE07[k].some((r,i)=>foodFreeHasAmt07(r) && freeActVal07(k,i)!==null); }
+function freeActSum07(k){ return Math.round((FREE07[k]||[]).reduce((a,r,i)=>a+((foodFreeHasAmt07(r)&&freeActVal07(k,i)!==null)?freeActVal07(k,i):0),0)*100)/100; }
+function syncFree07(k){
+  const el=document.getElementById(FREE_INPUT07[k]); if(!el) return;
+  const byRow=freeActHas07(k);
+  if(byRow) el.value=freeActSum07(k);
+  else if(FREEPREV07[k]) el.value=FREEBASE07[k]||0;
+  FREEPREV07[k]=byRow;
+  el.readOnly=byRow;
+  const sum=document.getElementById('free_act_sum_'+k); if(sum) sum.textContent=fmt(freeActSum07(k));
+}
+function onFreeActual07(k,i,val){ (FREEACT07[k]=FREEACT07[k]||[])[i]=val; syncFree07(k); }
+function renderFreeBox07(k){
+  const box=document.getElementById('free_box_'+k); if(!box) return;
+  const rows=FREE07[k];
+  if(!rows || !rows.some(freeUsed07)){ box.style.display='none'; box.innerHTML=''; return; }
+  box.style.display='block';
+  const body=rows.map((r,i)=>{
+    if(!freeUsed07(r)) return '';
+    const lab=escHtml07(`${r.no||''} ${r.text||''}`.trim());
+    if(!foodFreeHasAmt07(r)) return `<div style="padding:3px 0;font-weight:600;">${lab}</div>`;
+    const cur=freeActVal07(k,i);
+    return `<div style="display:flex;align-items:center;gap:8px;padding:3px 0;"><span style="flex:1;min-width:0;">${lab}</span><span style="width:100px;text-align:right;">${fmt(parseFloat(r.amt))}</span><input type="number" step="0.01" class="actual-input" style="width:100px;" placeholder="ใช้จริง" value="${cur===null?'':cur}" oninput="onFreeActual07('${k}',${i},this.value)"></div>`;
+  }).join('');
+  box.innerHTML=`<div style="display:flex;gap:8px;font-size:12px;color:#6b7280;"><span style="flex:1;">รายการ (กรอกอิสระจากไฟล์ 05)</span><span style="width:100px;text-align:right;">งบ (บาท)</span><span style="width:100px;text-align:center;">ใช้จริง (บาท)</span></div>
+    ${body}
+    <div style="display:flex;gap:8px;font-weight:700;border-top:1px solid #bae6fd;padding-top:4px;"><span style="flex:1;">รวมรายแถว</span><span style="width:100px;text-align:right;">${fmt(freeSum07(k))}</span><span style="width:100px;text-align:right;" id="free_act_sum_${k}">${fmt(freeActSum07(k))}</span></div>
+    <div style="display:${FREE_MISMATCH07[k]?'block':'none'};color:#b45309;font-size:12px;">⚠️ แถวในไฟล์ 05 เปลี่ยนไปจากตอนบันทึก กรุณาตรวจยอดรายแถว</div>`;
+  syncFree07(k);
+  reapplyReadOnly07();
+}
+function renderFreeBoxes07(){ FREE_KEYS07.forEach(renderFreeBox07); }
+function getSpkActual07(a07){
+  let sa=a07.spkActual || a07.spkActualJson || null;
+  if(typeof sa==='string'){ try{ sa=JSON.parse(sa||'{}'); }catch(e){ sa=null; } }
+  return sa;
+}
+function hasSaved07(a07){ return !!a07 && ['savedAt','grandTotal','a_fuel','a_2_1','a_b1'].some(k=>a07[k]!==undefined && a07[k]!==''); }
+let WARN07 = [];
+function renderWarn07(){
+  const el=document.getElementById('warn07'); if(!el) return;
+  el.style.display=WARN07.length?'block':'none';
+  el.innerHTML=WARN07.map(escHtml07).join('<br>');
+}
+
 function hasFoodFree07(){ return !!FOODFREE07; }
 function escHtml07(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function foodFreeHasAmt07(r){ return !!r && r.amt!=='' && r.amt!=null && !isNaN(parseFloat(r.amt)); }
@@ -720,6 +789,7 @@ function extTitle07(){ return isExtRegFee07() ? 'ค่าลงทะเบี�
 function applyExtRegFeeLabels07(){ const t=document.getElementById('lbl_ext_title07'); if(t) t.textContent = extTitle07(); }
 function hasInternal(){ return !!TOGGLES07.internal; }
 function hasPres(){ return !!TOGGLES07.pres; }
+function hasPayroll07(){ return !!TOGGLES07.payroll; }
 function hasKor(){ return TOGGLES07.kor !== false; }
 
 function hotelAmtOf(s){ return (s.hotelRate||0)*(s.hotelRooms||1)*(s.hotelNights||0); }
@@ -752,7 +822,7 @@ function calcSectionNumbers07(){
   if(hasInternal()){
     // เบี้ยเลี้ยง/ที่พัก/พาหนะ ทั้ง "งบ" และ "ใช้จริง" เป็น 0 หมด → ซ่อนหัวข้อ "โอนให้หน่วยงานต้นสังกัด" แล้ว Payroll ได้เลขถัดมา
     if(v('f_in_1')||v('f_in_2')||v('f_in_3')||v('a_in_1')||v('a_in_2')||v('a_in_3')){ n++; nums.intTravel=n; }
-    n++; nums.intPayroll=n;
+    if(hasPayroll07()){ n++; nums.intPayroll=n; }
   }
   if(hasPres()){ n++; nums.pres=n; }
   nums.last=n;
@@ -820,6 +890,9 @@ function applySectionVisibility07(){
   show('sec_internal_wrap', hasInternal());
   show('sec_pres_wrap', hasPres());
   show('sec_kor_wrap', hasKor());
+  show('row_payroll07', hasPayroll07());
+  const st=document.getElementById('lbl_staff_title07'); if(st) st.textContent=STAFF_TITLE07;
+  renderFreeBoxes07();
   updateSectionNumberLabels07();
 }
 
@@ -855,7 +928,7 @@ function renderSpk07(){
     rows += row(isExtRegFee07() ? 'ค่าลงทะเบียน' : 'ค่าสมนาคุณ', lump ? 'เหมาจ่าย' : (isExtRegFee07() ? `${fmt(s.rate||0)} บ./คน × ${s.hours||0} คน` : `${fmt(s.rate||0)} บ./ชม. × ${s.hours||0} ชั่วโมง`), honorAmtOf(s), 'aAmt');
     d.innerHTML = `<div class="spk-card-header">
       <span class="spk-num-badge">${isExtRegFee07()?'รายการที่':'วิทยากรที่'} ${i+1}</span>
-      <span class="spk-name-ro">${s.name||'(ไม่ระบุชื่อ)'}</span>
+      <span class="spk-name-ro">${escHtml07(s.name)||'(ไม่ระบุชื่อ)'}</span>
     </div><div class="spk-table-wrap"><table class="spk-table">
       <thead><tr><th>รายการ</th><th>รายละเอียด</th><th class="num">งบประมาณ (บาท)</th><th class="act">✎ ใช้จริง (บาท)</th></tr></thead>
       <tbody>${rows}</tbody>
@@ -959,7 +1032,7 @@ function renderVenueSubItems07(){
       <div class="field-group">
         <span class="budget-label">งบประมาณ (บาท)</span><input type="number" id="f_venue_staff" value="${b.secVenueStaff||0}" step="0.01" class="budget-field" readonly>
         <span class="actual-label">ใช้จริง (บาท)</span><input type="number" id="a_venue_staff" value="0" step="0.01" class="actual-input">
-      </div></div>`;
+      </div></div><div class="free-box07" id="free_box_lodge" style="display:none;"></div>`;
   }
   if(hasVenueVip()){
     el.innerHTML += `<div class="sub-item-row"><label><span class="num-venue">x</span>.<span class="sub-venue-vip">${n++}</span> ค่าเช่าห้องพัก ประธานในพิธี</label>
@@ -971,8 +1044,9 @@ function renderVenueSubItems07(){
   reapplyReadOnly07();
 }
 
-function applySlot07(slot){
+function applySlot07(slot, opts){
   if(!slot) return;
+  const fresh = !!(opts && opts.fresh);
 
   // 🔴 FIX: ตั้งค่า _currentSlot ที่นี่เพื่อให้ saveActual07 หา slot เจอในครั้งแรก
   _currentSlot = slot;
@@ -1010,27 +1084,32 @@ function applySlot07(slot){
   const hasActualSec = (sec) => !!(by06Pre[sec] && by06Pre[sec].total > 0);
   const hasActualSub = (sec,sub) => !!(by06Pre[sec] && by06Pre[sec].subs && by06Pre[sec].subs[sub] > 0);
 
+  // ยอดที่เคยบันทึกใน 07 (ใช้เปิดหมวดที่มียอดบันทึกไว้ ไม่ให้ถูกซ่อน)
+  const a07s = (!fresh && hasSaved07(slot.actual07)) ? slot.actual07 : {};
+  const sav = k => (parseFloat(a07s[k])||0) > 0;
+  const blankOf = sec => rows06Pre.map(r=>migrateLegacyRow07({...r})).filter(r=>(r.sec||r.secV)===sec && !r.sub).reduce((a,r)=>a+(parseFloat(r.total)||0),0);
+
   const ffSaved = (sp.foodFree && sp.foodFree.on) ? sp.foodFree : null;
   FOODFREE07 = ffSaved
-    ? { rows: (Array.isArray(ffSaved.rows) ? ffSaved.rows : []).map(r=>({ no:String((r&&r.no)||'').trim(), text:String((r&&r.text)||''), amt:(r&&r.amt!=null)?r.amt:'' })) }
+    ? { rows: cleanRows07(ffSaved.rows) }
     : null;
   FOODFREE_ACT07 = []; FOODFREE_MISMATCH07 = false; _foodFreeByRowPrev07 = false;
   TOGGLES07 = {
-    fuel: !!(sp.fuel && sp.fuel.on) || hasActualSec(SchemaTH.SEC.FUEL),
+    fuel: !!(sp.fuel && sp.fuel.on) || hasActualSec(SchemaTH.SEC.FUEL) || sav('a_fuel'),
     office: t.office !== false,
-    office_1_1: (t.office_1_1 !== undefined ? !!t.office_1_1 : true) || hasActualSub(SchemaTH.SEC.OFFICE, SchemaTH.SUB.OFFICE_STATIONERY),
-    office_1_2: (t.office_1_2 !== undefined ? !!t.office_1_2 : (b.s12 > 0)) || hasActualSub(SchemaTH.SEC.OFFICE, SchemaTH.SUB.OFFICE_COPY),
+    office_1_1: (t.office_1_1 !== undefined ? !!t.office_1_1 : true) || hasActualSub(SchemaTH.SEC.OFFICE, SchemaTH.SUB.OFFICE_STATIONERY) || blankOf(SchemaTH.SEC.OFFICE)>0 || sav('a_1_1'),
+    office_1_2: (t.office_1_2 !== undefined ? !!t.office_1_2 : (b.s12 > 0)) || hasActualSub(SchemaTH.SEC.OFFICE, SchemaTH.SUB.OFFICE_COPY) || sav('a_1_2'),
     misc: t.misc !== false,
-    lump: !!(sp.lump && sp.lump.on) || hasActualSec(SchemaTH.SEC.LUMP),
-    venue: !!(sp.venue && sp.venue.on) || hasActualSec(SchemaTH.SEC.VENUE),
-    venueMeeting: !!(sp.venue && sp.venue.meetingOn) || hasActualSub(SchemaTH.SEC.VENUE, SchemaTH.SUB.VENUE_MEETING),
-    venueVip: !!(sp.venue && sp.venue.vipOn) || hasActualSub(SchemaTH.SEC.VENUE, SchemaTH.SUB.VENUE_VIP_LODGING),
-    venueStaff: !!(sp.venue && sp.venue.staffOn) || hasActualSub(SchemaTH.SEC.VENUE, SchemaTH.SUB.VENUE_STAFF_LODGING),
+    lump: !!(sp.lump && sp.lump.on) || hasActualSec(SchemaTH.SEC.LUMP) || sav('a_lump'),
+    venue: !!(sp.venue && sp.venue.on) || hasActualSec(SchemaTH.SEC.VENUE) || sav('a_venue_meet') || sav('a_venue_vip') || sav('a_venue_staff'),
+    venueMeeting: !!(sp.venue && sp.venue.meetingOn) || hasActualSub(SchemaTH.SEC.VENUE, SchemaTH.SUB.VENUE_MEETING) || sav('a_venue_meet'),
+    venueVip: !!(sp.venue && sp.venue.vipOn) || hasActualSub(SchemaTH.SEC.VENUE, SchemaTH.SUB.VENUE_VIP_LODGING) || sav('a_venue_vip'),
+    venueStaff: !!(sp.venue && sp.venue.staffOn) || hasActualSub(SchemaTH.SEC.VENUE, SchemaTH.SUB.VENUE_STAFF_LODGING) || sav('a_venue_staff'),
     food: t.food !== false,
     // โหมดอิสระ: บังคับเปิดบรรทัดรวม (ยอดงบรวมอยู่ใน s31) และเปิดช่องอาหารว่างเฉพาะเมื่อ 06 มีบิลอาหารว่างจริง
-    food_lunch: ffSaved ? true : ((t.food_lunch !== undefined ? !!t.food_lunch : true) || hasActualSub(SchemaTH.SEC.FOOD, SchemaTH.SUB.FOOD_LUNCH)),
-    food_coffee: ffSaved ? hasActualSub(SchemaTH.SEC.FOOD, SchemaTH.SUB.FOOD_SNACK) : ((t.food_coffee !== undefined ? !!t.food_coffee : true) || hasActualSub(SchemaTH.SEC.FOOD, SchemaTH.SUB.FOOD_SNACK)),
-    dinner: !!(sp.foodDinner && sp.foodDinner.on) || hasActualSub(SchemaTH.SEC.FOOD, SchemaTH.SUB.FOOD_DINNER),
+    food_lunch: ffSaved ? true : ((t.food_lunch !== undefined ? !!t.food_lunch : true) || hasActualSub(SchemaTH.SEC.FOOD, SchemaTH.SUB.FOOD_LUNCH) || blankOf(SchemaTH.SEC.FOOD)>0 || sav('a_3_1')),
+    food_coffee: ffSaved ? (hasActualSub(SchemaTH.SEC.FOOD, SchemaTH.SUB.FOOD_SNACK) || sav('a_3_2')) : (sav('a_3_2') || (t.food_coffee !== undefined ? !!t.food_coffee : true) || hasActualSub(SchemaTH.SEC.FOOD, SchemaTH.SUB.FOOD_SNACK)),
+    dinner: !!(sp.foodDinner && sp.foodDinner.on) || hasActualSub(SchemaTH.SEC.FOOD, SchemaTH.SUB.FOOD_DINNER) || sav('a_food_dinner'),
     stafftravel: t.stafftravel !== false,
     external: (sp.hasExternal !== undefined) ? !!sp.hasExternal : true,
     // ✅ เปิดช่อง ที่พัก/พาหนะ ถ้าไฟล์ 05 ติ๊กไว้ หรือไฟล์ 06 มีบิลหมวดย่อยนั้นจริง (ล้อ extFlags06)
@@ -1041,8 +1120,20 @@ function applySlot07(slot){
     extRegFee: !!t.extRegFee,
     internal: !!sp.hasInternal || (b.secInternal > 0),
     pres: !!(sp.pres && sp.pres.on),
-    kor: t.kor !== false
+    kor: t.kor !== false,
+    // payroll: ล้อ checkbox ของ 05 — ข้อมูลเก่าที่ไม่มีค่านี้ แสดงเฉพาะเมื่อมียอด
+    payroll: (t.payroll !== undefined) ? !!t.payroll : ((parseFloat(b.in_payroll !== undefined && b.in_payroll !== '' ? b.in_payroll : sp.inPayroll)||0) > 0)
   };
+  // บิลค่าเช่าสถานที่ที่ไม่ระบุหมวดย่อย ต้องมีบรรทัดรองรับ
+  if(TOGGLES07.venue && !TOGGLES07.venueMeeting && !TOGGLES07.venueVip && !TOGGLES07.venueStaff && blankOf(SchemaTH.SEC.VENUE)>0) TOGGLES07.venueMeeting = true;
+
+  // กรอกอิสระ (ห้องพัก/ค่าเดินทางเจ้าหน้าที่) จาก 05
+  FREE07 = {}; FREEACT07 = {}; FREEBASE07 = {}; FREEPREV07 = {}; FREE_MISMATCH07 = {};
+  const lodgeSaved = sp.venue && sp.venue.staffFree;
+  if(lodgeSaved && lodgeSaved.on && TOGGLES07.venueStaff) FREE07.lodge = cleanRows07(lodgeSaved.rows);
+  const stv = sp.staffTravel || {};
+  STAFF_TITLE07 = String(stv.title||'').trim() || STAFF_TITLE_DEFAULT07;
+  ['41','42','43'].forEach(k=>{ const f = stv.free && stv.free[k]; if(f && f.on) FREE07['t'+k] = cleanRows07(f.rows); });
 
   sfV('f_fuel', b.secFuel||0);
 
@@ -1057,8 +1148,6 @@ function applySlot07(slot){
   sfV('f_food_dinner_rate', b.rD||0); sfV('f_food_dinner_ppl', b.pD||0); sfV('f_food_dinner_times', b.mD||1); sfV('f_food_dinner_days', b.dD||0);
   sfV('f_3_2_rate', b.r32||0); sfV('f_3_2_ppl', b.p32||0); sfV('f_3_2_times', b.m32||1); sfV('f_3_2_days', b.d32||0);
   sfV('f_3_3', b.s33||0);
-  const r33 = document.getElementById('row_3_3');
-  if(r33) r33.style.display = (b.s33 > 0) ? '' : 'none';
 
   sfV('f_4_1', b.s41||0); sfV('f_4_2', b.s42||0); sfV('f_4_3', b.s43||0);
   sfV('f_b1', b.bb1||0);  sfV('f_b2', b.bb2||0);  sfV('f_b3', b.bb3||0);
@@ -1089,11 +1178,12 @@ function applySlot07(slot){
   } else {
     spk.EXT = [];
   }
+  spk.EXT.forEach(x=>{ x.aHotel=0; x.aTravel=0; x.aAmt=0; });
 
   onCondChange07();
 
   // ── 4. Auto-fill actual fields ──
-  applyActuals07(slot);
+  applyActuals07(slot, opts);
 
   // ── 5. Update sync banner ──
   updateSyncBanner(slot);
@@ -1104,7 +1194,10 @@ function applySlot07(slot){
    คำนวณ by06 (สรุปยอดรายหมวด/หมวดย่อย) แบบ client-side จาก actual06.rowsJson เสมอ
    (robust กว่าพึ่ง actual06.bySection ที่ไม่ได้ถูกบันทึกลง Google Sheet จริง)
 ============================================================ */
-function applyActuals07(slot){
+function applyActuals07(slot, opts){
+  const fresh = !!(opts && opts.fresh);
+  WARN07 = [];
+  FOODFREE_ACT07 = []; FOODFREE_MISMATCH07 = false; _foodFreeByRowPrev07 = false;
   const b    = slot.budget    || {};
   const sp   = slot.speakers  || {};
   const a07  = slot.actual07  || {};
@@ -1132,11 +1225,17 @@ function applyActuals07(slot){
   // fallback ไปคำนวณจาก rowsJson เฉพาะกรณีคอลัมน์นั้นไม่มีค่าเลย (ข้อมูลเก่าก่อนเพิ่มคอลัมน์นี้)
   const flat = (col, fallback) => (act06 && act06[col] !== undefined && act06[col] !== '') ? (parseFloat(act06[col])||0) : fallback;
 
+  // บิลที่ไม่ได้เลือกหมวดย่อยใน 06 — คอลัมน์ย่อยใน Sheet ไม่รวมยอดพวกนี้ ต้องบวกเพิ่มเอง
+  const blankOf = sec => rows06.filter(r=>(r.sec||r.secV)===sec && !r.sub).reduce((a,r)=>a+(parseFloat(r.total)||0),0);
+  const blankOffice=blankOf(SchemaTH.SEC.OFFICE), blankFood=blankOf(SchemaTH.SEC.FOOD), blankVenue=blankOf(SchemaTH.SEC.VENUE);
+  const warnBlank = (amt,name,to) => { if(amt>0) WARN07.push(`⚠️ 06 มีบิล${name}ที่ไม่ระบุหมวดย่อย ${fmt(amt)} บาท — ใส่รวมไว้ใน "${to}" โปรดตรวจสอบ`); };
+
   // ── ค่าน้ำมันเชื้อเพลิงและหล่อลื่น ──
   sfV('a_fuel', flat('secFuel', sFuel.total||0));
 
   // ── หมวด 1 (แยก 1.1/1.2 จากคอลัมน์ sec1_1/sec1_2 ที่บันทึกจริง) ──
-  sfV('a_1_1', flat('sec1_1', (s1.subs&&s1.subs[SchemaTH.SUB.OFFICE_STATIONERY]) || (s1.subs&&Object.keys(s1.subs).length ? 0 : s1.total) || 0));
+  sfV('a_1_1', flat('sec1_1', (s1.subs&&s1.subs[SchemaTH.SUB.OFFICE_STATIONERY]) || 0) + blankOffice);
+  warnBlank(blankOffice,'ค่าวัสดุสำนักงาน','ค่าเครื่องเขียนแบบพิมพ์');
   sfV('a_1_2', flat('sec1_2', (s1.subs&&s1.subs[SchemaTH.SUB.OFFICE_COPY]) || 0));
 
   // ── หมวด 2 ──
@@ -1148,36 +1247,17 @@ function applyActuals07(slot){
   sfV('a_venue_vip',   flat('secVenueVip',     (sVenue.subs&&sVenue.subs[SchemaTH.SUB.VENUE_VIP_LODGING])   || 0));
   sfV('a_venue_staff', flat('secVenueStaff',   (sVenue.subs&&sVenue.subs[SchemaTH.SUB.VENUE_STAFF_LODGING]) || 0));
 
-  // ── หมวด 3 (อาหาร) ──
-  const has3subs = s3.subs && (s3.subs[SchemaTH.SUB.FOOD_LUNCH]||s3.subs[SchemaTH.SUB.FOOD_SNACK]||s3.subs[SchemaTH.SUB.FOOD_DINNER]||s3.subs[SchemaTH.SUB.FOOD_SPEAKER_DINNER]);
-  sfV('a_3_1', flat('sec3_1', has3subs ? (s3.subs[SchemaTH.SUB.FOOD_LUNCH]||0) : (s3.total||0)));
-  sfV('a_food_dinner', flat('sec3Dinner', has3subs ? (s3.subs[SchemaTH.SUB.FOOD_DINNER]||0) : 0));
-  sfV('a_3_2', flat('sec3_2', has3subs ? (s3.subs[SchemaTH.SUB.FOOD_SNACK]||0) : 0));
-  sfV('a_3_3', flat('sec3_3', has3subs ? (s3.subs[SchemaTH.SUB.FOOD_SPEAKER_DINNER]||0) : 0));
-  // โหมดอิสระ (กรณีพิเศษ): 06 แยกยอดตามกลุ่มไม่ได้ ถ้าเคยบันทึกยอด "ใช้จริง" รวมไว้จาก 07 (ไม่ใช่ 0) ให้ใช้ยอดที่บันทึกไว้
-  // แทนค่าที่ดึงจาก 06 เพื่อให้ผู้ใช้กรอกเองได้และไม่ถูกทับตอนเปิดใหม่ (โหมดปกติไม่เปลี่ยนพฤติกรรม)
-  if(hasFoodFree07() && ((parseFloat(a07.a_3_1)||0) + (parseFloat(a07.a_3_2)||0)) > 0){
-    sfV('a_3_1', a07.a_3_1);
-    sfV('a_3_2', a07.a_3_2);
-  }
-  // โหมดอิสระ: โหลดยอดใช้จริงรายแถวที่เคยบันทึกไว้ (spkActual.foodFree) — จับคู่แถวด้วย ลำดับ + เลข + ข้อความ ให้ตรงกับ 05
-  // (a07 มาได้ 2 รูปแบบ: สำเนาในเครื่องมี spkActual เป็นออบเจ็กต์ / แถวจาก Sheet มี spkActualJson เป็นสตริง)
-  if(hasFoodFree07()){
-    FOODFREE_ACT07 = []; FOODFREE_MISMATCH07 = false; _foodFreeByRowPrev07 = false;
-    let sa = a07.spkActual;
-    if(!sa && a07.spkActualJson){
-      try{ sa = (typeof a07.spkActualJson === 'string') ? JSON.parse(a07.spkActualJson || '{}') : a07.spkActualJson; }catch(e){ sa = null; }
-    }
-    const savedFF = (sa && Array.isArray(sa.foodFree)) ? sa.foodFree : [];
-    savedFF.forEach((sv,i)=>{
-      if(!sv || sv.act==null) return;
-      const r = FOODFREE07.rows[i];
-      if(r && foodFreeHasAmt07(r) && String(sv.text||'')===String(r.text||'') && String(sv.no||'')===String(r.no||'').trim()) FOODFREE_ACT07[i] = sv.act;
-      else FOODFREE_MISMATCH07 = true;
-    });
-    applyFoodFreeForm07();
+  if(blankVenue>0){
+    const tgt = hasVenueMeeting() ? ['a_venue_meet','ค่าเช่าห้องประชุม'] : hasVenueStaff() ? ['a_venue_staff','ค่าเช่าห้องพัก ผู้เข้าอบรม/เจ้าหน้าที่'] : hasVenueVip() ? ['a_venue_vip','ค่าเช่าห้องพัก ประธานในพิธี'] : null;
+    if(tgt){ sfV(tgt[0], v(tgt[0])+blankVenue); warnBlank(blankVenue,'ค่าเช่าสถานที่',tgt[1]); }
   }
 
+  // ── หมวด 3 (อาหาร) ──
+  sfV('a_3_1', flat('sec3_1', (s3.subs&&s3.subs[SchemaTH.SUB.FOOD_LUNCH])||0) + blankFood);
+  warnBlank(blankFood,'ค่าอาหาร', hasFoodFree07() ? 'ค่าอาหารรวม' : 'อาหารกลางวัน');
+  sfV('a_food_dinner', flat('sec3Dinner', (s3.subs&&s3.subs[SchemaTH.SUB.FOOD_DINNER])||0));
+  sfV('a_3_2', flat('sec3_2', (s3.subs&&s3.subs[SchemaTH.SUB.FOOD_SNACK])||0));
+  sfV('a_3_3', flat('sec3_3', (s3.subs&&s3.subs[SchemaTH.SUB.FOOD_SPEAKER_DINNER])||0));
   // ── หมวด 4: 4.1/4.2 = งบประมาณ, 4.3 = actual06 ──
   sfV('a_4_1', b.s41||0);
   sfV('a_4_2', b.s42||0);
@@ -1196,8 +1276,10 @@ function applyActuals07(slot){
   if(hasPres()){
     sfV('a_pres_1', v('f_pres_1')); sfV('a_pres_2', v('f_pres_2')); sfV('a_pres_3', v('f_pres_3'));
   }
-  if(a07.trainees_approved !== undefined) sfV('f_trainees_approved', parseInt(a07.trainees_approved)||0);
-  if(a07.trainees_actual   !== undefined) sfV('f_trainees_actual',   parseInt(a07.trainees_actual)||0);
+  if(!fresh){
+    if(a07.trainees_approved !== undefined) sfV('f_trainees_approved', parseInt(a07.trainees_approved)||0);
+    if(a07.trainees_actual   !== undefined) sfV('f_trainees_actual',   parseInt(a07.trainees_actual)||0);
+  }
 
   const norm = normSpeakerName;
   const extRows = (rows06||[]).filter(r => (r.sec||r.secV) === SchemaTH.SEC.EXT);
@@ -1259,11 +1341,72 @@ function applyActuals07(slot){
   if(realloc.length) warnParts.push('ยอดที่จับคู่ชื่อไม่ได้ถูกใส่ให้วิทยากรคนแรก (โปรดตรวจ/ปรับเอง): '+realloc.join(' | '));
   if(fuzzyMatches.length) warnParts.push('จับคู่แบบไม่ตรงเป๊ะ (โปรดตรวจสอบ): '+fuzzyMatches.join(' | '));
   if(unmatched.length)    warnParts.push('ไม่พบคู่ในไฟล์ 05: '+unmatched.join(', '));
-  if(warnParts.length){
-    console.warn('⚠️ การจับคู่วิทยากร 06↔05:', warnParts);
-    showGsStatus('⚠️ '+warnParts.join(' / '), 'warn');
+  if(warnParts.length) console.warn('⚠️ การจับคู่วิทยากร 06↔05:', warnParts);
+
+  // ── ฐานของช่องกรอกอิสระ (ยอดจาก 06 / งบ) ──
+  FREE_KEYS07.forEach(k=>{ FREEBASE07[k]=v(FREE_INPUT07[k]); });
+  // 4.1/4.2 กรอกอิสระ: ค่าตั้งต้น ใช้จริง = งบ รายแถว
+  ['t41','t42'].forEach(k=>{ if(FREE07[k]) FREEACT07[k]=FREE07[k].map(r=>foodFreeHasAmt07(r)?r.amt:''); });
+
+  // ── ข้อมูลที่บันทึกใน 07 มาก่อน ──
+  if(!fresh && hasSaved07(a07)){
+    ['a_fuel','a_1_1','a_1_2','a_2_1','a_lump','a_venue_meet','a_venue_vip','a_venue_staff','a_3_1','a_food_dinner','a_3_2','a_3_3','a_4_3',
+     'a_b1','a_b2','a_b3','a_in_1','a_in_2','a_in_3','a_in_payroll','a_pres_1','a_pres_2','a_pres_3']
+      .forEach(k=>{ if(a07[k]!==undefined && a07[k]!=='' && document.getElementById(k)) sfV(k, a07[k]); });
+    const sa = getSpkActual07(a07) || {};
+    const savedExt = Array.isArray(sa.EXT) ? sa.EXT : [];
+    const used = new Set();
+    (spk.EXT||[]).forEach((s,i)=>{
+      let j = (savedExt[i] && norm(savedExt[i].name)===norm(s.name)) ? i : savedExt.findIndex((x,n)=>!used.has(n) && norm(x.name)===norm(s.name));
+      if(j<0 || used.has(j)) return;
+      used.add(j);
+      s.aHotel=parseFloat(savedExt[j].aHotel)||0; s.aTravel=parseFloat(savedExt[j].aTravel)||0; s.aAmt=parseFloat(savedExt[j].aAmt)||0;
+    });
+    if(hasFoodFree07()){
+      FOODFREE_ACT07=[]; FOODFREE_MISMATCH07=false;
+      (Array.isArray(sa.foodFree)?sa.foodFree:[]).forEach((sv,i)=>{
+        if(!sv || sv.act==null) return;
+        const r=FOODFREE07.rows[i];
+        if(r && foodFreeHasAmt07(r) && String(sv.text||'')===String(r.text||'') && String(sv.no||'')===r.no) FOODFREE_ACT07[i]=sv.act;
+        else FOODFREE_MISMATCH07=true;
+      });
+    }
+    const savedFree = sa.freeRows || {};
+    FREE_KEYS07.forEach(k=>{
+      if(!FREE07[k] || !Array.isArray(savedFree[k])) return;
+      FREEACT07[k]=[];
+      savedFree[k].forEach((sv,i)=>{
+        if(!sv || sv.act==null) return;
+        const r=FREE07[k][i];
+        if(r && foodFreeHasAmt07(r) && String(sv.text||'')===String(r.text||'') && String(sv.no||'')===r.no) FREEACT07[k][i]=sv.act;
+        else FREE_MISMATCH07[k]=true;
+      });
+    });
+    WARN07 = ['ℹ️ แสดงยอด "ใช้จริง" ที่บันทึกไว้ใน 07 — ถ้า 06 มีบิลเพิ่มหรือแก้ไข ให้กด "ดึงยอดจาก 06 ใหม่"'];
+  } else {
+    WARN07.push(...warnParts.map(x=>'⚠️ '+x));
   }
+  // ค่าอาหารเย็นวิทยากรภายนอก: แสดงเมื่อมีงบ หรือ มีใช้จริง
+  const r33 = document.getElementById('row_3_3');
+  if(r33) r33.style.display = (v('f_3_3')>0 || v('a_3_3')>0) ? '' : 'none';
+  applyFoodFreeForm07();
+  updateSectionNumberLabels07();
+  renderFreeBoxes07();
   renderSpk07();
+  renderWarn07();
+}
+
+/* ── ดึงยอดจาก 06 ใหม่ (ไม่ใช้ยอดที่บันทึกใน 07) — ยังไม่บันทึกจนกว่าจะกดบันทึก ── */
+async function refetch06_07(){
+  if(!canEdit07()) return;
+  const no = (_currentSlot && _currentSlot.no) || document.getElementById('f_courseNo')?.value || '';
+  if(!no){ showToast07('⚠️ ยังไม่ได้โหลดหลักสูตร'); return; }
+  if(!confirm('ดึงยอด "ใช้จริง" จาก 06 ใหม่?\n\nยอดที่แก้เองในหน้านี้จะถูกแทนที่ (ยังไม่บันทึกลง Sheet จนกว่าจะกดบันทึก)')) return;
+  const keep = {
+    food: FOODFREE_ACT07.slice(), acts: JSON.parse(JSON.stringify(FREEACT07)),
+    tA: document.getElementById('f_trainees_approved')?.value, tB: document.getElementById('f_trainees_actual')?.value,
+  };
+  await _autoLoadGs07(no, {fresh:true, keep});
 }
 
 /* ── SYNC BANNER UPDATE ── */
@@ -1296,29 +1439,13 @@ function updateSyncBanner(slot){
 /* ── LOAD PANEL ── */
 /* ── SAVE actual07 ── */
 function computeActual07Grand(){
-  const aFuel=v('a_fuel');
-  const a11=v('a_1_1'), a12=v('a_1_2');
-  const a21=v('a_2_1');
-  const aLump=v('a_lump');
-  const aVenue=v('a_venue_meet')+v('a_venue_vip')+v('a_venue_staff');
-  const a31=v('a_3_1'), aDinner=v('a_food_dinner'), a32=v('a_3_2'), a33=v('a_3_3');
-  const a41=v('a_4_1'), a42=v('a_4_2'), a43=v('a_4_3');
-  const L=hasSpkLodging(), T=hasSpkTravel();
-  let aspExt1=0, aspExt2=0, aspInt=0, aspPres=0;
-  const list = spk.EXT||[];
-  if(!L && !T) aspExt1 = list.reduce((s,x)=>s+(x.aAmt||0),0);
-  else if(L && !T){ aspExt1 = list.reduce((s,x)=>s+(x.aHotel||0),0); aspExt2 = list.reduce((s,x)=>s+(x.aAmt||0),0); }
-  else if(!L && T){ aspExt1 = list.reduce((s,x)=>s+(x.aTravel||0),0); aspExt2 = list.reduce((s,x)=>s+(x.aAmt||0),0); }
-  else { aspExt1 = list.reduce((s,x)=>s+(x.aHotel||0)+(x.aTravel||0),0); aspExt2 = list.reduce((s,x)=>s+(x.aAmt||0),0); }
-  if(hasInternal()){ aspInt=v('a_in_1')+v('a_in_2')+v('a_in_3')+v('a_in_payroll'); }
-  if(hasPres()){ aspPres=v('a_pres_1')+v('a_pres_2')+v('a_pres_3'); }
-  const gorA=aFuel+(a11+a12)+a21+aLump+aVenue+(a31+aDinner+a32+a33)+(a41+a42+a43)+aspExt1+aspExt2+aspInt+aspPres;
-  const korA = hasKor() ? (v('a_b1')+v('a_b2')+v('a_b3')) : 0;
-  return gorA + korA;
+  buildTable();               // ยอดรวมที่บันทึก = ยอดที่แสดงในตารางรายงานเสมอ
+  return Math.round(LAST_ACT07*100)/100;
 }
 
 async function saveActual07(){
   if(hasFoodFree07()) syncFoodFreeActual07();
+  FREE_KEYS07.forEach(syncFree07);
   if(!canEdit07()){ showToast07('🔒 บัญชีนี้ไม่มีสิทธิ์บันทึกค่าใช้จ่ายจริง'); return; }
   const course = document.getElementById('f_courseName')?.value||'';
   const batch  = document.getElementById('f_batch')?.value||'';
@@ -1343,6 +1470,7 @@ async function saveActual07(){
       EXT: (spk.EXT||[]).map(s=>({name:s.name, aHotel:s.aHotel||0, aTravel:s.aTravel||0, aAmt:s.aAmt||0})),
       // โหมดอิสระ: ยอดใช้จริงรายแถว (ผูก 1:1 กับแถวงบของ 05) — ผู้อ่านอื่นของก้อนนี้ (01/20/cumulative/projects) อ่านแค่ .EXT
       foodFree: hasFoodFree07() ? FOODFREE07.rows.map((r,i)=>({ no:String(r.no||'').trim(), text:String(r.text||''), act:(foodFreeHasAmt07(r) ? foodFreeActVal07(i) : null) })) : undefined,
+      freeRows: Object.fromEntries(Object.keys(FREE07).map(k=>[k, FREE07[k].map((r,i)=>({ no:r.no, text:r.text, act:(foodFreeHasAmt07(r) ? freeActVal07(k,i) : null) }))])),
     },
     grandTotal: computeActual07Grand(),
     savedAt: new Date().toISOString()
@@ -1514,7 +1642,7 @@ function update119Note(){
 }
 function onSplit119Change(){
   const w = document.getElementById('rpt_wrap');
-  if(w){ w.innerHTML = buildTable(); }
+  if(w){ w.innerHTML = buildTable(); makeRowsEditable07(); }
   update119Note();
 }
 
@@ -1530,14 +1658,16 @@ function renderTriad07(baseNum, items){
   return out;
 }
 
+let LAST_ACT07 = 0;
 function buildTable(){
+  FREE_KEYS07.forEach(syncFree07);
   const nums = calcSectionNumbers07();
   const useInternal = hasInternal();
   const presOn = hasPres();
   const hasExt07 = hasExternal();
 
   const has12 = hasOfficeItem2();
-  const has33 = v('f_3_3') > 0;
+  const has33 = v('f_3_3') > 0 || v('a_3_3') > 0;
   _split119Warn = false;
   const split119On = isSplit119();
   const by119 = split119On ? get119Split07() : {};
@@ -1621,13 +1751,30 @@ function buildTable(){
   let secVenue=0, asecVenue=0;
   if(hasVenue()){
     const items=[];
-    if(hasVenueMeeting()) items.push({label:'ค่าเช่าห้องประชุม', budgetAmt:v('f_venue_meet'), actualAmt:v('a_venue_meet')});
-    if(hasVenueStaff())   items.push({label:'ค่าเช่าห้องพัก ผู้เข้าอบรม/เจ้าหน้าที่', budgetAmt:v('f_venue_staff'), actualAmt:v('a_venue_staff')});
-    if(hasVenueVip())     items.push({label:'ค่าเช่าห้องพัก ประธานในพิธี', budgetAmt:v('f_venue_vip'), actualAmt:v('a_venue_vip')});
-    secVenue = items.reduce((a,it)=>a+it.budgetAmt,0);
-    asecVenue = items.reduce((a,it)=>a+it.actualAmt,0);
+    let nSub=0;
+    const push=(label,budgetAmt,actualAmt)=>{ if(budgetAmt||actualAmt) items.push({html:`&nbsp;&nbsp;${nums.venue}.${++nSub} ${label}`, ind:'i2', bud:budgetAmt, act:actualAmt}); };
+    if(hasVenueMeeting()) push('ค่าเช่าห้องประชุม', v('f_venue_meet'), v('a_venue_meet'));
+    if(hasVenueStaff()){
+      const used = (FREE07.lodge||[]).filter(freeUsed07);
+      if(used.length){
+        const byRow = freeActHas07('lodge');
+        FREE07.lodge.forEach((r,i)=>{
+          if(!freeUsed07(r)) return;
+          const has=foodFreeHasAmt07(r);
+          let h=escHtml07(`${r.no} ${r.text}`.trim()); if(r.bold) h=`<b>${h}</b>`;
+          items.push({html:(r.left?'':'&nbsp;&nbsp;')+h, ind:r.left?'i1':'i2', bud:has?parseFloat(r.amt):null, act:(has&&byRow)?(freeActVal07('lodge',i)||0):null});
+        });
+        nSub += used.filter(r=>r.no).length;
+      } else push('ค่าเช่าห้องพัก ผู้เข้าอบรม/เจ้าหน้าที่', v('f_venue_staff'), v('a_venue_staff'));
+    }
+    if(hasVenueVip()) push('ค่าเช่าห้องพัก ประธานในพิธี', v('f_venue_vip'), v('a_venue_vip'));
+    secVenue = (hasVenueMeeting()?v('f_venue_meet'):0)+(hasVenueStaff()?v('f_venue_staff'):0)+(hasVenueVip()?v('f_venue_vip'):0);
+    asecVenue = (hasVenueMeeting()?v('a_venue_meet'):0)+(hasVenueStaff()?v('a_venue_staff'):0)+(hasVenueVip()?v('a_venue_vip'):0);
     rows.push(r5(`${nums.venue}. ค่าเช่าสถานที่`,'tl tw i1 nb nt', '','nb nt', fmt(secVenue),'tr tw nb nt', '','nb nt', fmt(asecVenue),'tr tw nb nt', fmt(secVenue-asecVenue),'tr tw nb nt'));
-    rows.push(...renderTriad07(String(nums.venue), items));
+    items.forEach((it,idx)=>{
+      const cls = idx===items.length-1 ? 'nt bb2' : 'nb nt';
+      rows.push(`<tr>${td(it.html,`tl ${it.ind} ${cls}`)}${td(it.bud==null?'':fmt(it.bud),`tr ${cls}`)}${td('',cls)}${td(it.act==null?'':fmt(it.act),`tr ${cls}`)}${td('',cls)}${td('',cls)}</tr>`);
+    });
   }
 
   // ── 3. ค่าอาหารและเครื่องดื่ม ──
@@ -1655,18 +1802,19 @@ function buildTable(){
       FOODFREE07.rows.forEach((r,ri)=>{
         const noTxt=String(r.no||'').trim(), txt=String(r.text||'').trim(), has=foodFreeHasAmt07(r);
         if(!noTxt && !txt && !has) return;
-        fItems.push({no:noTxt, text:txt, bud:has?parseFloat(r.amt):null, act:(has && byRowAct) ? (foodFreeActVal07(ri)||0) : null});
+        fItems.push({no:noTxt, text:txt, left:r.left, bold:r.bold, bud:has?parseFloat(r.amt):null, act:(has && byRowAct) ? (foodFreeActVal07(ri)||0) : null});
       });
       if(dinnerOn) fItems.push({no:'', text:'อาหารเย็น', bud:sD, act:aD});
       if(has33)    fItems.push({no:'', text:'ค่าอาหารเย็นวิทยากรภายนอก', bud:s33, act:a33});
-      const noMax = Math.max(0, ...fItems.map(x=>x.no.length));
+      const noMax = Math.max(0, ...fItems.map(x=>x.left?0:x.no.length));
       const noW = (noMax*0.5+0.35).toFixed(2);
       fItems.forEach((it,idx)=>{
         const cls = idx===fItems.length-1 ? 'nt bb2' : 'nb nt';
-        const lab = noMax>0
-          ? `<div style="display:flex;"><span style="flex:0 0 ${noW}em;min-width:${noW}em;">${escHtml07(it.no)}</span><span>${escHtml07(it.text)}</span></div>`
-          : escHtml07(it.text);
-        rows.push(`<tr>${td(lab,`tl i2 ${cls}`)}${td(it.bud==null?'':fmt(it.bud),`tr ${cls}`)}${td('',cls)}${td(it.act==null?'':fmt(it.act),`tr ${cls}`)}${td('',cls)}${td('',cls)}</tr>`);
+        let lab = it.left ? escHtml07(`${it.no} ${it.text}`.trim()) : (noMax>0
+          ? `<div class="keep-flex" style="display:flex;"><span style="flex:0 0 ${noW}em;min-width:${noW}em;">${escHtml07(it.no)}</span><span>${escHtml07(it.text)}</span></div>`
+          : escHtml07(it.text));
+        if(it.bold) lab = `<b>${lab}</b>`;
+        rows.push(`<tr>${td(lab,`tl ${it.left?'i1':'i2'} ${cls}`)}${td(it.bud==null?'':fmt(it.bud),`tr ${cls}`)}${td('',cls)}${td(it.act==null?'':fmt(it.act),`tr ${cls}`)}${td('',cls)}${td('',cls)}</tr>`);
       });
     } else {
     const foodItems=[];
@@ -1684,12 +1832,29 @@ function buildTable(){
     const s41=v('f_4_1'), s42=v('f_4_2'), s43=v('f_4_3');
     const a41=v('a_4_1'), a42=v('a_4_2'), a43=v('a_4_3');
     sec4=s41+s42+s43; asec4=a41+a42+a43;
-    rows.push(r5(`${nums.stafftravel}. ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน (กฝภ.1)`,'tl tw i1 nb nt', '','nb nt', fmt(sec4),'tr tw nb nt', '','nb nt', fmt(asec4),'tr tw nb nt', fmt(sec4-asec4),'tr tw nb nt'));
-    rows.push(...renderTriad07(String(nums.stafftravel), [
-      {label:'ค่าเบี้ยเลี้ยง', budgetAmt:s41, actualAmt:a41},
-      {label:'ค่าที่พัก', budgetAmt:s42, actualAmt:a42},
-      {label:'ค่าพาหนะ (น้ำมันเชื้อเพลิงและหล่อลื่น)', budgetAmt:s43, actualAmt:a43},
-    ]));
+    rows.push(r5(`${nums.stafftravel}. ${escHtml07(STAFF_TITLE07)}`,'tl tw i1 nb nt', '','nb nt', fmt(sec4),'tr tw nb nt', '','nb nt', fmt(asec4),'tr tw nb nt', fmt(sec4-asec4),'tr tw nb nt'));
+    const lines=[]; let sub=0;
+    [['t41',s41,a41],['t42',s42,a42],['t43',s43,a43]].forEach(([k,bud,act])=>{
+      const free=FREE07[k];
+      const used = free ? free.map((r,i)=>({r,i})).filter(x=>freeUsed07(x.r)) : [];
+      if(!used.length){
+        if(!bud && !act) return;
+        lines.push({html:`&nbsp;&nbsp;${nums.stafftravel}.${++sub} ${TRAVEL_LABEL07[k]}`, ind:'i2', bud, act});
+        return;
+      }
+      sub++;
+      const byRow=freeActHas07(k);
+      used.forEach((x,n)=>{
+        const r=x.r, has=foodFreeHasAmt07(r);
+        let h=escHtml07(n===0 ? (r.text.trim()||TRAVEL_LABEL07[k]) : r.text.trim()); if(r.bold) h=`<b>${h}</b>`;
+        lines.push({html:n===0?`&nbsp;&nbsp;${nums.stafftravel}.${sub} ${h}`:h, ind:n===0?'i2':'i3', bud:has?parseFloat(r.amt):null,
+          act: byRow ? (has?(freeActVal07(k,x.i)||0):null) : (n===0?act:null)});
+      });
+    });
+    lines.forEach((it,idx)=>{
+      const cls = idx===lines.length-1 ? 'nt bb2' : 'nb nt';
+      rows.push(`<tr>${td(it.html,`tl ${it.ind} ${cls}`)}${td(it.bud==null?'':fmt(it.bud),`tr ${cls}`)}${td('',cls)}${td(it.act==null?'':fmt(it.act),`tr ${cls}`)}${td('',cls)}${td('',cls)}</tr>`);
+    });
   }
 
   let sec5=0, sec6=0, asec5=0, asec6=0;
@@ -1704,12 +1869,12 @@ function buildTable(){
       sec5=total; asec5=atotal;
       if(list.length===1 && !isExtRegFee07()){
         const s=list[0]; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-        rows.push(r5(`${nums.ext1}. ${extTitle07()} (${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
+        rows.push(r5(`${nums.ext1}. ${extTitle07()} (${escHtml07(s.name)||'(ไม่ระบุชื่อ)'}${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
       } else {
         rows.push(r5(`${nums.ext1}. ${extTitle07()}`,'tl tw i1 nb nt', '','nb nt', total?fmt(total):'','tr tw nb nt', '','nb nt', atotal?fmt(atotal):'','tr tw nb nt', fmt(total-atotal),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||(isExtRegFee07()?EXT_REGFEE_DEFAULT_NAME07:'(ไม่ระบุชื่อ)')}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${escHtml07(s.name)||(isExtRegFee07()?EXT_REGFEE_DEFAULT_NAME07:'(ไม่ระบุชื่อ)')}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
       }
     }
@@ -1724,17 +1889,17 @@ function buildTable(){
         rows.push(r5(`${nums.ext1}. ค่าที่พักวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', hAmt?fmt(hAmt):'','tr tw nb nt', '','nb nt', ahAmt?fmt(ahAmt):'','tr tw nb nt', fmt(hAmt-ahAmt),'tr tw nb nt'));
         rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.1 ค่าที่พัก ${ceVal(`(${fmt(s.hotelRate||0)} บ./คืน x ${s.hotelRooms||1} ห้อง x ${s.hotelNights||0} คืน)`)}`,'tl i2 nt bb2', hAmt?fmt(hAmt):'','tr nt bb2', '','nt bb2', ahAmt?fmt(ahAmt):'','tr nt bb2', '','nt bb2'));
         const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-        rows.push(r5(`${nums.ext2}. ${extTitle07()} (${s.name||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
+        rows.push(r5(`${nums.ext2}. ${extTitle07()} (${escHtml07(s.name)||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
       } else {
         rows.push(r5(`${nums.ext1}. ค่าที่พักวิทยากรภายนอก`,'tl tw i1 nb nt', '','nb nt', totalHotel?fmt(totalHotel):'','tr tw nb nt', '','nb nt', atotalHotel?fmt(atotalHotel):'','tr tw nb nt', fmt(totalHotel-atotalHotel),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const hAmt=hotelAmtOf(s);
-          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}`,`tl i2 nt ${isLast?'bb2':'nb'}`, hAmt?fmt(hAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aHotel?fmt(s.aHotel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${escHtml07(s.name)||'(ไม่ระบุชื่อ)'}`,`tl i2 nt ${isLast?'bb2':'nb'}`, hAmt?fmt(hAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aHotel?fmt(s.aHotel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
         rows.push(r5(`${nums.ext2}. ${extTitle07()}`,'tl tw i1 nb nt', '','nb nt', totalHonor?fmt(totalHonor):'','tr tw nb nt', '','nb nt', atotalHonor?fmt(atotalHonor):'','tr tw nb nt', fmt(totalHonor-atotalHonor),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-          rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${escHtml07(s.name)||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
       }
     }
@@ -1746,19 +1911,19 @@ function buildTable(){
       sec5=totalTravel; asec5=atotalTravel; sec6=totalHonor; asec6=atotalHonor;
       if(list.length===1){
         const s=list[0]; const tAmt=travelAmtOf(s); const atAmt=s.aTravel||0;
-        rows.push(r5(`${nums.ext1}. ค่าใช้จ่ายในการเดินทางของวิทยากร ${ceVal(`(${s.name||'(ไม่ระบุชื่อ)'} อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,'tl tw i1 nt bb2', '','nt bb2', tAmt?fmt(tAmt):'','tr tw nt bb2', '','nt bb2', atAmt?fmt(atAmt):'','tr tw nt bb2', fmt(tAmt-atAmt),'tr tw nt bb2'));
+        rows.push(r5(`${nums.ext1}. ค่าใช้จ่ายในการเดินทางของวิทยากร ${ceVal(`(${escHtml07(s.name)||'(ไม่ระบุชื่อ)'} อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,'tl tw i1 nt bb2', '','nt bb2', tAmt?fmt(tAmt):'','tr tw nt bb2', '','nt bb2', atAmt?fmt(atAmt):'','tr tw nt bb2', fmt(tAmt-atAmt),'tr tw nt bb2'));
         const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-        rows.push(r5(`${nums.ext2}. ${extTitle07()} (${s.name||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
+        rows.push(r5(`${nums.ext2}. ${extTitle07()} (${escHtml07(s.name)||'(ไม่ระบุชื่อ)'} ${''} ${hDetailOf(s)})`,'tl tw i1 nt bb2', '','nt bb2', amt?fmt(amt):'','tr tw nt bb2', '','nt bb2', aAmt?fmt(aAmt):'','tr tw nt bb2', fmt(amt-aAmt),'tr tw nt bb2'));
       } else {
         rows.push(r5(`${nums.ext1}. ค่าใช้จ่ายในการเดินทางของวิทยากร`,'tl tw i1 nb nt', '','nb nt', totalTravel?fmt(totalTravel):'','tr tw nb nt', '','nb nt', atotalTravel?fmt(atotalTravel):'','tr tw nb nt', fmt(totalTravel-atotalTravel),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const tAmt=travelAmtOf(s);
-          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'} ${ceVal(`(อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, tAmt?fmt(tAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aTravel?fmt(s.aTravel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.${i+1} ${escHtml07(s.name)||'(ไม่ระบุชื่อ)'} ${ceVal(`(อัตราเหมาจ่าย ${fmt(s.travel||0)} บาท/วัน x ${s.travelDays||1} วัน)`)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, tAmt?fmt(tAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aTravel?fmt(s.aTravel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
         rows.push(r5(`${nums.ext2}. ${extTitle07()}`,'tl tw i1 nb nt', '','nb nt', totalHonor?fmt(totalHonor):'','tr tw nb nt', '','nb nt', atotalHonor?fmt(atotalHonor):'','tr tw nb nt', fmt(totalHonor-atotalHonor),'tr tw nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-          rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${escHtml07(s.name)||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
       }
     }
@@ -1783,20 +1948,20 @@ function buildTable(){
         list.forEach((s,i)=>{
           const isLast=i===list.length-1;
           const hAmt=hotelAmtOf(s);
-          rows.push(r5(`&nbsp;&nbsp;&nbsp;&nbsp;${nums.ext1}.1.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}`,`tl i3 nt ${isLast?'bb2':'nb'}`, hAmt?fmt(hAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aHotel?fmt(s.aHotel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;&nbsp;&nbsp;${nums.ext1}.1.${i+1} ${escHtml07(s.name)||'(ไม่ระบุชื่อ)'}`,`tl i3 nt ${isLast?'bb2':'nb'}`, hAmt?fmt(hAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aHotel?fmt(s.aHotel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
         rows.push(r5(`&nbsp;&nbsp;${nums.ext1}.2 ค่าพาหนะ`,'tl i2 nb nt', '','nb nt', '','nb nt', '','nb nt', '','nb nt'));
         list.forEach((s,i)=>{
           const isLast=i===list.length-1;
           const tAmt=travelAmtOf(s);
-          rows.push(r5(`&nbsp;&nbsp;&nbsp;&nbsp;${nums.ext1}.2.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}`,`tl i3 nt ${isLast?'bb2':'nb'}`, tAmt?fmt(tAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aTravel?fmt(s.aTravel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+          rows.push(r5(`&nbsp;&nbsp;&nbsp;&nbsp;${nums.ext1}.2.${i+1} ${escHtml07(s.name)||'(ไม่ระบุชื่อ)'}`,`tl i3 nt ${isLast?'bb2':'nb'}`, tAmt?fmt(tAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, s.aTravel?fmt(s.aTravel):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
         });
       }
 
       rows.push(r5(`${nums.ext2}. ${extTitle07()}`,'tl tw i1 nb nt', '','nb nt', sec6?fmt(sec6):'','tr tw nb nt', '','nb nt', asec6?fmt(asec6):'','tr tw nb nt', fmt(sec6-asec6),'tr tw nb nt'));
       list.forEach((s,i)=>{
         const isLast=i===list.length-1; const amt=hAmtOf(s); const aAmt=s.aAmt||0;
-        rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${s.name||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
+        rows.push(r5(`&nbsp;&nbsp;${nums.ext2}.${i+1} ${escHtml07(s.name)||'(ไม่ระบุชื่อ)'}${hDetailOf(s)}`,`tl i2 nt ${isLast?'bb2':'nb'}`, amt?fmt(amt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`, aAmt?fmt(aAmt):'',`tr nt ${isLast?'bb2':'nb'}`, '',`nt ${isLast?'bb2':'nb'}`));
       });
     }
   }
@@ -1809,19 +1974,20 @@ function buildTable(){
 
   /* ---- วิทยากรภายใน (ซ่อนรายการ 0) ---- */
   const in1=v('f_in_1'), in2=v('f_in_2'), in3=v('f_in_3');
-  const inPayroll=v('f_in_payroll');
+  const payOn = hasPayroll07();
+  const inPayroll=payOn?v('f_in_payroll'):0;
   const inTravel=in1+in2+in3;
   const ain1=v('a_in_1'), ain2=v('a_in_2'), ain3=v('a_in_3');
-  const ainPayroll=v('a_in_payroll');
+  const ainPayroll=payOn?v('a_in_payroll'):0;
   const ainTravel=ain1+ain2+ain3;
 
   let secInternal=0, asecInternal=0;
-  if(useInternal){
+  const showIntTravel = useInternal && !!(in1||in2||in3||ain1||ain2||ain3);
+  if(useInternal && (showIntTravel || payOn || presOn)){
     rows.push(`<tr class="bb2">${td(`รวมเงินข้อ ก. (1. - ${preInternalLast}.) เป็นเงิน`,'tc tw bgray bt2')+td('','bgray bt2')+td(fmt(extTotal),'tr tw bgray bt2')+td('','bgray bt2')+td(fmt(aExtTotal),'tr tw bgray bt2')+td(fmt(extTotal-aExtTotal),'tr tw bgray bt2')}</tr>`);
 
     secInternal=inTravel+inPayroll;
     asecInternal=ainTravel+ainPayroll;
-    const showIntTravel = !!(in1||in2||in3||ain1||ain2||ain3);
     if(showIntTravel){
     rows.push(r5(`${nums.intTravel}. ค่าสมนาคุณวิทยากรภายใน (โอนให้หน่วยงานต้นสังกัด)`,'tl tw i1 nb nt', '','nb nt', inTravel?fmt(inTravel):'','tr tw nb nt', '','nb nt', ainTravel?fmt(ainTravel):'','tr tw nb nt', fmt(inTravel-ainTravel),'tr tw nb nt'));
     rows.push(...renderTriad07(String(nums.intTravel), [
@@ -1830,7 +1996,7 @@ function buildTable(){
       {label:'ค่าพาหนะ', budgetAmt:in3, actualAmt:ain3},
     ]));
     }
-    rows.push(r5(`${nums.intPayroll}. ค่าสมนาคุณวิทยากรภายใน (จ่ายผ่าน Payroll)`,'tl tw i1 nt bb2', '','nt bb2', inPayroll?fmt(inPayroll):'','tr tw nt bb2', '','nt bb2', ainPayroll?fmt(ainPayroll):'','tr tw nt bb2', fmt(inPayroll-ainPayroll),'tr tw nt bb2'));
+    if(payOn) rows.push(r5(`${nums.intPayroll}. ค่าสมนาคุณวิทยากรภายใน (จ่ายผ่าน Payroll)`,'tl tw i1 nt bb2', '','nt bb2', inPayroll?fmt(inPayroll):'','tr tw nt bb2', '','nt bb2', ainPayroll?fmt(ainPayroll):'','tr tw nt bb2', fmt(inPayroll-ainPayroll),'tr tw nt bb2'));
   }
 
   /* ---- ค่าเดินทางประธานในพิธี (ซ่อนรายการ 0) ---- */
@@ -1838,12 +2004,12 @@ function buildTable(){
   const apres1=v('a_pres_1'), apres2=v('a_pres_2'), apres3=v('a_pres_3');
   let secPres=0, asecPres=0;
   if(presOn){
-    if(!useInternal){
+    if(!useInternal){   // กรณีมีวิทยากรภายใน แถวรวมถูกใส่ไปแล้วด้านบน
       rows.push(`<tr class="bb2">${td(`รวมเงินข้อ ก. (1. - ${preInternalLast}.) เป็นเงิน`,'tc tw bgray bt2')+td('','bgray bt2')+td(fmt(extTotal),'tr tw bgray bt2')+td('','bgray bt2')+td(fmt(aExtTotal),'tr tw bgray bt2')+td(fmt(extTotal-aExtTotal),'tr tw bgray bt2')}</tr>`);
     }
     secPres=pres1+pres2+pres3; asecPres=apres1+apres2+apres3;
     // 🔴 ปรับแก้บรรทัดนี้: ครอบ ieVal ทั้งหมด
-    rows.push(r5(`${nums.pres}. ${ieVal('ค่าเดินทางประธานในพิธี (โอนให้หน่วยงานต้นสังกัด)', '95%','font-weight: bold;')}`,'tl tw i1 nb nt', '','nb nt', secPres?fmt(secPres):'','tr tw nb nt', '','nb nt', asecPres?fmt(asecPres):'','tr tw nb nt', fmt(secPres-asecPres),'tr tw nb nt'));
+    rows.push(r5(`${nums.pres}. ${ieVal('ค่าเดินทางประธานในพิธี/ค่าเดินทางเจ้าหน้าที่ดำเนินการและประสานงาน (โอนให้หน่วยงานต้นสังกัด)', '95%', true)}`,'tl tw i1 nb nt', '','nb nt', secPres?fmt(secPres):'','tr tw nb nt', '','nb nt', asecPres?fmt(asecPres):'','tr tw nb nt', fmt(secPres-asecPres),'tr tw nb nt'));
     rows.push(...renderTriad07(String(nums.pres), [
       {label:'ค่าเบี้ยเลี้ยง', budgetAmt:pres1, actualAmt:apres1},
       {label:'ค่าที่พัก', budgetAmt:pres2, actualAmt:apres2},
@@ -1855,7 +2021,7 @@ function buildTable(){
   const korOn = hasKor();
   const gorTotal  = secFuel+sec1+sec2+secLump+secVenue+sec3+sec4+sec5+sec6+secInternal+secPres;
   const aGorTotal = asecFuel+asec1+asec2+asecLump+asecVenue+asec3+asec4+asec5+asec6+asecInternal+asecPres;
-  const lastSec = presOn ? nums.pres : (useInternal ? nums.intPayroll : preInternalLast);
+  const lastSec = presOn ? nums.pres : (nums.intPayroll || nums.intTravel || preInternalLast);
   // ถ้าปิดข้อ ข. ไว้ (ไม่มีค่าเดินทางผู้เข้าอบรม) แถว "รวม ก." นี้คือแถวสุดท้ายของทั้งตาราง
   // → ใส่ double-bottom ปิดท้ายตรงนี้แทน ไม่ต้องมีแถว "รวม ก.และข." ซ้ำซ้อนด้านล่างอีก
   rows.push(`<tr class="${korOn ? 'bb3' : 'bb3 double-bottom'}">${td(`รวมเงินข้อ ก. (1. - ${lastSec}.) เป็นเงิน`,'tc tw bgray bt2')+td('','bgray bt2')+td(fmt(gorTotal),'tr tw bgray bt2')+td('','bgray bt2')+td(fmt(aGorTotal),'tr tw bgray bt2')+td(fmt(gorTotal-aGorTotal),'tr tw bgray bt2')}</tr>`);
@@ -1865,6 +2031,7 @@ function buildTable(){
   const ab1=korOn?v('a_b1'):0, ab2=korOn?v('a_b2'):0, ab3=korOn?v('a_b3'):0;
   const korTotal=bb1+bb2+bb3;
   const aKorTotal=ab1+ab2+ab3;
+  LAST_ACT07 = aGorTotal + aKorTotal;
   if(korOn){
     rows.push(r5('ข. ค่าใช้จ่ายในการเดินทางของผู้เข้ารับการฝึกอบรม','tl tw nb', '','nb', fmt(korTotal),'tr tw nb', '','nb', fmt(aKorTotal),'tr tw nb', fmt(korTotal-aKorTotal),'tr tw nb'));
     rows.push(...renderTriad07('', [
@@ -1942,12 +2109,32 @@ function buildTable(){
   return tableHTML + traineesHTML + noteHTML;
 }
 
+/* ── พิมพ์แก้ข้อความในตารางตัวอย่าง (ล้อ 05) — แก้ชั่วคราว ไม่บันทึก ── */
+function makeRowsEditable07(){
+  document.querySelectorAll('#rpt_wrap table.rpt tbody td:first-child').forEach(cell=>{
+    cell.querySelectorAll('input.rpt-edit').forEach(inp=>{
+      const el=document.createElement(inp.style.fontWeight ? 'b' : 'span');
+      el.textContent = inp.value ? ' '+inp.value : '';
+      inp.replaceWith(el);
+    });
+    cell.querySelectorAll('.ie-wrap').forEach(w=>w.remove());
+    cell.querySelectorAll('div:not(.keep-flex)').forEach(d=>{
+      const span=document.createElement('span');
+      while(d.firstChild) span.appendChild(d.firstChild);
+      d.replaceWith(span);
+    });
+    cell.querySelectorAll('span').forEach(x=>{ x.removeAttribute('contenteditable'); x.classList.remove('rpt-edit'); if(x.style.whiteSpace) x.style.whiteSpace=''; });
+    if(canEdit07()){ cell.classList.add('ed07'); cell.setAttribute('contenteditable','true'); }
+  });
+}
+
 /* ── SHOW / BACK ── */
 function showReport(doPrint){
   document.getElementById('r_hdr1').textContent=`หลักสูตร "${document.getElementById('f_courseName').value}" รุ่นที่ ${document.getElementById('f_batch').value}`;
   document.getElementById('r_hdr2').textContent=`เลขที่รุ่นหลักสูตร ${document.getElementById('f_courseNo').value} ในวันที่ ${document.getElementById('f_date').value}`;
   document.getElementById('r_hdr3').textContent=`ณ ${document.getElementById('f_location').value}`;
   document.getElementById('rpt_wrap').innerHTML=buildTable();
+  makeRowsEditable07();
   update119Note();
 
   /* ── บันทึกค่างบประมาณลง sessionStorage ให้ 01_Main-Reports.html ดึงใช้ ── */
@@ -2085,7 +2272,7 @@ function _prefillMeta07(cd) {
 }
 
 /* ── โหลดจาก Google Sheet โดยใช้ getByNo ── */
-async function _autoLoadGs07(no) {
+async function _autoLoadGs07(no, opts) {
   try {
     showGsLoader('📥 กำลังโหลดข้อมูล');
     const result = await gsApi('getByNo', null, no);
@@ -2154,7 +2341,8 @@ async function _autoLoadGs07(no) {
     _currentSlot = slot;
 
     showGsLoader('🔄 กำลังนำข้อมูลเข้าฟอร์ม...');
-    applySlot07(slot);
+    applySlot07(slot, opts);
+    if(opts && opts.fresh && opts.keep) restoreKept07(opts.keep, actual06);
 
     hideGsLoader();
     const parts = [];
@@ -2169,6 +2357,18 @@ async function _autoLoadGs07(no) {
     console.warn('_autoLoadGs07 error:', e);
     updateSyncBanner(null);
   }
+}
+
+// หลังดึง 06 ใหม่: คงยอดรายแถว/จำนวนผู้อบรมที่กรอกไว้ สำหรับหมวดที่ 06 ไม่มีบิลมาแทน
+function restoreKept07(keep, act06){
+  if(keep.tA!==undefined) sfV('f_trainees_approved', keep.tA);
+  if(keep.tB!==undefined) sfV('f_trainees_actual', keep.tB);
+  const by = (act06 && act06.bySection) || {};
+  const tot = sec => (by[sec] && by[sec].total) || 0;
+  if(hasFoodFree07() && !(tot(SchemaTH.SEC.FOOD)>0)){ FOODFREE_ACT07 = keep.food; applyFoodFreeForm07(); }
+  if(FREE07.lodge && !(tot(SchemaTH.SEC.VENUE)>0) && keep.acts.lodge) FREEACT07.lodge = keep.acts.lodge;
+  if(FREE07.t43 && !(tot(SchemaTH.SEC.STAFF_TRAVEL)>0) && keep.acts.t43) FREEACT07.t43 = keep.acts.t43;
+  renderFreeBoxes07();
 }
 
 /* showGsLoader()/hideGsLoader()/showGsStatus() — ย้ายไปรวมที่ js/gas-api.js แล้ว (shared กับทุกไฟล์)
