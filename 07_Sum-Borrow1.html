@@ -536,7 +536,7 @@ table.rpt td.ed07:focus{background:#fffbe6;}
       <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
       บันทึกค่าใช้จริง
     </button>
-    <button type="button" class="btn-back-form" data-permission="write" id="btn_refetch06" onclick="refetch06_07()">🔄 ดึงยอดจาก 06 ใหม่</button>
+    <button type="button" class="btn-back-form" data-permission="write" id="btn_refetch06" onclick="refetch06_07()">🔄 ดึงยอดจาก บิลค่าใช้จ่ายจริง ใหม่</button>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="btn-lg btn-next" onclick="showReport()">👁 ดูตัวอย่างรายงาน</button>
@@ -1386,7 +1386,7 @@ function applyActuals07(slot, opts){
         else FREE_MISMATCH07[k]=true;
       });
     });
-    WARN07 = ['ℹ️ แสดงยอด "ใช้จริง" ที่บันทึกไว้ใน 07 — ถ้า 06 มีบิลเพิ่มหรือแก้ไข ให้กด "ดึงยอดจาก 06 ใหม่"'];
+    WARN07 = ['ℹ️ แสดงยอด "ใช้จริง" ที่บันทึกไว้ใน สรุป (ใบปะหน้า) — ถ้ามีบิลเพิ่มหรือแก้ไข ให้กด "ดึงยอด บิลค่าใช้จ่ายจริง ใหม่"'];
   } else {
     WARN07.push(...warnParts.map(x=>'⚠️ '+x));
   }
@@ -1405,7 +1405,7 @@ async function refetch06_07(){
   if(!canEdit07()) return;
   const no = (_currentSlot && _currentSlot.no) || document.getElementById('f_courseNo')?.value || '';
   if(!no){ showToast07('⚠️ ยังไม่ได้โหลดหลักสูตร'); return; }
-  if(!confirm('ดึงยอด "ใช้จริง" จาก 06 ใหม่?\n\nยอดที่แก้เองในหน้านี้จะถูกแทนที่ (ยังไม่บันทึกลง Sheet จนกว่าจะกดบันทึก)')) return;
+  if(!confirm('ดึงยอด "ใช้จริง" จาก บิลค่าใช้จ่ายจริง ใหม่?\n\nยอดที่แก้เองในหน้านี้จะถูกแทนที่ (ยังไม่บันทึกลง Sheet จนกว่าจะกดบันทึก)')) return;
   const keep = {
     food: FOODFREE_ACT07.slice(), acts: JSON.parse(JSON.stringify(FREEACT07)),
     tA: document.getElementById('f_trainees_approved')?.value, tB: document.getElementById('f_trainees_actual')?.value,
@@ -1642,7 +1642,7 @@ function split119Amt07(actual, part){
 }
 function update119Note(){
   const el = document.getElementById('split119_note');
-  if(el) el.textContent = (isSplit119() && _split119Warn) ? '⚠️ ยอดใช้จริงในฟอร์มน้อยกว่ายอด ว.119 จาก 06 — ระบบปรับยอดแยกให้แล้ว' : '';
+  if(el) el.textContent = (isSplit119() && _split119Warn) ? '⚠️ ยอดใช้จริงในฟอร์มน้อยกว่ายอด ว.119 จาก บิลค่าใช้จ่ายจริง — ระบบปรับยอดแยกให้แล้ว' : '';
 }
 function onSplit119Change(){
   const w = document.getElementById('rpt_wrap');
