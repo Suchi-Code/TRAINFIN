@@ -230,6 +230,16 @@
       text-indent: 0 !important;
     }
  
+    /* รักษาการแทน: ขยายกรอบตามข้อความ และห้ามตัดบรรทัด */
+    .review-box.is-acting {
+      width: max-content !important;
+      min-width: 3.2in;
+    }
+
+    .review-box.is-acting .reviewer-signature p {
+      white-space: nowrap;
+    }
+
     .approval-box {
       width: 3.10in;
       font-size: 16pt;
@@ -343,6 +353,7 @@
     .ip-sum-card strong{font-size:16px;color:#0f2744}
     .ip-sum-card.refund strong{color:#1a7a4a}
     .ip-sum-card.refund.neg strong{color:#b03030}
+    .ip-check{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
     #loadStatus{margin-top:10px;font-size:12px;color:#6b7280;font-family:'Sarabun',sans-serif}
  
     .fillspan {
@@ -487,6 +498,10 @@
       <label>ตำแหน่งผู้เห็นชอบ</label>
       <input type="text" id="f_approver_pos" value="ผู้อำนวยการกองฝึกอบรมภูมิภาค 1" placeholder="เช่น ผู้อำนวยการกองฝึกอบรมภูมิภาค 1" oninput="renderMemo()">
     </div>
+    <label class="ip-check">
+      <input type="checkbox" id="f_acting" onchange="toggleActing11()">
+      รักษาการแทนผู้อำนวยการกองฝึกอบรมภูมิภาค 1 (ช่องตำแหน่งให้กรอกตำแหน่งจริงของผู้รักษาการ)
+    </label>
   </div>
  
   <div class="ip-sec-title">สรุปยอดเงิน (คำนวณอัตโนมัติจากไฟล์ 05/06)</div>
@@ -632,7 +647,8 @@
         <div class="reviewer-signature">
           <div class="signature-space"></div>
           <p>(<span id="v_approver_name" class="fillspan"></span>)</p>
-          <p><span id="v_approver_pos" class="fillspan"></span></p>
+          <p><span id="v_approver_pos" class="fillspan"></span> <span id="v_acting"></span></p>
+          <p class="acting-for-line" style="display:none"><span id="v_acting_for" class="fillspan"></span></p>
         </div>
       </div>
  
@@ -707,9 +723,16 @@ function ThaiBaht(n) {
   return bahtText + satangText;
 }
  
+// ค่าที่เติมลงเอกสารล่าสุดของแต่ละช่อง — ค่าไม่เปลี่ยนจะไม่เขียนทับ เพื่อรักษาการบีบ/แก้ข้อความบนเอกสาร
+const _lastText = {};
 function setText(id, val){
-  const el = document.getElementById(id);
-  if (el) el.textContent = (val || '').trim(); // ใช้ .trim() เพื่อลบ space หัว-ท้ายออก
+  const text = String(val || '').trim(); // ใช้ .trim() เพื่อลบ space หัว-ท้ายออก
+  if (_lastText[id] === text) return;
+  _lastText[id] = text;
+  // บีบ/จัดรูปแบบคร่อมช่องข้อมูลบางส่วน เบราว์เซอร์จะแยกเป็นหลายชิ้นที่ id ซ้ำกัน
+  // จึงต้องเติมค่าในชิ้นแรกและลบชิ้นที่เหลือ ไม่เช่นนั้นข้อความจะซ้ำ
+  const els = document.querySelectorAll(`#doc-display [id="${id}"]`);
+  els.forEach((el, i) => { if (i === 0) el.textContent = text; else el.remove(); });
 }
  
 function fmtDocDate(iso){
@@ -923,6 +946,12 @@ let COURSE = null, BUDGET = null, ACTUAL06 = null;
   setText('v_reviewer_pos', reviewerPos);
   setText('v_approver_name', approverName);
   setText('v_approver_pos', approverPos);
+
+  const acting = document.getElementById('f_acting').checked;
+  setText('v_acting', acting ? 'รักษาการแทน' : '');
+  setText('v_acting_for', acting ? DIRECTOR_POS : '');
+  document.querySelectorAll('#doc-display .review-box').forEach(el => el.classList.toggle('is-acting', acting));
+  document.querySelectorAll('#doc-display .acting-for-line').forEach(el => { el.style.display = acting ? '' : 'none'; });
  
   
   convertToThaiNumeralsDeep(wtEditor());
@@ -931,6 +960,16 @@ let COURSE = null, BUDGET = null, ACTUAL06 = null;
   enableDocEditing();
 }
  
+const DIRECTOR_POS = 'ผู้อำนวยการกองฝึกอบรมภูมิภาค 1';
+function toggleActing11(){
+  const chk = document.getElementById('f_acting');
+  const pos = document.getElementById('f_approver_pos');
+  // กันข้อความตำแหน่งผู้อำนวยการขึ้นซ้ำ 2 บรรทัด
+  if (chk.checked && pos.value.trim() === DIRECTOR_POS) { pos.value = ''; pos.focus(); }
+  else if (!chk.checked && !pos.value.trim()) pos.value = DIRECTOR_POS;
+  renderMemo();
+}
+
 /* ============================================================
    LOAD DATA
    ============================================================ */
